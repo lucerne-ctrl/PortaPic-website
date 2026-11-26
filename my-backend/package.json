@@ -3,12 +3,18 @@
   "version": "1.0.0",
   "description": "PortaPic API backend",
   "main": "app.js",
+  "homepage": "https://portapic-website.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lucerne-ctrl/PortaPic-website.git",
+    "directory": "my-backend"
+  },
   "scripts": {
     "start": "node app.js",
     "dev": "node --watch app.js"
   },
   "keywords": [],
-  "author": "",
+  "author": "lucerne-ctrl",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
