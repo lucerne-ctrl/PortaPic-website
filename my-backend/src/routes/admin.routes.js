@@ -3,7 +3,6 @@ const adminAuth = require('../middleware/adminAuth');
 const adminBookingController = require('../controllers/adminBooking.controller');
 const blockedDateController = require('../controllers/blockedDate.controller');
 const reportController = require('../controllers/report.controller');
-const aiAssistantController = require('../controllers/aiAssistant.controller');
 
 const router = express.Router();
 
@@ -20,7 +19,5 @@ router.post('/blocked-dates', blockedDateController.createBlockedDate);
 router.delete('/blocked-dates/:date', blockedDateController.deleteBlockedDate);
 
 router.get('/reports/summary', reportController.getSummary);
-
-router.post('/ai/query', aiAssistantController.query);
 
 module.exports = router;
