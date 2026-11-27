@@ -55,19 +55,11 @@ async function findUnpaid(db = pool) {
     `SELECT e.id AS event_id, e.booking_code, e.event_name, e.event_date, e.status AS event_status,
             c.full_name AS client_name, c.whatsapp_number,
             rb.id AS rental_booking_id, p.package_name, rb.total_amount, rb.deposit_required,
-            rb.balance_due_date, rb.payment_status,
-            COALESCE(pv.verified_paid, 0)::bigint AS verified_paid,
-            (rb.total_amount - COALESCE(pv.verified_paid, 0))::bigint AS outstanding_amount
+            rb.balance_due_date, rb.payment_status
        FROM rental_bookings rb
        JOIN events e ON e.id = rb.event_id
        JOIN clients c ON c.id = e.client_id
        LEFT JOIN packages p ON p.id = rb.package_id
-       LEFT JOIN (
-         SELECT rental_booking_id, SUM(amount) AS verified_paid
-           FROM payments
-          WHERE payment_status = 'verified'
-          GROUP BY rental_booking_id
-       ) pv ON pv.rental_booking_id = rb.id
       WHERE rb.payment_status IN ('unpaid', 'deposit_paid')
         AND e.status = ANY($1::text[])
       ORDER BY e.event_date ASC, e.id ASC

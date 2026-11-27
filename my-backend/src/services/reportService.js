@@ -7,10 +7,6 @@ async function getMonthlySummary({ year, month }) {
 
   const rental = row.rental;
   const ps = row.profit_sharing;
-  const expensesTotal = Number(row.expenses_total);
-
-  const profitSharingNet = ps.gross_sales - ps.organizer_share_payout + ps.transport_fees;
-  const netRevenue = rental.revenue + profitSharingNet - expensesTotal;
 
   return {
     period: { year, month, start_date: start, end_date: lastDay },
@@ -33,27 +29,22 @@ async function getMonthlySummary({ year, month }) {
     rental: {
       revenue: rental.revenue,
       pending_pipeline: rental.pending_pipeline,
-      verified_payments_received: Number(row.rental_payments_verified),
+      by_payment_status: {
+        unpaid: rental.unpaid_count,
+        deposit_paid: rental.deposit_paid_count,
+        fully_paid: rental.fully_paid_count,
+      },
     },
     profit_sharing: {
-      gross_sales: ps.gross_sales,
-      total_sessions: ps.total_sessions,
-      organizer_share_payout: ps.organizer_share_payout,
+      agreements_count: ps.agreements_count,
       transport_fees: ps.transport_fees,
-      net_after_share: profitSharingNet,
     },
-    expenses: {
-      total: expensesTotal,
-      by_category: row.expenses_by_category || {},
-    },
-    net_revenue: netRevenue,
+    total_revenue: rental.revenue + ps.transport_fees,
     definitions: {
-      period_basis: 'Bookings, revenue and expenses are attributed by event_date within the month.',
+      period_basis: 'Bookings and revenue are attributed by event_date within the month.',
       rental_revenue: 'Sum of rental total_amount for confirmed + completed events.',
       rental_pending_pipeline: 'Sum of rental total_amount for pending events (not yet counted as revenue).',
-      profit_sharing_gross_sales: 'Sum of sales_transactions.gross_amount for non-cancelled profit-sharing events.',
-      organizer_share_payout: 'gross_sales x share_percentage per agreement.',
-      net_revenue: 'rental.revenue + (ps.gross_sales - ps.organizer_share_payout + ps.transport_fees) - expenses.total',
+      total_revenue: 'rental.revenue + profit_sharing.transport_fees',
     },
   };
 }

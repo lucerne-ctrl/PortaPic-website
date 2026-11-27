@@ -12,7 +12,6 @@ router.use(adminAuth);
 router.get('/bookings', adminBookingController.listBookings);
 router.get('/bookings/:id', adminBookingController.getBooking);
 router.patch('/bookings/:id/status', adminBookingController.updateBookingStatus);
-router.post('/bookings/:id/payments', adminBookingController.recordPayment);
 
 router.get('/blocked-dates', blockedDateController.listBlockedDates);
 router.post('/blocked-dates', blockedDateController.createBlockedDate);

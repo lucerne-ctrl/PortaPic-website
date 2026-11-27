@@ -113,14 +113,6 @@ async function getBookingDetail(idParam) {
   const id = parseId(idParam);
   const detail = await eventRepository.findDetailById(id);
   if (!detail) throw notFound('Booking not found');
-
-  if (detail.rental) {
-    const verifiedPaid = detail.payments
-      .filter((p) => p.payment_status === 'verified')
-      .reduce((sum, p) => sum + Number(p.amount), 0);
-    detail.rental.verified_paid = verifiedPaid;
-    detail.rental.outstanding_amount = Math.max(0, Number(detail.rental.total_amount) - verifiedPaid);
-  }
   return detail;
 }
 

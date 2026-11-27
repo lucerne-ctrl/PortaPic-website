@@ -168,33 +168,7 @@ async function findDetailById(id, db = pool) {
                WHERE eft.event_id = e.id
             ), '[]'::json) AS frame_templates,
             (SELECT row_to_json(cfr) FROM custom_frame_requests cfr
-              WHERE cfr.event_id = e.id) AS custom_frame,
-            COALESCE((
-              SELECT json_agg(row_to_json(pay) ORDER BY pay.payment_date, pay.id)
-                FROM payments pay
-                JOIN rental_bookings rb2 ON rb2.id = pay.rental_booking_id
-               WHERE rb2.event_id = e.id
-            ), '[]'::json) AS payments,
-            COALESCE((
-              SELECT json_agg(json_build_object(
-                       'id', ec.id, 'staff_id', s.id, 'staff_name', s.staff_name,
-                       'phone_number', s.phone_number, 'staff_type', s.staff_type,
-                       'assigned_role', ec.assigned_role
-                     ) ORDER BY s.staff_name)
-                FROM event_crew ec
-                JOIN staff s ON s.id = ec.staff_id
-               WHERE ec.event_id = e.id
-            ), '[]'::json) AS crew,
-            COALESCE((
-              SELECT json_agg(json_build_object(
-                       'id', ee.id, 'equipment_id', eq.id, 'equipment_name', eq.equipment_name,
-                       'equipment_type', eq.equipment_type, 'ownership', eq.ownership,
-                       'status', eq.status
-                     ) ORDER BY eq.equipment_name)
-                FROM event_equipment ee
-                JOIN equipment eq ON eq.id = ee.equipment_id
-               WHERE ee.event_id = e.id
-            ), '[]'::json) AS equipment
+              WHERE cfr.event_id = e.id) AS custom_frame
        FROM events e
        JOIN clients c ON c.id = e.client_id
       WHERE e.id = $1`,
