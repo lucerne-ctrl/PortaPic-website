@@ -1,10 +1,11 @@
 const eventRepository = require('../repositories/eventRepository');
 const calendarRepository = require('../repositories/calendarRepository');
 const rentalBookingRepository = require('../repositories/rentalBookingRepository');
+const profitSharingRepository = require('../repositories/profitSharingRepository');
 const customFrameRepository = require('../repositories/customFrameRepository');
 const { withTransaction } = require('../utils/transaction');
 const { badRequest, notFound, conflict } = require('../utils/httpError');
-const { parseId, parseInteger, parseEnum, isPlainObject, isBlank } = require('../utils/validators');
+const { parseId, parseInteger, parseEnum, createValidator, isPlainObject, isBlank } = require('../utils/validators');
 const {
   isValidDateString,
   addDays,
@@ -19,6 +20,18 @@ const {
   MAX_SLOTS_PER_DAY,
   BALANCE_DUE_DAYS_BEFORE_EVENT,
 } = require('../config/constants');
+
+const RENTAL_PAYMENT_STATUS_MAP = {
+  unpaid: 'unpaid',
+  dp_paid: 'deposit_paid',
+  deposit_paid: 'deposit_paid',
+  paid: 'fully_paid',
+  fully_paid: 'fully_paid',
+  forfeited: 'forfeited',
+};
+const MOU_STATUSES = ['draft', 'sent', 'signed', 'cancelled'];
+const SETTLEMENT_STATUSES = ['pending', 'settled'];
+const DESIGN_STATUSES = ['submitted', 'in_progress', 'awaiting_approval', 'approved'];
 
 function mapListRow(r) {
   return {
@@ -65,12 +78,14 @@ function mapListRow(r) {
           settlement_status: r.settlement_status,
         }
       : null,
+    frame_templates: r.frame_templates || [],
     custom_frame: r.custom_frame_id
       ? {
           id: r.custom_frame_id,
           frame_theme: r.frame_theme,
           print_size: r.custom_frame_print_size,
           design_status: r.custom_frame_status,
+          final_frame_url: r.custom_frame_final_url,
         }
       : null,
   };
@@ -86,11 +101,14 @@ function parseListFilters(query = {}) {
   let range = {};
   if (year !== undefined) range = month !== undefined ? monthRange(year, month) : yearRange(year);
 
+  const search = typeof query.search === 'string' && query.search.trim() ? query.search.trim() : undefined;
+
   return {
     status,
     businessModel,
     startDate: range.start,
     endDate: range.end,
+    search,
     limit: parseInteger(query.limit, 'limit', { min: 1, max: 200, defaultValue: 50 }),
     offset: parseInteger(query.offset, 'offset', { min: 0, defaultValue: 0 }),
   };
@@ -114,6 +132,106 @@ async function getBookingDetail(idParam) {
   const detail = await eventRepository.findDetailById(id);
   if (!detail) throw notFound('Booking not found');
   return detail;
+}
+
+async function updateBooking(idParam, body) {
+  const id = parseId(idParam);
+  const payload = isPlainObject(body) ? body : {};
+  const v = createValidator();
+
+  const rawStatus = payload.status;
+  const rawPaymentStatus = payload.payment_status;
+  const rawMouStatus = payload.mou_status;
+  const rawSettlementStatus = payload.settlement_status;
+  const rawDesignStatus = payload.design_status;
+  const hasFinalFrameUrl = payload.final_frame_url !== undefined;
+
+  const status = rawStatus !== undefined ? v.oneOf(rawStatus, 'status', EVENT_STATUSES) : undefined;
+
+  let paymentStatus;
+  if (rawPaymentStatus !== undefined) {
+    const mapped = RENTAL_PAYMENT_STATUS_MAP[rawPaymentStatus];
+    if (!mapped) {
+      v.add('payment_status', 'payment_status must be one of: unpaid, dp_paid, deposit_paid, paid, fully_paid, forfeited');
+    } else {
+      paymentStatus = mapped;
+    }
+  }
+
+  const mouStatus = rawMouStatus !== undefined ? v.oneOf(rawMouStatus, 'mou_status', MOU_STATUSES) : undefined;
+  const settlementStatus =
+    rawSettlementStatus !== undefined
+      ? v.oneOf(rawSettlementStatus, 'settlement_status', SETTLEMENT_STATUSES)
+      : undefined;
+  const designStatus =
+    rawDesignStatus !== undefined ? v.oneOf(rawDesignStatus, 'design_status', DESIGN_STATUSES) : undefined;
+  const finalFrameUrl = hasFinalFrameUrl
+    ? v.optionalString(payload.final_frame_url, 'final_frame_url', { max: 2000 })
+    : undefined;
+
+  v.assert('Invalid booking update payload');
+
+  if (
+    status === undefined &&
+    paymentStatus === undefined &&
+    mouStatus === undefined &&
+    settlementStatus === undefined &&
+    designStatus === undefined &&
+    !hasFinalFrameUrl
+  ) {
+    throw badRequest('At least one updatable field must be provided');
+  }
+
+  return withTransaction(async (db) => {
+    const event = await eventRepository.findByIdForUpdate(id, db);
+    if (!event) throw notFound('Booking not found');
+
+    if (status !== undefined && status !== event.status) {
+      const becomesActive = ACTIVE_EVENT_STATUSES.includes(status) && !ACTIVE_EVENT_STATUSES.includes(event.status);
+      if (becomesActive) {
+        await calendarRepository.lockDate(event.event_date, db);
+        const usage = await calendarRepository.getUsedSlotsForDate(event.event_date, { excludeEventId: id }, db);
+        if (usage.usedSlots >= MAX_SLOTS_PER_DAY) {
+          throw conflict('Tanggal tujuan sudah penuh (2 slot terpakai).', {
+            date: event.event_date,
+            used_slots: Math.min(usage.usedSlots, MAX_SLOTS_PER_DAY),
+            remaining_slots: 0,
+          });
+        }
+      }
+      await eventRepository.updateStatusAndDate(id, status, event.event_date, db);
+    }
+
+    if (paymentStatus !== undefined) {
+      const rental = await rentalBookingRepository.findByEventIdForUpdate(id, db);
+      if (!rental) throw badRequest('Cannot update payment_status: booking has no rental_bookings record');
+      await rentalBookingRepository.updatePaymentStatus(rental.id, paymentStatus, db);
+    }
+
+    if (mouStatus !== undefined || settlementStatus !== undefined) {
+      const updatedPs = await profitSharingRepository.updateByEventId(
+        id,
+        { mou_status: mouStatus, settlement_status: settlementStatus },
+        db
+      );
+      if (!updatedPs) {
+        throw badRequest('Cannot update profit sharing fields: booking has no profit_sharing_agreements record');
+      }
+    }
+
+    if (designStatus !== undefined || hasFinalFrameUrl) {
+      const updatedFrame = await customFrameRepository.updateByEventId(
+        id,
+        { design_status: designStatus, final_frame_url: hasFinalFrameUrl ? finalFrameUrl : undefined },
+        db
+      );
+      if (!updatedFrame) {
+        throw badRequest('Cannot update custom frame fields: booking has no custom_frame_requests record');
+      }
+    }
+
+    return { data: await eventRepository.findDetailById(id, db) };
+  });
 }
 
 async function updateStatus(idParam, body) {
@@ -178,8 +296,6 @@ async function updateStatus(idParam, body) {
   });
 }
 
-// ---- Read-only helpers used by the AI assistant ----
-
 async function getBookingsSummary({ status, business_model: businessModel, limit } = {}) {
   const filters = {
     status: parseEnum(status || undefined, 'status', EVENT_STATUSES),
@@ -219,6 +335,7 @@ const getCustomFrameQueue = () => customFrameRepository.findOpenQueue(todayInBus
 module.exports = {
   listBookings,
   getBookingDetail,
+  updateBooking,
   updateStatus,
   getBookingsSummary,
   getUnpaidRentalBookings,

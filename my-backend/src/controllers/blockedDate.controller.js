@@ -10,7 +10,7 @@ async function createBlockedDate(req, res) {
 }
 
 async function deleteBlockedDate(req, res) {
-  res.json({ deleted: await blockedDateService.deleteBlockedDate(req.params.date) });
+  res.json({ deleted: await blockedDateService.deleteBlockedDate(req.params.id) });
 }
 
 module.exports = { listBlockedDates, createBlockedDate, deleteBlockedDate };

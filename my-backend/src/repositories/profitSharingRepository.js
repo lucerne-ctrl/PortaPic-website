@@ -19,4 +19,26 @@ async function create(agreement, db = pool) {
   return rows[0];
 }
 
-module.exports = { create };
+async function updateByEventId(eventId, { mou_status, settlement_status }, db = pool) {
+  const sets = [];
+  const params = [eventId];
+  if (mou_status !== undefined) {
+    params.push(mou_status);
+    sets.push(`mou_status = $${params.length}`);
+  }
+  if (settlement_status !== undefined) {
+    params.push(settlement_status);
+    sets.push(`settlement_status = $${params.length}`);
+  }
+  if (!sets.length) return null;
+  const { rows } = await db.query(
+    `UPDATE profit_sharing_agreements
+        SET ${sets.join(', ')}
+      WHERE event_id = $1
+      RETURNING id, mou_status, settlement_status`,
+    params
+  );
+  return rows[0] || null;
+}
+
+module.exports = { create, updateByEventId };

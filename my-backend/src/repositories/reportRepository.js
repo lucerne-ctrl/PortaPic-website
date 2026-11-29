@@ -23,7 +23,9 @@ async function getMonthlySummary(startDate, endDate, db = pool) {
          FROM month_events
      ),
      rental AS (
-       SELECT COALESCE(SUM(rb.total_amount) FILTER (WHERE me.status IN ('confirmed', 'completed')), 0)::bigint AS revenue,
+       SELECT COALESCE(SUM(rb.total_amount) FILTER (WHERE me.status <> 'cancelled'), 0)::bigint AS total_amount,
+              COALESCE(SUM(rb.deposit_required) FILTER (WHERE me.status <> 'cancelled'), 0)::bigint AS deposit_required,
+              COALESCE(SUM(rb.total_amount) FILTER (WHERE me.status IN ('confirmed', 'completed')), 0)::bigint AS revenue,
               COALESCE(SUM(rb.total_amount) FILTER (WHERE me.status = 'pending'), 0)::bigint AS pending_pipeline,
               COUNT(*) FILTER (WHERE rb.payment_status = 'fully_paid' AND me.status <> 'cancelled')::int AS fully_paid_count,
               COUNT(*) FILTER (WHERE rb.payment_status = 'deposit_paid' AND me.status <> 'cancelled')::int AS deposit_paid_count,

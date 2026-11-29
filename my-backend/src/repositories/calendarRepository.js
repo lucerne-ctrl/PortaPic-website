@@ -49,4 +49,15 @@ async function getMonthOccupancy(startDate, endDate, db = pool) {
   return rows;
 }
 
-module.exports = { lockDate, getUsedSlotsForDate, getMonthOccupancy };
+async function countNonCancelledEventsForDate(date, db = pool) {
+  const { rows } = await db.query(
+    `SELECT COUNT(*)::int AS count
+       FROM events
+      WHERE event_date = $1::date
+        AND status <> 'cancelled'`,
+    [date]
+  );
+  return rows[0].count;
+}
+
+module.exports = { lockDate, getUsedSlotsForDate, getMonthOccupancy, countNonCancelledEventsForDate };

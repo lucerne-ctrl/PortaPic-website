@@ -34,6 +34,15 @@ async function upsert({ blocked_date, reason, blocked_slots }, db = pool) {
   return rows[0];
 }
 
+async function deleteById(id, db = pool) {
+  const { rows } = await db.query(
+    `DELETE FROM blocked_dates WHERE id = $1
+     RETURNING id, blocked_date, reason, blocked_slots`,
+    [id]
+  );
+  return rows[0] || null;
+}
+
 async function deleteByDate(date, db = pool) {
   const { rows } = await db.query(
     `DELETE FROM blocked_dates WHERE blocked_date = $1::date
@@ -43,4 +52,4 @@ async function deleteByDate(date, db = pool) {
   return rows[0] || null;
 }
 
-module.exports = { listBetween, listFrom, upsert, deleteByDate };
+module.exports = { listBetween, listFrom, upsert, deleteById, deleteByDate };

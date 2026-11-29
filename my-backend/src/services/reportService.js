@@ -27,6 +27,8 @@ async function getMonthlySummary({ year, month }) {
       },
     },
     rental: {
+      total_amount: rental.total_amount,
+      deposit_required: rental.deposit_required,
       revenue: rental.revenue,
       pending_pipeline: rental.pending_pipeline,
       by_payment_status: {
@@ -42,8 +44,10 @@ async function getMonthlySummary({ year, month }) {
     total_revenue: rental.revenue + ps.transport_fees,
     definitions: {
       period_basis: 'Bookings and revenue are attributed by event_date within the month.',
+      rental_total_amount: 'Sum of rental total_amount for all non-cancelled events.',
+      rental_deposit_required: 'Sum of rental deposit_required for all non-cancelled events.',
       rental_revenue: 'Sum of rental total_amount for confirmed + completed events.',
-      rental_pending_pipeline: 'Sum of rental total_amount for pending events (not yet counted as revenue).',
+      rental_pending_pipeline: 'Sum of rental total_amount for pending events.',
       total_revenue: 'rental.revenue + profit_sharing.transport_fees',
     },
   };

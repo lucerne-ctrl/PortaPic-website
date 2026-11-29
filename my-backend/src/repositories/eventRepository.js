@@ -70,7 +70,7 @@ async function updateStatusAndDate(id, status, eventDate, db = pool) {
   return rows[0];
 }
 
-function buildListFilters({ status, businessModel, startDate, endDate }) {
+function buildListFilters({ status, businessModel, startDate, endDate, search }) {
   const conditions = [];
   const params = [];
   if (status) {
@@ -89,6 +89,13 @@ function buildListFilters({ status, businessModel, startDate, endDate }) {
     params.push(endDate);
     conditions.push(`e.event_date < $${params.length}::date`);
   }
+  if (search) {
+    params.push(`%${search}%`);
+    const p = `$${params.length}`;
+    conditions.push(
+      `(e.booking_code ILIKE ${p} OR e.event_name ILIKE ${p} OR e.location_name ILIKE ${p} OR c.full_name ILIKE ${p} OR c.whatsapp_number ILIKE ${p} OR COALESCE(c.organization_name, '') ILIKE ${p})`
+    );
+  }
   return { where: conditions.length ? `WHERE ${conditions.join(' AND ')}` : '', params };
 }
 
@@ -106,8 +113,18 @@ async function list(filters, db = pool) {
             psa.id AS profit_sharing_id, psa.session_price, psa.share_percentage,
             psa.min_session_threshold, psa.transport_fee AS ps_transport_fee,
             psa.mou_status, psa.settlement_status,
+            COALESCE((
+              SELECT json_agg(json_build_object(
+                       'id', ft.id, 'template_code', ft.template_code,
+                       'template_name', ft.template_name, 'print_size', ft.print_size,
+                       'grid_count', ft.grid_count
+                     ) ORDER BY ft.template_code)
+                FROM event_frame_templates eft
+                JOIN frame_templates ft ON ft.id = eft.template_id
+               WHERE eft.event_id = e.id
+            ), '[]'::json) AS frame_templates,
             cfr.id AS custom_frame_id, cfr.frame_theme, cfr.print_size AS custom_frame_print_size,
-            cfr.design_status AS custom_frame_status,
+            cfr.design_status AS custom_frame_status, cfr.final_frame_url AS custom_frame_final_url,
             COUNT(*) OVER()::int AS total_count
        FROM events e
        JOIN clients c ON c.id = e.client_id

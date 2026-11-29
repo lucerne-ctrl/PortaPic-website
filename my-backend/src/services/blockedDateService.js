@@ -2,7 +2,7 @@ const blockedDateRepository = require('../repositories/blockedDateRepository');
 const calendarRepository = require('../repositories/calendarRepository');
 const { withTransaction } = require('../utils/transaction');
 const { badRequest, notFound, conflict } = require('../utils/httpError');
-const { parseYearMonth, createValidator, isPlainObject } = require('../utils/validators');
+const { parseId, parseYearMonth, createValidator, isPlainObject } = require('../utils/validators');
 const { isValidDateString, monthRange, todayInBusinessTz } = require('../utils/dates');
 const { MAX_SLOTS_PER_DAY } = require('../config/constants');
 
@@ -24,31 +24,40 @@ async function createBlockedDate(body) {
   const blockedSlots =
     v.optionalNumber(payload.blocked_slots, 'blocked_slots', { min: 1, max: MAX_SLOTS_PER_DAY, integer: true }) ??
     MAX_SLOTS_PER_DAY;
-  if (payload.force !== undefined && typeof payload.force !== 'boolean') v.add('force', 'force must be a boolean');
   v.assert('Invalid blocked date payload');
 
   const date = payload.blocked_date;
 
   return withTransaction(async (db) => {
     await calendarRepository.lockDate(date, db);
-    const { eventSlots } = await calendarRepository.getUsedSlotsForDate(date, {}, db);
+    const nonCancelledEvents = await calendarRepository.countNonCancelledEventsForDate(date, db);
 
-    if (eventSlots + blockedSlots > MAX_SLOTS_PER_DAY && payload.force !== true) {
+    if (nonCancelledEvents + blockedSlots > MAX_SLOTS_PER_DAY) {
       throw conflict(
-        'Blocking these slots would exceed daily capacity because of existing active bookings. Send "force": true to block anyway.',
-        { date, active_bookings: eventSlots, requested_blocked_slots: blockedSlots, max_slots_per_day: MAX_SLOTS_PER_DAY }
+        'Cannot block this date: existing non-cancelled events plus blocked_slots would exceed 2 slots.',
+        {
+          date,
+          existing_events: nonCancelledEvents,
+          requested_blocked_slots: blockedSlots,
+          max_slots_per_day: MAX_SLOTS_PER_DAY,
+        }
       );
     }
 
     const row = await blockedDateRepository.upsert({ blocked_date: date, reason, blocked_slots: blockedSlots }, db);
     const { inserted, ...blockedDate } = row;
-    return { created: inserted, blocked_date: blockedDate, active_bookings_on_date: eventSlots };
+    return { created: inserted, blocked_date: blockedDate, existing_events_on_date: nonCancelledEvents };
   });
 }
 
-async function deleteBlockedDate(dateParam) {
-  if (!isValidDateString(dateParam)) throw badRequest('date must be YYYY-MM-DD');
-  const deleted = await blockedDateRepository.deleteByDate(dateParam);
+async function deleteBlockedDate(idOrDateParam) {
+  let deleted;
+  if (isValidDateString(idOrDateParam)) {
+    deleted = await blockedDateRepository.deleteByDate(idOrDateParam);
+  } else {
+    const id = parseId(idOrDateParam, 'id');
+    deleted = await blockedDateRepository.deleteById(id);
+  }
   if (!deleted) throw notFound('Blocked date not found');
   return deleted;
 }

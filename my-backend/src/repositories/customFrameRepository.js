@@ -41,4 +41,26 @@ async function findOpenQueue(today, db = pool) {
   return rows;
 }
 
-module.exports = { create, findOpenQueue };
+async function updateByEventId(eventId, { design_status, final_frame_url }, db = pool) {
+  const sets = [];
+  const params = [eventId];
+  if (design_status !== undefined) {
+    params.push(design_status);
+    sets.push(`design_status = $${params.length}`);
+  }
+  if (final_frame_url !== undefined) {
+    params.push(final_frame_url);
+    sets.push(`final_frame_url = $${params.length}`);
+  }
+  if (!sets.length) return null;
+  const { rows } = await db.query(
+    `UPDATE custom_frame_requests
+        SET ${sets.join(', ')}
+      WHERE event_id = $1
+      RETURNING id, design_status, final_frame_url`,
+    params
+  );
+  return rows[0] || null;
+}
+
+module.exports = { create, findOpenQueue, updateByEventId };
