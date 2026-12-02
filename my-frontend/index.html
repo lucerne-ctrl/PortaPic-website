@@ -5,8 +5,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Porta Pic — Sewa Photobooth &amp; Custom Frame Solo</title>
-  <meta name="description" content="Everywhere is a Studio. Sewa photobooth cetak instan, custom frame, &amp; partnership event di Solo Raya untuk acaramu." />
-  <meta name="keywords" content="sewa photobooth solo, photobooth solo raya, custom frame photobooth, photobooth wedding solo, photobooth wisuda solo, photobooth event surakarta, Porta Pic" />
+  <meta name="description"
+    content="Everywhere is a Studio. Sewa photobooth cetak instan, custom frame, &amp; partnership event di Solo Raya untuk acaramu." />
+  <meta name="keywords"
+    content="sewa photobooth solo, photobooth solo raya, custom frame photobooth, photobooth wedding solo, photobooth wisuda solo, photobooth event surakarta, Porta Pic" />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#2E4365" />
   <link rel="canonical" href="https://portapic-website.vercel.app/" />
@@ -20,7 +22,8 @@
   <meta property="og:site_name" content="Porta Pic" />
   <meta property="og:locale" content="id_ID" />
   <meta property="og:title" content="Porta Pic — Sewa Photobooth &amp; Custom Frame Solo" />
-  <meta property="og:description" content="Everywhere is a Studio. Sewa photobooth cetak instan, custom frame, &amp; partnership event di Solo Raya untuk acaramu." />
+  <meta property="og:description"
+    content="Everywhere is a Studio. Sewa photobooth cetak instan, custom frame, &amp; partnership event di Solo Raya untuk acaramu." />
   <meta property="og:url" content="https://portapic-website.vercel.app/" />
   <meta property="og:image" content="https://portapic-website.vercel.app/assets/images/og-preview.png" />
   <meta property="og:image:width" content="1200" />
@@ -29,7 +32,8 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Porta Pic — Sewa Photobooth &amp; Custom Frame Solo" />
-  <meta name="twitter:description" content="Everywhere is a Studio. Sewa photobooth cetak instan, custom frame, &amp; partnership event di Solo Raya untuk acaramu." />
+  <meta name="twitter:description"
+    content="Everywhere is a Studio. Sewa photobooth cetak instan, custom frame, &amp; partnership event di Solo Raya untuk acaramu." />
   <meta name="twitter:image" content="https://portapic-website.vercel.app/assets/images/og-preview.png" />
 
   <!-- JSON-LD Structured Data -->
@@ -163,6 +167,55 @@
       .hero-bob-delayed {
         animation: none;
       }
+    }
+
+    /* Retro Pill-Thumb Discrete Slider for Partnership Sessions */
+    .porta-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 9999px;
+      background: #F2D595;
+      border: 2px solid #2E4365;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .porta-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 36px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #E87F00;
+      border: 2px solid #2E4365;
+      box-shadow: 2px 2px 0px #2E4365;
+      cursor: grab;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .porta-slider:hover::-webkit-slider-thumb,
+    .porta-slider:focus::-webkit-slider-thumb {
+      background: #C05700;
+      box-shadow: 0 0 0 6px rgba(232, 127, 0, 0.28), 2px 2px 0px #2E4365;
+    }
+
+    .porta-slider:active::-webkit-slider-thumb {
+      cursor: grabbing;
+      transform: scale(1.06);
+      box-shadow: 0 0 0 9px rgba(232, 127, 0, 0.36), 1px 1px 0px #2E4365;
+    }
+
+    .porta-slider::-moz-range-thumb {
+      width: 36px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #E87F00;
+      border: 2px solid #2E4365;
+      box-shadow: 2px 2px 0px #2E4365;
+      cursor: grab;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
     }
   </style>
 </head>
@@ -557,42 +610,77 @@
 
           <!-- Tab Panel 2: PARTNERSHIP / SHARING PROFIT -->
           <div id="panel-partnership" role="tabpanel" aria-labelledby="tab-partnership" data-service-panel="partnership"
-            class="relative z-10 hidden">
-            <h3 class="font-display font-extrabold uppercase text-2xl md:text-3xl text-[#2E4365] tracking-tight">
-              ZERO COST COLLABORATION
-            </h3>
-            <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-2">
-              Tingkatkan engagement pengunjung dengan fasilitas photobooth dan tim operasional Porta Pic.
-            </p>
+            class="relative z-10 hidden space-y-4">
+            <div>
+              <h3 class="font-display font-extrabold uppercase text-2xl md:text-3xl text-[#2E4365] tracking-tight">
+                ZERO COST COLLABORATION
+              </h3>
+              <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-2">
+                Peralatan, properti, dan operator disediakan Porta Pic tanpa biaya pengadaan bagi penyelenggara.
+              </p>
+            </div>
 
-            <ul class="mt-4 space-y-1 font-body text-xs md:text-sm text-[#2E4365]">
+            <ul class="space-y-1 font-body text-xs md:text-sm text-[#2E4365]">
               <li>&#10003; Peralatan, properti &amp; operator disediakan Porta Pic</li>
               <li>&#10003; Hiburan tambahan untuk pengunjung</li>
               <li>&#10003; Profit sharing sesuai kesepakatan</li>
             </ul>
 
-            <ul class="mt-4 space-y-1 font-body text-xs md:text-sm text-[#2E4365]">
-              <li>Minimal 20 sesi &rarr; 15% untuk penyelenggara</li>
-              <li>Minimal 50 sesi &rarr; 20% untuk penyelenggara</li>
-            </ul>
+            <!-- Interactive Partnership Session Count Slider (Matches Booking Page) -->
+            <div class="pt-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-7">
+                <label for="home-ps-sessions" class="font-body text-xs uppercase text-[#2E4365]">
+                  Perkiraan Jumlah Sesi
+                </label>
+                <div class="flex items-center gap-2">
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" id="home-ps-sessions-num"
+                    value="50" aria-label="Input manual jumlah sesi partnership"
+                    class="w-16 min-h-[36px] bg-[#FFFBEF] border-2 border-[#2E4365] rounded px-2 py-1 text-center font-mono text-xs font-bold text-[#2E4365] focus:outline-none focus:ring-2 focus:ring-[#E87F00]" />
+                  <span id="home-ps-tier-badge" class="font-mono text-xs font-bold text-[#2E4365]">
+                    sesi 20% bagi hasil
+                  </span>
+                </div>
+              </div>
 
-            <div class="mt-5 space-y-1 font-mono font-bold text-sm md:text-lg text-[#2E4365]">
-              <p>SIMULASI PENDAPATAN &middot; CONTOH</p>
-              <p>200 &times; Rp25.000 = Rp5.000.000</p>
-              <p>20% &times; Rp5.000.000 = Rp1.000.000</p>
+              <div class="relative pt-1 pb-2 group">
+                <div id="home-ps-slider-tooltip"
+                  class="pointer-events-none absolute -top-[26px] -translate-x-1/2 bg-[#2E4365] text-[#FFF1C1] font-mono text-[11px] font-bold px-2.5 py-1 rounded shadow-[2px_2px_0px_#8A3B08] opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity whitespace-nowrap"
+                  style="left: 16.67%;">
+                  50
+                  <span aria-hidden="true"
+                    class="absolute left-1/2 -bottom-1 -translate-x-1/2 w-2 h-2 bg-[#2E4365] rotate-45"></span>
+                </div>
+
+                <input type="range" id="home-ps-sessions" min="20" max="200" step="10" value="50"
+                  aria-label="Jumlah sesi partnership" class="porta-slider" />
+
+                <div class="flex justify-between font-mono text-[10px] text-[#2E4365]/80 mt-2">
+                  <span>20 sesi (15%)</span>
+                  <span>50 sesi (20%)</span>
+                  <span>200 sesi</span>
+                </div>
+              </div>
+
+              <div
+                class="mt-3 bg-[#FFF1C1]/70 border border-[#2E4365]/30 rounded-md p-3 font-mono text-xs text-[#2E4365] space-y-1">
+                <p>Estimasi omzet: <span id="home-ps-gross-est" class="font-bold">Rp1.250.000</span> (<span
+                    id="home-ps-sessions-label">50</span> &times; Rp25.000)</p>
+                <p>Estimasi bagi hasil penyelenggara: <span id="home-ps-share-est"
+                    class="font-bold text-[#8A3B08]">Rp250.000</span></p>
+              </div>
             </div>
 
-            <div class="mt-5 space-y-1 font-body text-xs text-[#2E4365]">
-              <p>1. Hubungi Porta Pic &rarr; 2. Penjelasan syarat</p>
-              <p>3. Sepakat &amp; tanda tangan MoU &rarr; 4. Event</p>
-              <p>5. Pembagian profit &rarr; 6. Kolaborasi selesai</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <a href="https://drive.google.com/file/d/1rdv7o4NnHohGK-XeTaWVyr7TbugHGHoe/view?usp=sharing"
+                target="_blank" rel="noopener noreferrer"
+                class="block text-center px-6 py-3.5 rounded-full bg-[#FFF1C1] hover:bg-[#EBBA5E] text-[#2E4365] font-body text-xs md:text-sm uppercase tracking-wide border-2 border-[#2E4365] shadow-[3px_3px_0px_#2E4365] active:translate-y-[2px] active:shadow-[1px_1px_0px_#2E4365] transition-all cursor-pointer">
+                EXPLORE PARTNERSHIP
+              </a>
+              <a id="home-ps-book-btn" href="booking.html?model=profit_sharing&amp;sessions=50"
+                class="block text-center px-6 py-3.5 rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-xs md:text-sm uppercase tracking-wide border-2 border-[#2E4365] shadow-[3px_3px_0px_#2E4365] active:translate-y-[2px] active:shadow-[1px_1px_0px_#2E4365] transition-all cursor-pointer">
+                BOOK PARTNERSHIP
+              </a>
             </div>
-
-            <a href="https://drive.google.com/file/d/1rdv7o4NnHohGK-XeTaWVyr7TbugHGHoe/view?usp=sharing" target="_blank"
-              rel="noopener noreferrer"
-              class="block mt-6 w-full text-left px-6 py-3.5 rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-xs md:text-sm uppercase tracking-wide border-2 border-[#2E4365] shadow-[3px_3px_0px_#2E4365] active:translate-y-[2px] active:shadow-[1px_1px_0px_#2E4365] transition-all cursor-pointer">
-              EXPLORE PARTNERSHIP
-            </a>
           </div>
         </div>
       </div>
@@ -958,12 +1046,11 @@
               EXPERIENCE YOUR PHOTOBOOTH
             </h2>
             <p class="font-body text-sm md:text-base text-[#FFF1C1] leading-relaxed mt-4 max-w-xl">
-              Pilih frame, mulai simulasi, dan lihat contoh photo strip sebelum booking. Ini preview visual, bukan kamera langsung.
+              Pilih frame, mulai simulasi, dan lihat contoh photo strip sebelum booking. Ini preview visual, bukan
+              kamera langsung.
             </p>
             <div class="mt-7">
-              <a
-                href="simulasi.html"
-                id="open-simulation-btn"
+              <a href="simulasi.html" id="open-simulation-btn"
                 class="inline-flex items-center justify-center rounded-xl bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-xs md:text-sm uppercase tracking-wider px-7 py-4 border-2 border-[#2E4365] shadow-[4px_4px_0px_#2E4365] hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-[2px_2px_0px_#2E4365] transition-all cursor-pointer">
                 TRY PHOTO BOOTH SIMULATION
               </a>
@@ -972,18 +1059,14 @@
 
           <!-- Right Column: Taped Photostrip Card Mockup -->
           <div class="lg:col-span-5 flex justify-center">
-            <div class="relative rotate-[3deg] w-56 sm:w-64 bg-[#FFFBEF] p-3 pb-5 border-2 border-[#2E4365] shadow-[6px_6px_0px_#2E4365]">
+            <div
+              class="relative rotate-[3deg] w-56 sm:w-64 bg-[#FFFBEF] p-3 pb-5 border-2 border-[#2E4365] shadow-[6px_6px_0px_#2E4365]">
               <!-- Masking Tape Strip -->
-              <span
-                aria-hidden="true"
+              <span aria-hidden="true"
                 class="absolute -top-3.5 left-1/2 -translate-x-1/2 -rotate-2 w-24 h-6 bg-[#E5D4A1]/90 border border-[#2E4365]/20 shadow-sm pointer-events-none">
               </span>
-              <img
-                src="assets/images/Wonderia.png"
-                alt="Contoh photo strip simulasi Porta Pic"
-                loading="lazy"
-                class="w-full h-auto block rounded-sm"
-              />
+              <img src="assets/images/Wonderia.png" alt="Contoh photo strip simulasi Porta Pic" loading="lazy"
+                class="w-full h-auto block rounded-sm" />
             </div>
           </div>
         </div>

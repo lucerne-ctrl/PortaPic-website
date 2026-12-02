@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initTopGrainOverlay();
   initHeaderNavigation();
   initServiceTabs();
+  initHomePartnershipSlider();
   initGalleryCarousel();
   initEventCalendar();
   initFaqAccordion();
@@ -1036,4 +1037,87 @@ function initBookingLinks() {
       window.location.href = qs ? `booking.html?${qs}` : 'booking.html';
     });
   });
+}
+
+function initHomePartnershipSlider() {
+  const slider = document.getElementById('home-ps-sessions');
+  const numInput = document.getElementById('home-ps-sessions-num');
+  const tooltip = document.getElementById('home-ps-slider-tooltip');
+  const tierBadge = document.getElementById('home-ps-tier-badge');
+  const grossEl = document.getElementById('home-ps-gross-est');
+  const shareEl = document.getElementById('home-ps-share-est');
+  const sessionsLabel = document.getElementById('home-ps-sessions-label');
+  const bookBtn = document.getElementById('home-ps-book-btn');
+
+  if (!slider) return;
+
+  const formatIdr = (amount) => `Rp${Number(amount || 0).toLocaleString('id-ID')}`;
+
+  function sync(source = 'slider') {
+    const min = Number(slider.min) || 20;
+    const max = Number(slider.max) || 200;
+    let val = Number(slider.value) || 50;
+
+    if (source === 'manual' && numInput) {
+      const parsed = Number(numInput.value.replace(/\D/g, ''));
+      if (!Number.isNaN(parsed) && parsed > 0) {
+        val = Math.min(max, Math.max(min, parsed));
+        slider.value = String(val);
+      }
+    } else if (numInput) {
+      numInput.value = String(val);
+    }
+
+    const ratio = (val - min) / (max - min);
+    const pct = ratio * 100;
+    slider.style.background = `linear-gradient(to right, #E87F00 0%, #E87F00 ${pct}%, #F2D595 ${pct}%, #F2D595 100%)`;
+
+    if (tooltip) {
+      const thumbHalf = 18;
+      tooltip.style.left = `calc(${pct}% + ${thumbHalf - ratio * thumbHalf * 2}px)`;
+      tooltip.firstChild.nodeValue = `${val} `;
+    }
+
+    const sharePct = val >= 50 ? 20 : 15;
+    const gross = val * 25000;
+    const share = Math.round((gross * sharePct) / 100);
+
+    if (tierBadge) tierBadge.textContent = `sesi ${sharePct}% bagi hasil`;
+    if (grossEl) grossEl.textContent = formatIdr(gross);
+    if (shareEl) shareEl.textContent = formatIdr(share);
+    if (sessionsLabel) sessionsLabel.textContent = String(val);
+    if (bookBtn) bookBtn.href = `booking.html?model=profit_sharing&sessions=${val}`;
+  }
+
+  slider.addEventListener('input', () => sync('slider'));
+  if (numInput) {
+    numInput.addEventListener('input', () => {
+      numInput.value = numInput.value.replace(/\D/g, '').slice(0, 3);
+      if (numInput.value !== '') sync('manual');
+    });
+    numInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const max = Number(slider.max) || 200;
+        const min = Number(slider.min) || 20;
+        const parsed = Number(numInput.value.replace(/\D/g, '')) || min;
+        const clamped = Math.min(max, Math.max(min, parsed));
+        numInput.value = String(clamped);
+        slider.value = String(clamped);
+        sync('slider');
+        numInput.blur();
+      }
+    });
+    numInput.addEventListener('blur', () => {
+      const max = Number(slider.max) || 200;
+      const min = Number(slider.min) || 20;
+      const parsed = Number(numInput.value.replace(/\D/g, '')) || min;
+      const clamped = Math.min(max, Math.max(min, parsed));
+      numInput.value = String(clamped);
+      slider.value = String(clamped);
+      sync('slider');
+    });
+  }
+
+  sync('slider');
 }

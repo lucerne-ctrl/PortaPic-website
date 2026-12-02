@@ -54,6 +54,7 @@ function initBookingPage() {
   const preDate = params.get('date') || localStorage.getItem('portapic_selected_date') || '';
   const preModel = params.get('model') || '';
   const prePkg = params.get('paket') || '';
+  const preSessions = Number(params.get('sessions') || '');
 
   const now = new Date();
   const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -369,7 +370,7 @@ function initBookingPage() {
     const gross = val * 25000;
     const shareAmount = Math.round((gross * sharePct) / 100);
 
-    if (psTierBadge) psTierBadge.textContent = `${val} sesi · ${sharePct}% bagi hasil`;
+    if (psTierBadge) psTierBadge.textContent = `sesi ${sharePct}% bagi hasil`;
     if (psSessionsLabel) psSessionsLabel.textContent = String(val);
     if (psGrossEst) psGrossEst.textContent = formatIdr(gross);
     if (psShareEst) psShareEst.textContent = formatIdr(shareAmount);
@@ -976,7 +977,13 @@ function initBookingPage() {
   }
 
   // Apply URL pre-selections
-  if (preModel === 'profit_sharing') setBusinessModel('profit_sharing');
+  if (preModel === 'profit_sharing') {
+    setBusinessModel('profit_sharing');
+    if (Number.isFinite(preSessions) && preSessions >= 20 && preSessions <= 200 && inputPsSessions) {
+      inputPsSessions.value = String(preSessions);
+      syncPartnershipSlider('slider');
+    }
+  }
   if (prePkg) {
     const matchCard = pkgCards.find((c) => c.dataset.pkgName.toLowerCase() === prePkg.toLowerCase());
     if (matchCard) selectPackageCard(matchCard);
