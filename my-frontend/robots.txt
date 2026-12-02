@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /confirmation.html
 
-Sitemap: https://portapic.id/sitemap.xml
+Sitemap: https://portapic-website.vercel.app/sitemap.xml
