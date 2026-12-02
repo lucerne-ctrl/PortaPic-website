@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Booking Confirmed — Porta Pic</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Phudu:wght@600;700;800;900&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN & Design Tokens -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Phudu"', 'sans-serif'],
+            body: ['"Archivo Black"', 'sans-serif'],
+            mono: ['"Space Mono"', 'monospace'],
+          },
+          colors: {
+            porta: {
+              'blue-deep': '#2E4365',
+              'orange-deep': '#8A3B08',
+              'orange-mid': '#C05700',
+              'orange-bright': '#E87F00',
+              cream: '#FFF1C1',
+              paper: '#FFFBEF',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-[#4A2511] font-body text-[#2E4365] antialiased overflow-x-clip">
+  <!-- Fixed WebGL Liquid Metaball Background Canvas (same technique as homepage) -->
+  <canvas id="bg-canvas" aria-hidden="true" class="fixed inset-0 -z-10 w-full h-full pointer-events-none"></canvas>
+
+  <!-- Top-Layer Changing Dot Grain Overlay (same technique as homepage) -->
+  <canvas id="grain-canvas" aria-hidden="true" class="fixed inset-0 z-[100] w-full h-full pointer-events-none"></canvas>
+
+  <!-- Centered Confirmation Card -->
+  <main class="min-h-screen flex flex-col items-center justify-center px-6 py-10">
+    <section class="w-full max-w-lg bg-[#FFFBEF] border-2 border-[#2E4365] rounded-lg shadow-[6px_6px_0px_#2E4365] overflow-hidden">
+      <!-- Top Deep Navy Banner -->
+      <div class="bg-[#2E4365] text-[#FFF1C1] font-mono text-xs tracking-widest uppercase py-2.5 text-center border-b-2 border-[#2E4365]">
+        &#9733; CONFIRMATION &#9733;
+      </div>
+
+      <div class="p-6 md:p-8">
+        <!-- Vintage APPROVED Rubber Stamp -->
+        <div class="flex justify-center">
+          <div class="w-28 h-28 flex items-center justify-center -rotate-12 select-none" aria-hidden="true">
+            <svg viewBox="0 0 140 140" class="w-full h-full">
+              <circle cx="70" cy="70" r="56" fill="none" stroke="#8A3B08" stroke-width="4" stroke-dasharray="4 1.5" />
+              <circle cx="70" cy="70" r="47" fill="none" stroke="#8A3B08" stroke-width="1.8" />
+              <rect x="8" y="51" width="124" height="38" rx="4" fill="#FFFBEF" stroke="#8A3B08" stroke-width="3" />
+              <text x="70" y="76" text-anchor="middle" fill="#8A3B08" font-family="Phudu, sans-serif" font-weight="900" font-size="22" letter-spacing="1.5">APPROVED</text>
+              <text x="70" y="39" text-anchor="middle" fill="#8A3B08" font-family="Space Mono, monospace" font-weight="700" font-size="9" letter-spacing="1.5">&#9733; PORTA PIC &#9733;</text>
+              <text x="70" y="109" text-anchor="middle" fill="#8A3B08" font-family="Space Mono, monospace" font-weight="700" font-size="9" letter-spacing="1.5">&#9733; APPROVED &#9733;</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Heading & Subtitle -->
+        <h1 class="font-display font-extrabold uppercase text-2xl md:text-3xl text-[#2E4365] [text-shadow:2px_2px_0px_#E87F00] text-center mt-2 tracking-tight">
+          BOOKING REQUEST SUBMITTED!
+        </h1>
+        <p class="font-body text-xs md:text-sm text-[#2E4365] text-center mt-2 leading-relaxed">
+          Lanjutkan ke WhatsApp untuk konfirmasi bersama tim Porta Pic.
+        </p>
+
+        <!-- Torn-Bottom Receipt Ticket -->
+        <div class="receipt-ticket mt-6 px-5 py-4 shadow-sm border border-[#2E4365]/15">
+          <dl class="font-mono text-xs text-[#2E4365] space-y-2">
+            <div class="flex justify-between gap-3">
+              <dt class="opacity-70">Kode pengajuan</dt>
+              <dd id="conf-code" class="text-right font-bold">DEMO &middot; tidak tersimpan</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="opacity-70">Nama</dt>
+              <dd id="conf-name" class="text-right font-bold">-</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="opacity-70">Acara</dt>
+              <dd id="conf-event" class="text-right font-bold">-</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="opacity-70">Tanggal &amp; waktu</dt>
+              <dd id="conf-datetime" class="text-right font-bold">-</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="opacity-70">Layanan</dt>
+              <dd id="conf-service" class="text-right font-bold">-</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="opacity-70">Frame</dt>
+              <dd id="conf-custom" class="text-right font-bold">Belum ada custom frame</dd>
+            </div>
+          </dl>
+
+          <hr class="border-0 border-t border-dashed border-[#2E4365]/30 my-3.5" />
+
+          <div class="flex items-end justify-between gap-3">
+            <div class="font-mono text-xs text-[#2E4365] space-y-0.5">
+              <p id="conf-pkg-name" class="font-bold text-sm">-</p>
+              <p id="conf-pkg-desc" class="text-[11px] opacity-80">-</p>
+              <p id="conf-frames" class="text-[11px] opacity-80 pt-1"></p>
+            </div>
+            <p id="conf-price" class="font-mono font-bold text-lg md:text-2xl text-[#2E4365] shrink-0">-</p>
+          </div>
+        </div>
+
+        <!-- Continue to WhatsApp CTA -->
+        <a
+          id="conf-wa-btn"
+          href="https://wa.me/6282233094437"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="block w-full mt-8 text-center rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-sm md:text-base py-3.5 border-2 border-[#2E4365] shadow-[4px_4px_0px_#2E4365] active:translate-y-[2px] active:shadow-[2px_2px_0px_#2E4365] transition-all cursor-pointer">
+          Continue to WhatsApp
+        </a>
+      </div>
+    </section>
+
+    <a
+      href="index.html"
+      class="mt-5 font-mono text-xs font-bold text-[#2E4365] bg-[#FFFBEF]/90 border-2 border-[#2E4365] rounded-full px-4 py-1.5 shadow-[2px_2px_0px_#2E4365] hover:bg-[#FFF1C1] transition-colors">
+      &larr; Kembali ke Beranda
+    </a>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/confirmation.js"></script>
+</body>
+</html>

@@ -1,0 +1,1039 @@
+// PortaPic main frontend UI logic
+
+document.addEventListener('DOMContentLoaded', () => {
+  initSmoothScroll();
+  initWatercolorBackground();
+  initTopGrainOverlay();
+  initHeaderNavigation();
+  initServiceTabs();
+  initGalleryCarousel();
+  initEventCalendar();
+  initFaqAccordion();
+  initBookingLinks();
+});
+
+function initHeaderNavigation() {
+  const menuToggle = document.getElementById('mobile-menu-toggle');
+  const primaryNav = document.getElementById('primary-nav');
+  const hamburgerIcon = document.getElementById('hamburger-icon');
+  const closeIcon = document.getElementById('close-icon');
+  const navLinks = document.querySelectorAll('[data-nav-link]');
+
+  const ACTIVE_CLASSES = [
+    'bg-[#EBBA5E]',
+    'border-[#2E4365]',
+    'shadow-[2px_2px_0px_#2E4365]',
+  ];
+  const INACTIVE_CLASSES = [
+    'bg-transparent',
+    'border-transparent',
+    'hover:bg-[#F2D595]/50',
+  ];
+
+  function setMenuOpen(isOpen) {
+    if (!primaryNav || !menuToggle) return;
+    primaryNav.classList.toggle('hidden', !isOpen);
+    primaryNav.classList.toggle('flex', isOpen);
+    menuToggle.setAttribute('aria-expanded', String(isOpen));
+    if (hamburgerIcon && closeIcon) {
+      hamburgerIcon.classList.toggle('hidden', isOpen);
+      closeIcon.classList.toggle('hidden', !isOpen);
+    }
+  }
+
+  function setActiveLink(targetLink) {
+    navLinks.forEach((link) => {
+      const isActive = link === targetLink;
+      ACTIVE_CLASSES.forEach((cls) => link.classList.toggle(cls, isActive));
+      INACTIVE_CLASSES.forEach((cls) => link.classList.toggle(cls, !isActive));
+      if (isActive) {
+        link.setAttribute('aria-current', 'page');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  if (menuToggle && primaryNav) {
+    menuToggle.addEventListener('click', () => {
+      const isCurrentlyOpen = menuToggle.getAttribute('aria-expanded') === 'true';
+      setMenuOpen(!isCurrentlyOpen);
+    });
+  }
+
+  navLinks.forEach((link) => {
+    link.addEventListener('click', () => {
+      setActiveLink(link);
+      // Close mobile dropdown drawer after selecting a link
+      if (window.innerWidth < 768) {
+        setMenuOpen(false);
+      }
+    });
+  });
+
+  // Scroll-spy: update active nav pill based on current scroll section
+  const sections = Array.from(navLinks)
+    .map((link) => {
+      const href = link.getAttribute('href');
+      if (!href || !href.startsWith('#')) return null;
+      const section = document.querySelector(href);
+      return section ? { link, section } : null;
+    })
+    .filter(Boolean);
+
+  let scrollTicking = false;
+  function updateActiveOnScroll() {
+    scrollTicking = false;
+    const scrollOffset = 160;
+    let currentLink = null;
+
+    for (const { link, section } of sections) {
+      const rect = section.getBoundingClientRect();
+      if (rect.top <= scrollOffset) {
+        currentLink = link;
+      }
+    }
+
+    setActiveLink(currentLink);
+  }
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!scrollTicking) {
+        scrollTicking = true;
+        requestAnimationFrame(updateActiveOnScroll);
+      }
+    },
+    { passive: true }
+  );
+
+  updateActiveOnScroll();
+}
+
+function initServiceTabs() {
+  const tabs = document.querySelectorAll('[data-service-tab]');
+  const panels = document.querySelectorAll('[data-service-panel]');
+  if (!tabs.length || !panels.length) return;
+
+  const ACTIVE_TAB_CLASSES = ['paper-grain', 'bg-[#FFFBEF]', 'border-b-0', 'pt-2.5', 'pb-3', 'md:pt-3', 'md:pb-3.5'];
+  const INACTIVE_TAB_CLASSES = ['bg-[#EBBA5E]', 'hover:bg-[#F2D595]', 'py-2.5', 'md:py-3'];
+
+  function activateTab(tabKey) {
+    tabs.forEach((tab) => {
+      const isActive = tab.dataset.serviceTab === tabKey;
+      tab.setAttribute('aria-selected', String(isActive));
+      ACTIVE_TAB_CLASSES.forEach((cls) => tab.classList.toggle(cls, isActive));
+      INACTIVE_TAB_CLASSES.forEach((cls) => tab.classList.toggle(cls, !isActive));
+    });
+
+    panels.forEach((panel) => {
+      const isActive = panel.dataset.servicePanel === tabKey;
+      panel.classList.toggle('hidden', !isActive);
+    });
+  }
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      activateTab(tab.dataset.serviceTab);
+    });
+  });
+}
+
+function initGalleryCarousel() {
+  const track = document.getElementById('gallery-track');
+  if (!track) return;
+
+  const originalItems = Array.from(track.querySelectorAll('[data-gallery-item]'));
+  if (!originalItems.length) return;
+
+  // Clone items before & after for seamless infinite horizontal looping
+  const beforeFrag = document.createDocumentFragment();
+  const afterFrag = document.createDocumentFragment();
+  originalItems.forEach((item) => {
+    beforeFrag.appendChild(item.cloneNode(true));
+    afterFrag.appendChild(item.cloneNode(true));
+  });
+  track.insertBefore(beforeFrag, track.firstChild);
+  track.appendChild(afterFrag);
+
+  const items = Array.from(track.querySelectorAll('[data-gallery-item]'));
+  const cards = items.map((item) => item.querySelector('[data-gallery-card]'));
+  const originalCount = originalItems.length;
+
+  function getSetWidth() {
+    const firstMiddle = items[originalCount];
+    const firstClone = items[0];
+    if (!firstMiddle || !firstClone) return 0;
+    return firstMiddle.offsetLeft - firstClone.offsetLeft;
+  }
+
+  // Start positioned in the middle copy
+  let setWidth = getSetWidth();
+  track.scrollLeft = setWidth;
+
+  let lastScrollLeft = track.scrollLeft;
+
+  // Per-card organic sway physics (distinct resting tilt, responsiveness, damping & gentle breeze)
+  const cardPhysics = items.map(() => ({
+    angle: 0,
+    baseTilt: (Math.random() - 0.5) * 5,           // -2.5deg to +2.5deg resting tilt
+    swayGain: 0.65 + Math.random() * 0.85,         // 0.65x to 1.5x scroll sway sensitivity
+    damping: 0.07 + Math.random() * 0.1,           // 0.07 to 0.17 settling speed (out of sync)
+    phase: Math.random() * Math.PI * 2,            // random ambient breeze phase
+    freq: 0.001 + Math.random() * 0.0012,          // subtle varied breeze frequency
+    breezeAmp: 0.8 + Math.random() * 1.4,          // 0.8deg to 2.2deg gentle idle sway
+  }));
+
+  // Desktop mouse drag-to-scroll
+  let isDragging = false;
+  let dragStartX = 0;
+  let dragStartScroll = 0;
+
+  track.addEventListener('mousedown', (e) => {
+    isDragging = true;
+    dragStartX = e.pageX;
+    dragStartScroll = track.scrollLeft;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    e.preventDefault();
+    const walk = (e.pageX - dragStartX) * 1.25;
+    track.scrollLeft = dragStartScroll - walk;
+  });
+
+  function stopDrag() {
+    isDragging = false;
+  }
+
+  window.addEventListener('mouseup', stopDrag);
+  track.addEventListener('mouseleave', stopDrag);
+  window.addEventListener('resize', () => {
+    setWidth = getSetWidth();
+  });
+
+  function animate(now) {
+    if (setWidth > 0) {
+      if (track.scrollLeft < setWidth * 0.5) {
+        track.scrollLeft += setWidth;
+        lastScrollLeft += setWidth;
+        dragStartScroll += setWidth;
+      } else if (track.scrollLeft > setWidth * 1.5) {
+        track.scrollLeft -= setWidth;
+        lastScrollLeft -= setWidth;
+        dragStartScroll -= setWidth;
+      }
+    }
+
+    const scrollLeft = track.scrollLeft;
+    const deltaX = scrollLeft - lastScrollLeft;
+    lastScrollLeft = scrollLeft;
+
+    const trackRect = track.getBoundingClientRect();
+    const viewportCenter = trackRect.left + trackRect.width / 2;
+    const maxDistance = Math.max(trackRect.width * 0.6, 1);
+    const trackWidth = Math.max(trackRect.width, 1);
+    const PARABOLA_SAG = 32; // Matches SVG quadratic curve M0,10 Q720,74 1440,10
+
+    items.forEach((item, index) => {
+      const card = cards[index];
+      const phys = cardPhysics[index];
+      if (!card || !phys) return;
+
+      const rect = item.getBoundingClientRect();
+      const itemCenter = rect.left + rect.width / 2;
+      const normalizedDist = Math.min(Math.abs(itemCenter - viewportCenter) / maxDistance, 1);
+      const scale = 1 - normalizedDist * 0.18; // 1.0 at center -> 0.82 at edges
+
+      // Parabolic vertical offset so each clothespin stays pinned along the curved rope
+      const u = Math.max(0, Math.min(1, (itemCenter - trackRect.left) / trackWidth));
+      const yOffset = 4 * u * (1 - u) * PARABOLA_SAG;
+
+      // Per-card random scroll sway + subtle out-of-phase ambient breeze
+      const scrollImpulse = Math.max(-12, Math.min(12, -deltaX * 0.35 * phys.swayGain));
+      const breeze = Math.sin(now * phys.freq + phys.phase) * phys.breezeAmp;
+      const targetAngle = phys.baseTilt + breeze + scrollImpulse;
+      phys.angle += (targetAngle - phys.angle) * phys.damping;
+
+      card.style.transform = `translateY(${yOffset.toFixed(1)}px) scale(${scale.toFixed(4)}) rotate(${phys.angle.toFixed(2)}deg)`;
+    });
+
+    requestAnimationFrame(animate);
+  }
+
+  requestAnimationFrame(animate);
+}
+
+function initEventCalendar() {
+  const grid = document.getElementById('cal-grid');
+  const monthLabel = document.getElementById('cal-month-label');
+  const monthBtn = document.getElementById('cal-month-btn');
+  const monthDropdown = document.getElementById('cal-month-dropdown');
+  const monthList = document.getElementById('cal-month-list');
+  const yearLabel = document.getElementById('cal-year-label');
+  const yearPrevBtn = document.getElementById('cal-year-prev');
+  const yearNextBtn = document.getElementById('cal-year-next');
+  const prevBtn = document.getElementById('cal-prev');
+  const nextBtn = document.getElementById('cal-next');
+  const selectedInfo = document.getElementById('cal-selected-info');
+  const bookBtn = document.getElementById('cal-book-btn');
+  if (!grid || !monthLabel || !prevBtn || !nextBtn) return;
+
+  const MONTHS_ID = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+  ];
+  const MONTHS_SHORT_ID = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+  ];
+
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  let viewYear = now.getFullYear();
+  let viewMonth = now.getMonth() + 1; // 1-12
+  let dropdownYear = viewYear;
+  let selectedDate = null;
+  const availabilityCache = new Map();
+
+  function setDropdownOpen(isOpen) {
+    if (!monthDropdown || !monthBtn) return;
+    monthDropdown.classList.toggle('hidden', !isOpen);
+    monthBtn.setAttribute('aria-expanded', String(isOpen));
+    if (isOpen) {
+      dropdownYear = viewYear;
+      renderMonthDropdown();
+    }
+  }
+
+  function renderMonthDropdown() {
+    if (!monthList || !yearLabel) return;
+    yearLabel.textContent = String(dropdownYear);
+    monthList.innerHTML = '';
+
+    MONTHS_SHORT_ID.forEach((shortName, idx) => {
+      const m = idx + 1;
+      const isCurrent = dropdownYear === viewYear && m === viewMonth;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = shortName;
+      btn.className = isCurrent
+        ? 'font-mono text-xs font-bold py-1.5 rounded border border-[#2E4365] bg-[#2E4365] text-[#FFF1C1] cursor-pointer'
+        : 'font-mono text-xs py-1.5 rounded border border-[#2E4365]/30 text-[#2E4365] hover:bg-[#F2D595] transition-colors cursor-pointer';
+      btn.addEventListener('click', () => {
+        viewYear = dropdownYear;
+        viewMonth = m;
+        setDropdownOpen(false);
+        render();
+      });
+      monthList.appendChild(btn);
+    });
+  }
+
+  if (monthBtn && monthDropdown) {
+    monthBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = monthBtn.getAttribute('aria-expanded') === 'true';
+      setDropdownOpen(!isOpen);
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!monthDropdown.classList.contains('hidden') && !monthDropdown.contains(e.target) && !monthBtn.contains(e.target)) {
+        setDropdownOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setDropdownOpen(false);
+    });
+  }
+
+  if (yearPrevBtn) {
+    yearPrevBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dropdownYear -= 1;
+      renderMonthDropdown();
+    });
+  }
+
+  if (yearNextBtn) {
+    yearNextBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dropdownYear += 1;
+      renderMonthDropdown();
+    });
+  }
+
+  async function fetchMonthAvailability(year, month) {
+    const key = `${year}-${month}`;
+    if (availabilityCache.has(key)) return availabilityCache.get(key);
+
+    const map = new Map();
+    const baseUrl = window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.API_BASE_URL;
+    if (baseUrl) {
+      try {
+        const monthParam = `${year}-${String(month).padStart(2, '0')}`;
+        const res = await fetch(`${baseUrl}/schedule?month=${monthParam}`);
+        if (res.ok) {
+          const data = await res.json();
+          (data.bookedDates || []).forEach((dateStr) => {
+            map.set(dateStr, { date: dateStr, status: 'booked' });
+          });
+        }
+      } catch (_) {
+        // Fallback silently to empty availability when backend is offline
+      }
+    }
+    availabilityCache.set(key, map);
+    return map;
+  }
+
+  function formatDisplayDate(dateStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    return `${d} ${MONTHS_ID[m - 1]} ${y}`;
+  }
+
+  async function render() {
+    monthLabel.textContent = `${MONTHS_ID[viewMonth - 1]} ${viewYear}`;
+    const availability = await fetchMonthAvailability(viewYear, viewMonth);
+
+    const firstDayJs = new Date(viewYear, viewMonth - 1, 1).getDay(); // 0=Sun..6=Sat
+    const startOffset = (firstDayJs + 6) % 7; // Convert to Mon=0..Sun=6
+    const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
+
+    grid.innerHTML = '';
+
+    for (let i = 0; i < startOffset; i += 1) {
+      const spacer = document.createElement('div');
+      spacer.setAttribute('aria-hidden', 'true');
+      grid.appendChild(spacer);
+    }
+
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const dateStr = `${viewYear}-${String(viewMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const info = availability.get(dateStr);
+      const status = info ? info.status : 'available';
+      const remaining = info ? info.remaining_slots : 2;
+      const isBooked = status === 'booked';
+      const isLimited = status === 'limited';
+      const isPast = dateStr < todayStr;
+      const isToday = dateStr === todayStr;
+      const isSelected = dateStr === selectedDate;
+      const isDisabled = isBooked || isPast;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.disabled = isDisabled;
+      btn.dataset.date = dateStr;
+
+      let stateClasses = 'bg-[#FFFBEF] text-[#2E4365] hover:bg-[#A9CEE7]/40 cursor-pointer';
+      if (isPast) {
+        stateClasses = 'bg-[#2E4365]/10 text-[#2E4365]/40 cursor-not-allowed';
+      } else if (isBooked) {
+        stateClasses = 'bg-[#FF949A]/50 text-[#970A12] border-[#970A12] cursor-not-allowed opacity-80';
+      } else if (isSelected) {
+        stateClasses = 'bg-[#2E4365] text-[#FFF1C1] border-[#2E4365] font-bold rounded-sm cursor-pointer';
+      } else if (isLimited) {
+        stateClasses = 'bg-[#F2D595] text-[#2E4365] hover:bg-[#EBBA5E] cursor-pointer';
+      }
+
+      btn.className = `aspect-square border border-[#2E4365] p-1 md:p-1.5 flex flex-col items-start justify-between text-left font-mono text-xs transition-all ${stateClasses}`;
+      const dayColorClass = isToday
+        ? 'text-[#FF0210] font-bold'
+        : isSelected
+          ? 'text-[#FFF1C1] font-bold'
+          : '';
+      btn.innerHTML = `<span class="${dayColorClass}">${day}</span>`;
+
+      if (!isDisabled) {
+        btn.addEventListener('click', () => {
+          if (selectedDate === dateStr) {
+            selectedDate = null;
+            localStorage.removeItem('portapic_selected_date');
+            if (selectedInfo) {
+              selectedInfo.textContent = 'Pilih tanggal yang tersedia lalu lanjutkan ke form booking.';
+            }
+            if (bookBtn) {
+              delete bookBtn.dataset.selectedDate;
+            }
+          } else {
+            selectedDate = dateStr;
+            if (selectedInfo) {
+              selectedInfo.textContent = `Tanggal dipilih: ${formatDisplayDate(dateStr)} (${remaining} slot tersedia).`;
+            }
+            if (bookBtn) {
+              bookBtn.dataset.selectedDate = dateStr;
+            }
+          }
+          render();
+        });
+      }
+
+      grid.appendChild(btn);
+    }
+  }
+
+  prevBtn.addEventListener('click', () => {
+    viewMonth -= 1;
+    if (viewMonth < 1) {
+      viewMonth = 12;
+      viewYear -= 1;
+    }
+    render();
+  });
+
+  nextBtn.addEventListener('click', () => {
+    viewMonth += 1;
+    if (viewMonth > 12) {
+      viewMonth = 1;
+      viewYear += 1;
+    }
+    render();
+  });
+
+  render();
+}
+
+function initFaqAccordion() {
+  const items = Array.from(document.querySelectorAll('[data-faq-item]'));
+  if (!items.length) return;
+
+  const OPEN_ICON_CLASSES = ['bg-[#970A12]', 'text-[#FFF1C1]'];
+  const CLOSED_ICON_CLASSES = ['bg-[#E87F00]', 'text-[#2E4365]'];
+
+  function setItemState(item, isOpen) {
+    const trigger = item.querySelector('[data-faq-trigger]');
+    const answer = item.querySelector('[data-faq-answer]');
+    const icon = item.querySelector('[data-faq-icon]');
+    if (!trigger || !answer || !icon) return;
+
+    trigger.setAttribute('aria-expanded', String(isOpen));
+    answer.classList.toggle('hidden', !isOpen);
+    icon.textContent = isOpen ? '−' : '+';
+    OPEN_ICON_CLASSES.forEach((cls) => icon.classList.toggle(cls, isOpen));
+    CLOSED_ICON_CLASSES.forEach((cls) => icon.classList.toggle(cls, !isOpen));
+  }
+
+  items.forEach((item) => {
+    const trigger = item.querySelector('[data-faq-trigger]');
+    if (!trigger) return;
+
+    trigger.addEventListener('click', () => {
+      const isCurrentlyOpen = trigger.getAttribute('aria-expanded') === 'true';
+      setItemState(item, !isCurrentlyOpen);
+    });
+  });
+}
+
+function initWatercolorBackground() {
+  const canvas = document.getElementById('bg-canvas');
+  const header = document.getElementById('site-header');
+  const colorSections = Array.from(document.querySelectorAll('[data-bg-color]'));
+  if (!colorSections.length) return;
+
+  const hasGsap = typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined';
+  if (hasGsap) {
+    window.gsap.registerPlugin(window.ScrollTrigger);
+  }
+
+  // Build consecutive color transitions (skipping adjacent sections that share the same color)
+  const transitions = [];
+  for (let i = 0; i < colorSections.length - 1; i += 1) {
+    const fromColor = colorSections[i].dataset.bgColor;
+    const toColor = colorSections[i + 1].dataset.bgColor;
+    if (fromColor && toColor && fromColor !== toColor) {
+      transitions.push({
+        trigger: colorSections[i + 1],
+        from: fromColor,
+        to: toColor,
+      });
+    }
+  }
+
+  const initialColor = colorSections[0].dataset.bgColor || '#2E4365';
+  let activeHeaderColor = initialColor;
+
+  function hexToRgba(hex, alpha) {
+    const clean = hex.replace('#', '');
+    const num = parseInt(clean, 16);
+    const r = (num >> 16) & 255;
+    const g = (num >> 8) & 255;
+    const b = num & 255;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  const headerPills = header ? Array.from(header.querySelectorAll('[data-header-pill]')) : [];
+
+  function syncHeaderTint() {
+    if (!header) return;
+    header.style.backgroundColor = 'transparent';
+    header.style.backdropFilter = 'none';
+    header.style.webkitBackdropFilter = 'none';
+    headerPills.forEach((pill) => {
+      pill.style.backgroundColor = 'transparent';
+      pill.style.backdropFilter = 'none';
+      pill.style.webkitBackdropFilter = 'none';
+    });
+  }
+
+  window.addEventListener('scroll', syncHeaderTint, { passive: true });
+  syncHeaderTint();
+
+  const prefersReducedMotion =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function setupCssFallback() {
+    if (canvas) canvas.classList.add('hidden');
+    document.body.style.backgroundColor = initialColor;
+    if (!hasGsap) return;
+
+    transitions.forEach(({ trigger, from, to }) => {
+      window.ScrollTrigger.create({
+        trigger,
+        start: 'top 60%',
+        onEnter: () => {
+          document.body.style.backgroundColor = to;
+          activeHeaderColor = to;
+          syncHeaderTint();
+        },
+        onEnterBack: () => {
+          document.body.style.backgroundColor = from;
+          activeHeaderColor = from;
+          syncHeaderTint();
+        },
+      });
+    });
+  }
+
+  if (prefersReducedMotion || !canvas || typeof window.THREE === 'undefined') {
+    setupCssFallback();
+    return;
+  }
+
+  let renderer;
+  try {
+    renderer = new window.THREE.WebGLRenderer({
+      canvas,
+      antialias: false,
+      alpha: false,
+      powerPreference: 'high-performance',
+    });
+  } catch (_) {
+    setupCssFallback();
+    return;
+  }
+
+  const THREE = window.THREE;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+  const uniforms = {
+    uColorA: { value: new THREE.Color(initialColor) },
+    uColorB: { value: new THREE.Color(transitions[0] ? transitions[0].to : initialColor) },
+    uProgress: { value: 0.0 },
+    uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+    uTime: { value: 0.0 },
+  };
+
+  const vertexShader = `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = vec4(position, 1.0);
+    }
+  `;
+
+  const fragmentShader = `
+    precision highp float;
+    varying vec2 vUv;
+
+    uniform vec3 uColorA;
+    uniform vec3 uColorB;
+    uniform float uProgress;
+    uniform vec2 uResolution;
+    uniform float uTime;
+
+    float hash(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+
+    float noise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+        u.y
+      );
+    }
+
+    float fbm(vec2 p) {
+      float v = 0.0;
+      float a = 0.5;
+      mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+      for (int i = 0; i < 5; i++) {
+        v += a * noise(p);
+        p = rot * p * 2.02 + vec2(17.1, 31.7);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    float smin(float a, float b, float k) {
+      float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+      return mix(b, a, h) - k * h * (1.0 - h);
+    }
+
+    void main() {
+      float aspect = uResolution.x / max(uResolution.y, 1.0);
+      vec2 aspectUv = vec2(vUv.x * aspect, vUv.y);
+
+      // Pure C-infinity smooth liquid wave (zero grid-cell discontinuities at any zoom level)
+      float x = aspectUv.x;
+      float morph = uProgress * 2.4;
+      float drift = uTime * 0.35;
+
+      float w1 = sin(x * 2.8 + morph + drift) * 0.055;
+      float w2 = sin(x * 5.6 - morph * 1.3 + drift * 0.7 + 1.1) * 0.028;
+      float w3 = cos(x * 9.2 + morph * 0.8 - drift * 0.5 + 2.4) * 0.014;
+      float liquidWave = w1 + w2 + w3;
+
+      // Crisp liquid meniscus rising smoothly from fully off-screen bottom to fully off-screen top
+      float edge = mix(-0.26, 1.26, uProgress);
+      float dist = (vUv.y + liquidWave) - edge;
+
+      // Floating liquid bubbles near the color edge (bob up/down when scrolling or idle)
+      float bubbleActive = smoothstep(0.05, 0.18, uProgress) * smoothstep(0.95, 0.82, uProgress);
+      if (bubbleActive > 0.001) {
+        for (int i = 0; i < 6; i++) {
+          float fi = float(i);
+          float bx = (0.1 + fi * 0.16 + sin(uTime * 0.25 + fi * 1.9) * 0.025) * aspect;
+          float bob = sin(uTime * (0.9 + fi * 0.17) + fi * 2.3 + morph * 1.2) * 0.065;
+          float by = edge + 0.03 + bob;
+          float radius = (0.016 + mod(fi, 3.0) * 0.008) * bubbleActive;
+          float dBubble = length(aspectUv - vec2(bx, by)) - radius;
+          dist = smin(dist, dBubble, 0.035 * bubbleActive);
+        }
+      }
+
+      float bleed = smoothstep(0.003, -0.003, dist);
+
+      vec3 col = mix(uColorA, uColorB, bleed);
+
+      // Low-contrast mottled paper texture across both colors
+      float wash = fbm(aspectUv * 2.4 + vec2(4.2, 8.7));
+      col *= 0.94 + wash * 0.12;
+
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }
+  `;
+
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader,
+    fragmentShader,
+    depthWrite: false,
+    depthTest: false,
+  });
+
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  scene.add(quad);
+
+  let lastWidth = 0;
+  let lastHeight = 0;
+  let lastDpr = 0;
+
+  function syncCanvasSize() {
+    const w = Math.max(canvas.clientWidth || window.innerWidth, 1);
+    const h = Math.max(canvas.clientHeight || window.innerHeight, 1);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (w !== lastWidth || h !== lastHeight || dpr !== lastDpr) {
+      lastWidth = w;
+      lastHeight = h;
+      lastDpr = dpr;
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(w, h, false);
+      uniforms.uResolution.value.set(w, h);
+    }
+  }
+
+  syncCanvasSize();
+  window.addEventListener('resize', syncCanvasSize);
+
+  // Deterministic transition resolver — immune to fast jumps from header nav links
+  function computeActiveTransition() {
+    const vh = Math.max(window.innerHeight, 1);
+    const startY = vh * 0.78;
+    const endY = vh * 0.28;
+    const span = Math.max(startY - endY, 1);
+
+    let fromColor = initialColor;
+    let toColor = initialColor;
+    let progress = 0;
+
+    for (let i = 0; i < transitions.length; i += 1) {
+      const t = transitions[i];
+      const top = t.trigger.getBoundingClientRect().top;
+      const p = Math.max(0, Math.min(1, (startY - top) / span));
+      if (p > 0) {
+        fromColor = t.from;
+        toColor = t.to;
+        progress = p;
+      }
+    }
+
+    return { fromColor, toColor, progress };
+  }
+
+  let lastFrom = initialColor;
+  let lastTo = initialColor;
+  const clock = new THREE.Clock();
+
+  function renderBg() {
+    syncCanvasSize();
+    uniforms.uTime.value = prefersReducedMotion ? 0.0 : clock.getElapsedTime();
+    const { fromColor, toColor, progress } = computeActiveTransition();
+
+    if (fromColor !== lastFrom) {
+      uniforms.uColorA.value.set(fromColor);
+      lastFrom = fromColor;
+    }
+    if (toColor !== lastTo) {
+      uniforms.uColorB.value.set(toColor);
+      lastTo = toColor;
+    }
+    uniforms.uProgress.value = progress;
+
+    const nextHeaderColor = progress >= 0.5 ? toColor : fromColor;
+    if (nextHeaderColor !== activeHeaderColor) {
+      activeHeaderColor = nextHeaderColor;
+      syncHeaderTint();
+    }
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(renderBg);
+  }
+  requestAnimationFrame(renderBg);
+}
+
+function initTopGrainOverlay() {
+  const canvas = document.getElementById('grain-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const prefersReducedMotion =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const TILE_SIZE = 128;
+  const FRAME_COUNT = 6;
+  const FPS = 10;
+  const FRAME_INTERVAL = 1000 / FPS;
+
+  // Pre-generate independent random dot-grain tiles (no translation/sliding lines)
+  const patterns = [];
+  for (let f = 0; f < FRAME_COUNT; f += 1) {
+    const tile = document.createElement('canvas');
+    tile.width = TILE_SIZE;
+    tile.height = TILE_SIZE;
+    const tctx = tile.getContext('2d');
+    const img = tctx.createImageData(TILE_SIZE, TILE_SIZE);
+    const data = img.data;
+
+    for (let i = 0; i < data.length; i += 4) {
+      const v = Math.random() > 0.5 ? 255 : 0;
+      data[i] = v;
+      data[i + 1] = v;
+      data[i + 2] = v;
+      data[i + 3] = Math.floor(Math.random() * 10); // subtle crisp speckle alpha
+    }
+
+    tctx.putImageData(img, 0, 0);
+    patterns.push(ctx.createPattern(tile, 'repeat'));
+  }
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+
+  let frameIndex = 0;
+  let lastDraw = 0;
+
+  function drawFrame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = patterns[frameIndex];
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  drawFrame();
+  if (prefersReducedMotion) return;
+
+  function loop(now) {
+    if (now - lastDraw >= FRAME_INTERVAL) {
+      lastDraw = now;
+      frameIndex = (frameIndex + 1) % FRAME_COUNT;
+      drawFrame();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+}
+
+function initSmoothScroll() {
+  const prefersReducedMotion =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReducedMotion) return;
+
+  // Disable CSS smooth scroll so JS controls wheel speed and anchor jumps without conflict
+  document.documentElement.style.scrollBehavior = 'auto';
+
+  let currentY = window.scrollY;
+  let targetY = window.scrollY;
+  let isAnimating = false;
+  let anchorAnim = null;
+  const MAX_WHEEL_DELTA = 90; // Caps max scroll step per wheel tick
+  const EASE = 0.1;           // Smooth damping factor for wheel scroll
+
+  function getMaxScroll() {
+    return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  }
+
+  function step(now) {
+    // Dedicated fast-start, slow-finish (quartic ease-out) animation for header/anchor clicks
+    if (anchorAnim) {
+      const elapsed = now - anchorAnim.startTime;
+      const t = Math.min(1, elapsed / anchorAnim.duration);
+      const eased = 1 - Math.pow(1 - t, 4); // Fast launch, smooth slow arrival
+      currentY = anchorAnim.startY + (anchorAnim.endY - anchorAnim.startY) * eased;
+      targetY = currentY;
+      window.scrollTo(0, currentY);
+
+      if (t >= 1) {
+        currentY = anchorAnim.endY;
+        targetY = anchorAnim.endY;
+        anchorAnim = null;
+        isAnimating = false;
+        return;
+      }
+      requestAnimationFrame(step);
+      return;
+    }
+
+    const diff = targetY - currentY;
+    if (Math.abs(diff) < 0.5) {
+      currentY = targetY;
+      window.scrollTo(0, currentY);
+      isAnimating = false;
+      return;
+    }
+    currentY += diff * EASE;
+    window.scrollTo(0, currentY);
+    requestAnimationFrame(step);
+  }
+
+  function startScrollTo(y) {
+    anchorAnim = null;
+    targetY = Math.max(0, Math.min(getMaxScroll(), y));
+    if (!isAnimating) {
+      currentY = window.scrollY;
+      isAnimating = true;
+      requestAnimationFrame(step);
+    }
+  }
+
+  function animateAnchorTo(y) {
+    const endY = Math.max(0, Math.min(getMaxScroll(), y));
+    const startY = window.scrollY;
+    const distance = Math.abs(endY - startY);
+    const duration = Math.max(550, Math.min(1100, 450 + distance * 0.18));
+    anchorAnim = { startY, endY, startTime: performance.now(), duration };
+    if (!isAnimating) {
+      currentY = startY;
+      isAnimating = true;
+      requestAnimationFrame(step);
+    }
+  }
+
+  // Limit vertical wheel scroll speed (horizontal swipes on #gallery-track pass through natively)
+  window.addEventListener(
+    'wheel',
+    (e) => {
+      if (e.ctrlKey || e.metaKey) return;
+      if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+
+      e.preventDefault();
+      const clamped = Math.max(-MAX_WHEEL_DELTA, Math.min(MAX_WHEEL_DELTA, e.deltaY));
+      startScrollTo(targetY + clamped);
+    },
+    { passive: false }
+  );
+
+  // Keep synced when user drags scrollbar or uses touch/keyboard
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!isAnimating) {
+        currentY = window.scrollY;
+        targetY = window.scrollY;
+      }
+    },
+    { passive: true }
+  );
+
+  // Integrate all header & in-page anchor links with fast-to-slow ease-out scroll
+  const header = document.getElementById('site-header');
+  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+    anchor.addEventListener('click', (e) => {
+      const href = anchor.getAttribute('href');
+      if (!href) return;
+      if (href === '#') {
+        e.preventDefault();
+        animateAnchorTo(0);
+        return;
+      }
+      const targetEl = document.querySelector(href);
+      if (!targetEl) return;
+      e.preventDefault();
+      const headerHeight = header ? header.offsetHeight : 72;
+      let top;
+      if (href === '#paket' || href === '#simulasi') {
+        top = targetEl.getBoundingClientRect().top + window.scrollY - (headerHeight + 8);
+      } else {
+        const heading = targetEl.querySelector('h2') || targetEl;
+        top = heading.getBoundingClientRect().top + window.scrollY - (headerHeight + 20);
+      }
+      animateAnchorTo(top);
+    });
+  });
+}
+
+function initBookingLinks() {
+  document.querySelectorAll('button[data-open-booking]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const params = new URLSearchParams();
+      const selectedDate = btn.dataset.selectedDate || '';
+      const model = btn.dataset.bookingModel || '';
+      if (selectedDate) {
+        params.set('date', selectedDate);
+        localStorage.setItem('portapic_selected_date', selectedDate);
+      }
+      if (model) {
+        params.set('model', model);
+      }
+      const qs = params.toString();
+      window.location.href = qs ? `booking.html?${qs}` : 'booking.html';
+    });
+  });
+}

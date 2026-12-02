@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulasi Photobooth — Porta Pic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Phudu:wght@700;800;900&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Phudu"', 'sans-serif'],
+            body: ['"Archivo Black"', 'sans-serif'],
+            mono: ['"Space Mono"', 'monospace'],
+          },
+          colors: {
+            porta: {
+              blue: '#2E4365',
+              orange: '#E87F00',
+              amber: '#EBBA5E',
+              cream: '#FFF1C1',
+              paper: '#FFFBEF',
+              red: '#970A12',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+      font-size: clamp(14px, 0.78rem + 0.45vw, 16px);
+      overscroll-behavior-y: none;
+    }
+
+    body {
+      overscroll-behavior-y: none;
+    }
+
+    @keyframes stripReveal {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.96);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .sim-strip-reveal {
+      animation: stripReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sim-strip-reveal {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body class="font-body text-[#2E4365] bg-[#2E4365] antialiased overflow-x-hidden min-h-screen flex flex-col">
+  <!-- 1. Top Header Bar (Full-Width Warm Cream Strip with Back & Booking pills) -->
+  <header class="w-full bg-[#FFF1C1] border-b-2 border-[#2E4365]">
+    <div class="max-w-6xl mx-auto px-6 md:px-8 py-4 flex items-center justify-between gap-3">
+      <a href="index.html"
+        class="inline-flex items-center rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-xs uppercase px-4 md:px-5 py-2 shadow-[3px_3px_0px_#2E4365] active:translate-y-[2px] transition-all">
+        KEMBALI
+      </a>
+
+      <a href="index.html" class="inline-flex items-center gap-2.5 group">
+        <span class="w-8 h-8 rounded bg-[#2E4365] overflow-hidden flex items-center justify-center shrink-0">
+          <img src="assets/images/logo.png" alt="Porta Pic Logo" class="w-8 h-8 rounded object-cover"
+            onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
+          <span
+            class="hidden font-display font-extrabold text-[0.5625rem] leading-tight text-[#EBBA5E] text-center">PORTA<br />PIC</span>
+        </span>
+        <span
+          class="font-display font-extrabold text-xl md:text-2xl text-[#2E4365] tracking-wide group-hover:opacity-80 transition-opacity">
+          Porta Pic
+        </span>
+      </a>
+
+      <a href="booking.html"
+        class="inline-flex items-center rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-xs uppercase px-4 md:px-5 py-2 shadow-[3px_3px_0px_#2E4365] active:translate-y-[2px] transition-all">
+        BOOK NOW
+      </a>
+    </div>
+  </header>
+
+  <!-- 2. Main Stage Background (Warm Orange/Amber) -->
+  <main class="flex-1 w-full bg-[#E87F00] min-h-[calc(100vh-72px)]">
+    <div class="max-w-5xl mx-auto px-6 md:px-8 pt-10 pb-24 md:pt-14 md:pb-28">
+      <!-- Heading & Subtitle -->
+      <h1 class="font-display font-extrabold text-3xl md:text-5xl text-[#2E4365] tracking-tight">
+        Simulasi Photobooth
+      </h1>
+      <p class="font-body text-xs md:text-sm text-[#2E4365] mt-2">
+        Coba gambaran pengalaman memakai photobooth Porta Pic sebelum booking.
+      </p>
+
+      <!-- Interactive Simulation Viewport Box -->
+      <section id="sim-stage"
+        class="mt-6 w-full bg-[#FFFBEF] border-2 border-[#2E4365] rounded-2xl shadow-[6px_6px_0px_#2E4365] min-h-[340px] md:min-h-[440px] p-6 flex flex-col items-center justify-center relative overflow-hidden">
+        <span
+          class="select-none pointer-events-none font-display font-black uppercase text-5xl sm:text-7xl md:text-8xl tracking-widest text-[#2E4365]/20 -rotate-12 text-center leading-none">
+          IN PROGRESS
+        </span>
+      </section>
+
+      <!-- 3. Action Pills & Navigation Row -->
+      <div class="mt-5 space-y-3">
+        <!-- Row 1: Simulation Controls -->
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" id="btn-start-sim"
+            class="rounded-full bg-[#FFF1C1] text-[#2E4365] font-body text-xs md:text-sm px-5 py-2.5 min-h-[44px] border-2 border-[#2E4365] shadow-[3px_3px_0px_#2E4365] hover:translate-y-[-1px] active:translate-y-[1px] transition-transform cursor-pointer">
+            Start Simulation
+          </button>
+          <button type="button" id="btn-reset-sim"
+            class="rounded-full bg-[#FFF1C1] text-[#2E4365] font-body text-xs md:text-sm px-5 py-2.5 min-h-[44px] border-2 border-[#2E4365] shadow-[3px_3px_0px_#2E4365] hover:translate-y-[-1px] active:translate-y-[1px] transition-transform cursor-pointer">
+            Retake / Reset
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer (Matching Homepage) -->
+  <footer id="site-footer" class="relative z-10 w-full bg-[#2E4365]">
+    <div class="max-w-6xl mx-auto px-6 md:px-8 pt-8 pb-12 md:pt-10 md:pb-12">
+      <!-- Top 3-Column Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10">
+        <!-- Column 1: Brand Info -->
+        <div>
+          <a href="index.html" class="inline-flex items-center gap-3 group">
+            <span class="w-8 h-8 rounded-md bg-[#2E4365] overflow-hidden flex items-center justify-center shrink-0">
+              <img src="assets/images/logo.png" alt="Porta Pic Logo" class="w-8 h-8 rounded-md object-cover"
+                onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
+              <span
+                class="hidden font-display font-extrabold text-[0.5625rem] leading-tight text-[#EBBA5E] text-center">
+                PORTA<br />PIC
+              </span>
+            </span>
+            <span
+              class="font-display font-bold text-xl md:text-2xl text-[#FFF1C1] group-hover:opacity-80 transition-opacity">
+              Porta Pic
+            </span>
+          </a>
+          <p class="mt-4 font-body text-xs md:text-sm text-[#FFF1C1] leading-relaxed max-w-xs">
+            Everywhere is a Studio. Photobooth yang datang ke acaramu di Solo Raya.
+          </p>
+        </div>
+
+        <!-- Column 2: Navigasi -->
+        <div>
+          <h3 class="font-body text-xs md:text-sm text-[#FFF1C1] mb-4">Navigasi</h3>
+          <ul class="space-y-3 font-body text-xs md:text-sm text-[#FFF1C1]">
+            <li><a href="index.html#layanan" class="hover:opacity-80 transition-opacity">Layanan</a></li>
+            <li><a href="index.html#paket" class="hover:opacity-80 transition-opacity">Paket</a></li>
+            <li><a href="index.html#galeri" class="hover:opacity-80 transition-opacity">Galeri</a></li>
+            <li><a href="index.html#jadwal" class="hover:opacity-80 transition-opacity">Jadwal</a></li>
+            <li><a href="index.html#simulasi" class="hover:opacity-80 transition-opacity">Simulasi</a></li>
+            <li><a href="index.html#faq" class="hover:opacity-80 transition-opacity">FAQ</a></li>
+          </ul>
+        </div>
+
+        <!-- Column 3: Kontak & Media Sosial -->
+        <div>
+          <h3 class="font-body text-xs md:text-sm text-[#FFF1C1] mb-4">Kontak &amp; Media Sosial</h3>
+          <ul class="space-y-3 font-body text-xs md:text-sm text-[#FFF1C1]">
+            <li>
+              <a href="https://wa.me/6282233094437" target="_blank" rel="noopener noreferrer"
+                class="hover:opacity-80 transition-opacity">
+                WhatsApp +62 822-3309-4437
+              </a>
+            </li>
+            <li>
+              <a href="mailto:portapicture@gmail.com" class="hover:opacity-80 transition-opacity">
+                portapicture@gmail.com
+              </a>
+            </li>
+            <li>
+              <a href="https://instagram.com/porta.pic" target="_blank" rel="noopener noreferrer"
+                class="hover:opacity-80 transition-opacity">
+                Instagram @porta.pic
+              </a>
+            </li>
+            <li>
+              <a href="https://tiktok.com/@porta.pic" target="_blank" rel="noopener noreferrer"
+                class="hover:opacity-80 transition-opacity">
+                TikTok @porta.pic
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Horizontal Divider -->
+      <hr class="border-0 border-t border-[#A9CEE7] my-5" />
+
+      <!-- Bottom Legal & Preferences -->
+      <div class="space-y-2">
+        <p class="font-body text-xs text-[#FFF1C1]">&copy; 2026 Porta Pic</p>
+        <button type="button"
+          class="font-body text-xs md:text-sm text-[#FFF1C1] hover:opacity-80 transition-opacity block cursor-pointer">
+          Cookie Preferences
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Top-layer animated grain overlay (matches homepage) -->
+  <canvas id="grain-canvas" aria-hidden="true"
+    class="fixed inset-0 w-screen h-screen pointer-events-none z-[100]"></canvas>
+  <script src="js/grain.js"></script>
+</body>
+
+</html>

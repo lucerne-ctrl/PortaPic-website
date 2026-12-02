@@ -1,0 +1,98 @@
+/* PortaPic Confirmation Page — Chocolate & Cream Lava Lamp + Receipt Styles */
+
+.lava-bg {
+  background: linear-gradient(180deg, #4A2511 0%, #8A3B08 42%, #FFF1C1 100%);
+}
+
+.lava-layer {
+  filter: url(#lava-goo);
+}
+
+.lava-blob {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+}
+
+.lava-cream {
+  background: #FFF1C1;
+}
+
+.lava-paper {
+  background: #FFFBEF;
+}
+
+.lava-choco {
+  background: #4A2511;
+}
+
+.lava-burnt {
+  background: #8A3B08;
+}
+
+@keyframes lavaRise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(24px, -52vh, 0) scale(1.12);
+  }
+  100% {
+    transform: translate3d(-18px, -108vh, 0) scale(0.92);
+  }
+}
+
+@keyframes lavaSink {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-26px, 50vh, 0) scale(1.1);
+  }
+  100% {
+    transform: translate3d(20px, 108vh, 0) scale(0.9);
+  }
+}
+
+.blob-rise {
+  animation: lavaRise var(--dur, 18s) ease-in-out var(--delay, 0s) infinite alternate;
+}
+
+.blob-sink {
+  animation: lavaSink var(--dur, 20s) ease-in-out var(--delay, 0s) infinite alternate;
+}
+
+/* Jagged torn-paper receipt bottom edge */
+.receipt-ticket {
+  position: relative;
+  background: #FFFFFF;
+}
+
+.receipt-ticket::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -8px;
+  height: 8px;
+  background:
+    linear-gradient(-45deg, transparent 5px, #FFFFFF 5px) 0 0 / 12px 8px repeat-x,
+    linear-gradient(45deg, transparent 5px, #FFFFFF 5px) 0 0 / 12px 8px repeat-x;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blob-rise,
+  .blob-sink {
+    animation: none;
+  }
+}
+
+/* Booking Page — Tactile Deep Blue Background with Subtle Pixel-Grain Texture */
+.booking-tactile-bg {
+  background-color: #2E4365;
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(78, 128, 194, 0.24) 0%, transparent 45%),
+    radial-gradient(circle at 86% 84%, rgba(232, 127, 0, 0.14) 0%, transparent 48%),
+    radial-gradient(rgba(255, 241, 193, 0.06) 0.75px, transparent 0.75px);
+  background-size: 100% 100%, 100% 100%, 8px 8px;
+}

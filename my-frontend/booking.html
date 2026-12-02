@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Form Booking — Porta Pic</title>
+
+  <!-- Google Fonts: Phudu (Headings), Archivo Black (Body), Space Mono (Accents/Numbers/Metadata) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Phudu:wght@600;700;800;900&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN & Design Tokens -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Phudu"', 'sans-serif'],
+            body: ['"Archivo Black"', 'sans-serif'],
+            mono: ['"Space Mono"', 'monospace'],
+          },
+          colors: {
+            porta: {
+              'blue-deep': '#2E4365',
+              'blue-mid': '#4E80C2',
+              'blue-light': '#A9CEE7',
+              'yellow-deep': '#E59D2C',
+              'yellow-mid': '#EBBA5E',
+              'yellow-light': '#F2D595',
+              'orange-deep': '#8A3B08',
+              'orange-mid': '#C05700',
+              'orange-bright': '#E87F00',
+              'gold-deep': '#B77A1F',
+              'gold-mid': '#CE983E',
+              cream: '#FFF1C1',
+              paper: '#FFFBEF',
+              'red-deep': '#970A12',
+              'red-bright': '#FF0210',
+              'pink-light': '#FF949A',
+            },
+          },
+          boxShadow: {
+            retro: '4px 4px 0px #2E4365',
+            'retro-lg': '6px 6px 0px #2E4365',
+            'retro-orange': '4px 4px 0px #8A3B08',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html {
+      scroll-behavior: smooth;
+      font-size: clamp(14px, 0.78rem + 0.45vw, 18px);
+      overscroll-behavior-y: none;
+    }
+
+    body {
+      overscroll-behavior-y: none;
+    }
+
+    .paper-grain {
+      position: relative;
+    }
+
+    .paper-grain::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.08;
+      background-image: radial-gradient(#2E4365 0.65px, transparent 0.65px);
+      background-size: 6px 6px;
+    }
+
+    /* Custom retro scrollbar outside the light-blue form box (cream track + orange thumb) */
+    #booking-form-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: #E87F00 #FFFBEF;
+    }
+
+    #booking-form-scroll::-webkit-scrollbar {
+      width: 10px;
+    }
+
+    #booking-form-scroll::-webkit-scrollbar-track {
+      background: #FFFBEF;
+      border: 2px solid #2E4365;
+      border-radius: 9999px;
+    }
+
+    #booking-form-scroll::-webkit-scrollbar-thumb {
+      background: #E87F00;
+      border: 2px solid #2E4365;
+      border-radius: 9999px;
+    }
+
+    #booking-form-scroll::-webkit-scrollbar-thumb:hover {
+      background: #C05700;
+    }
+
+    /* Retro Pill-Thumb Discrete Slider for Partnership Sessions */
+    .porta-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 9999px;
+      background: #F2D595;
+      border: 2px solid #2E4365;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .porta-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 36px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #E87F00;
+      border: 2px solid #2E4365;
+      box-shadow: 2px 2px 0px #2E4365;
+      cursor: grab;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+
+    .porta-slider:hover::-webkit-slider-thumb,
+    .porta-slider:focus::-webkit-slider-thumb {
+      background: #C05700;
+      box-shadow: 0 0 0 6px rgba(232, 127, 0, 0.28), 2px 2px 0px #2E4365;
+    }
+
+    .porta-slider:active::-webkit-slider-thumb {
+      cursor: grabbing;
+      transform: scale(1.06);
+      box-shadow: 0 0 0 9px rgba(232, 127, 0, 0.36), 1px 1px 0px #2E4365;
+    }
+
+    .porta-slider::-moz-range-thumb {
+      width: 36px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #E87F00;
+      border: 2px solid #2E4365;
+      box-shadow: 2px 2px 0px #2E4365;
+      cursor: grab;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+  </style>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body class="booking-tactile-bg text-porta-blue-deep font-body antialiased overflow-x-clip">
+  <!-- Top Header Bar -->
+  <header class="w-full max-w-6xl mx-auto px-6 md:px-8 py-4 flex items-center justify-between gap-3">
+    <a href="index.html"
+      class="inline-flex items-center gap-1.5 rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-xs uppercase px-5 py-2 border-2 border-[#2E4365] shadow-[3px_3px_0px_#2E4365] active:translate-y-[2px] active:shadow-[1px_1px_0px_#2E4365] transition-all">
+      KEMBALI
+    </a>
+
+    <a href="index.html" class="inline-flex items-center gap-2.5 group">
+      <span class="w-7 h-7 rounded bg-[#2E4365] overflow-hidden flex items-center justify-center shrink-0">
+        <img src="assets/images/logo.png" alt="Porta Pic Logo" class="w-7 h-7 rounded object-cover"
+          onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
+        <span class="hidden font-display font-extrabold text-[0.5625rem] leading-tight text-[#EBBA5E] text-center">
+          PORTA<br />PIC
+        </span>
+      </span>
+      <span
+        class="font-display font-extrabold text-lg md:text-xl text-[#FFF1C1] group-hover:text-[#F2D595] transition-colors">
+        Porta Pic
+      </span>
+    </a>
+
+    <div class="w-20 hidden md:block" aria-hidden="true"></div>
+  </header>
+
+  <!-- Page Title & Subtitle -->
+  <section class="max-w-6xl mx-auto px-6 md:px-8 mt-4">
+    <h1
+      class="font-display font-extrabold uppercase text-3xl md:text-5xl text-[#FFF1C1] [text-shadow:3px_3px_0px_#E87F00] tracking-tight">
+      FORM BOOKING
+    </h1>
+    <p class="font-body text-xs md:text-sm text-[#FFF1C1] mt-2">
+      Ajukan pemesanan photobooth tanpa akun atau login. Tim kami akan menghubungi lewat WhatsApp.
+    </p>
+  </section>
+
+  <!-- Sticky 7-Step Progress Tracker (Hidden on Mobile) -->
+  <nav aria-label="Progres pengisian form booking" class="hidden md:block max-w-6xl mx-auto px-6 md:px-8 my-6">
+    <div class="relative flex items-start justify-between">
+      <!-- Background connector line + Active orange progress fill (capped at center of Ringkasan) -->
+      <div aria-hidden="true" class="absolute top-4 left-7 right-7 h-0.5 bg-[#FFF1C1]/40 z-0 overflow-hidden">
+        <div id="progress-fill" class="h-full bg-[#E87F00] transition-all duration-300" style="width: 0%;"></div>
+      </div>
+
+      <!-- 7 Step Circles -->
+      <button type="button" data-step-btn="1" data-step-target="step-1"
+        class="relative z-10 flex flex-col items-center gap-1.5 group cursor-pointer">
+        <span data-step-circle
+          class="w-8 h-8 rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#E87F00] text-[#2E4365] transition-colors">1</span>
+        <span class="font-mono text-[10px] md:text-xs text-[#FFF1C1]">Jadwal</span>
+      </button>
+
+      <button type="button" data-step-btn="2" data-step-target="step-2"
+        class="relative z-10 flex flex-col items-center gap-1.5 group cursor-pointer">
+        <span data-step-circle
+          class="w-8 h-8 rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] transition-colors">2</span>
+        <span class="font-mono text-[10px] md:text-xs text-[#FFF1C1]">Identitas</span>
+      </button>
+
+      <button type="button" data-step-btn="3" data-step-target="step-3"
+        class="relative z-10 flex flex-col items-center gap-1.5 group cursor-pointer">
+        <span data-step-circle
+          class="w-8 h-8 rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] transition-colors">3</span>
+        <span class="font-mono text-[10px] md:text-xs text-[#FFF1C1]">Acara</span>
+      </button>
+
+      <button type="button" data-step-btn="4" data-step-target="step-4"
+        class="relative z-10 flex flex-col items-center gap-1.5 group cursor-pointer">
+        <span data-step-circle
+          class="w-8 h-8 rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] transition-colors">4</span>
+        <span class="font-mono text-[10px] md:text-xs text-[#FFF1C1]">Layanan</span>
+      </button>
+
+      <button type="button" data-step-btn="5" data-step-target="step-5"
+        class="relative z-10 flex flex-col items-center gap-1.5 group cursor-pointer">
+        <span data-step-circle
+          class="w-8 h-8 rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] transition-colors">5</span>
+        <span class="font-mono text-[10px] md:text-xs text-[#FFF1C1]">Paket</span>
+      </button>
+
+      <button type="button" data-step-btn="6" data-step-target="step-6"
+        class="relative z-10 flex flex-col items-center gap-1.5 group cursor-pointer">
+        <span data-step-circle
+          class="w-8 h-8 rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] transition-colors">6</span>
+        <span class="font-mono text-[10px] md:text-xs text-[#FFF1C1]">Frame</span>
+      </button>
+
+      <button type="button" data-step-btn="7" data-step-target="step-7"
+        class="relative z-10 flex flex-col items-center gap-1.5 group cursor-pointer">
+        <span data-step-circle
+          class="w-8 h-8 rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] transition-colors">7</span>
+        <span class="font-mono text-[10px] md:text-xs text-[#FFF1C1]">Ringkasan</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Workspace -->
+  <main class="max-w-6xl mx-auto px-6 md:px-8 mt-6 md:mt-0 pb-12">
+    <form id="booking-form" novalidate>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <!-- LEFT COLUMN: Outer Scrollbar Container (6px gap outside light-blue box) -->
+        <div id="booking-form-scroll"
+          class="relative lg:col-span-7 lg:max-h-[78vh] lg:overflow-y-auto lg:pr-[6px] pb-2">
+          <div
+            class="bg-[#A9CEE7] border-2 border-[#2E4365] rounded-lg shadow-[6px_6px_0px_#2E4365] p-5 md:p-6 space-y-8">
+            <!-- STEP 1: JADWAL EVENT -->
+            <section id="step-1" class="space-y-3">
+              <h2
+                class="font-display font-extrabold uppercase text-xl md:text-2xl text-[#FFFBEF] [text-shadow:2px_2px_0px_#2E4365]">
+                JADWAL EVENT
+              </h2>
+
+              <div
+                class="bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[4px_4px_0px_#2E4365] overflow-hidden">
+                <!-- Deep Red Month Header -->
+                <div class="bg-[#970A12] px-3 py-2 flex items-center justify-between border-b-2 border-[#2E4365]">
+                  <button type="button" id="bcal-prev" aria-label="Bulan sebelumnya"
+                    class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#FFF1C1] hover:text-[#F2D595] font-mono text-sm cursor-pointer">&#9664;</button>
+                  <span id="bcal-month-label" class="font-mono font-bold text-sm text-[#FFF1C1]">Desember 2026</span>
+                  <button type="button" id="bcal-next" aria-label="Bulan berikutnya"
+                    class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#FFF1C1] hover:text-[#F2D595] font-mono text-sm cursor-pointer">&#9654;</button>
+                </div>
+
+                <!-- Calendar Body -->
+                <div class="p-4">
+                  <div class="grid grid-cols-7 gap-1 text-center font-mono font-bold text-[11px] text-[#970A12] mb-2">
+                    <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
+                  </div>
+                  <div id="bcal-grid" class="grid grid-cols-7 gap-1"></div>
+
+                  <!-- 3-Item Legend -->
+                  <div class="mt-3 flex flex-wrap items-center gap-4 font-mono text-[11px] text-[#2E4365]">
+                    <span class="inline-flex items-center gap-1.5">
+                      <span class="w-3 h-3 rounded-sm bg-[#FFFBEF] border border-[#2E4365]"></span>
+                      Tersedia
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                      <span class="w-3 h-3 rounded-sm bg-[#FFF1C1] border border-[#2E4365]"></span>
+                      Terisi
+                    </span>
+                    <span class="inline-flex items-center gap-1.5">
+                      <span class="w-3 h-3 rounded-sm bg-[#2E4365] border border-[#2E4365]"></span>
+                      Dipilih
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- STEP 2: IDENTITAS PEMESAN -->
+            <section id="step-2" class="space-y-3">
+              <h2
+                class="font-display font-extrabold uppercase text-xl md:text-2xl text-[#FFFBEF] [text-shadow:2px_2px_0px_#2E4365]">
+                IDENTITAS PEMESAN
+              </h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="bg-[#F2D595] border-2 border-[#2E4365] rounded-md p-3">
+                  <label for="input-full-name" class="block font-body text-[11px] uppercase text-[#2E4365] mb-1.5">Nama
+                    lengkap *</label>
+                  <input type="text" inputmode="text" autocomplete="name" autocapitalize="words" maxlength="80"
+                    id="input-full-name" name="full_name" required placeholder="Nama lengkap"
+                    class="w-full min-h-[44px] bg-[#FFFBEF] border-2 border-[#2E4365] rounded px-3 py-2 font-mono text-xs text-[#2E4365] placeholder:text-[#2E4365]/45 focus:outline-none focus:ring-2 focus:ring-[#E87F00]" />
+                </div>
+
+                <div class="bg-[#F2D595] border-2 border-[#2E4365] rounded-md p-3">
+                  <label for="input-whatsapp" class="block font-body text-[11px] uppercase text-[#2E4365] mb-1.5">Nomor
+                    WhatsApp *</label>
+                  <input type="tel" inputmode="tel" autocomplete="tel" maxlength="16" id="input-whatsapp"
+                    name="whatsapp_number" required placeholder="08xx xxxx xxxx"
+                    class="w-full min-h-[44px] bg-[#FFFBEF] border-2 border-[#2E4365] rounded px-3 py-2 font-mono text-xs text-[#2E4365] placeholder:text-[#2E4365]/45 focus:outline-none focus:ring-2 focus:ring-[#E87F00]" />
+                </div>
+              </div>
+
+              <!-- UU PDP Privacy Consent -->
+              <label for="input-privacy-consent"
+                class="flex items-start gap-3 min-h-[44px] bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md p-3 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  id="input-privacy-consent"
+                  name="privacy_consent"
+                  required
+                  class="mt-0.5 w-5 h-5 shrink-0 accent-[#E87F00] border-2 border-[#2E4365] rounded cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#E87F00]"
+                />
+                <span class="font-mono text-[11px] leading-relaxed text-[#2E4365]">
+                  Saya menyetujui data nama, nomor WhatsApp, dan detail acara digunakan oleh Porta Pic untuk pemrosesan pesanan dan konfirmasi layanan. <span class="font-bold text-[#970A12]">*</span>
+                </span>
+              </label>
+            </section>
+
+            <!-- STEP 3: INFORMASI ACARA -->
+            <section id="step-3" class="space-y-3">
+              <h2
+                class="font-display font-extrabold uppercase text-xl md:text-2xl text-[#FFFBEF] [text-shadow:2px_2px_0px_#2E4365]">
+                INFORMASI ACARA
+              </h2>
+
+              <div class="space-y-4">
+                <div class="bg-[#F2D595] border-2 border-[#2E4365] rounded-md p-3">
+                  <label for="input-event-name" class="block font-body text-[11px] uppercase text-[#2E4365] mb-1.5">Nama
+                    acara *</label>
+                  <input type="text" inputmode="text" autocapitalize="words" maxlength="100" id="input-event-name"
+                    name="event_name" required placeholder="Nama acara"
+                    class="w-full min-h-[44px] bg-[#FFFBEF] border-2 border-[#2E4365] rounded px-3 py-2 font-mono text-xs text-[#2E4365] placeholder:text-[#2E4365]/45 focus:outline-none focus:ring-2 focus:ring-[#E87F00]" />
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="bg-[#F2D595] border-2 border-[#2E4365] rounded-md p-3">
+                    <label for="input-event-type"
+                      class="block font-body text-[11px] uppercase text-[#2E4365] mb-1.5">Jenis acara *</label>
+                    <select id="input-event-type" name="event_type" required
+                      class="w-full min-h-[44px] bg-[#FFFBEF] border-2 border-[#2E4365] rounded px-3 py-2 font-mono text-xs text-[#2E4365] focus:outline-none focus:ring-2 focus:ring-[#E87F00]">
+                      <option value="">Pilih jenis acara</option>
+                      <option value="Wedding">Wedding</option>
+                      <option value="Birthday / Sweet 17">Birthday / Sweet 17</option>
+                      <option value="Graduation / Wisuda">Graduation / Wisuda</option>
+                      <option value="Corporate / Gathering">Corporate / Gathering</option>
+                      <option value="Campus / School Event">Campus / School Event</option>
+                      <option value="Lainnya">Lainnya</option>
+                    </select>
+                  </div>
+
+                  <div class="bg-[#F2D595] border-2 border-[#2E4365] rounded-md p-3">
+                    <label for="input-event-date-display"
+                      class="block font-body text-[11px] uppercase text-[#2E4365] mb-1.5">Tanggal acara *</label>
+                    <input type="text" id="input-event-date-display" readonly aria-readonly="true"
+                      placeholder="DD/MM/YYYY (pilih di kalender)"
+                      class="w-full min-h-[44px] bg-[#FFFBEF] border-2 border-[#2E4365] rounded px-3 py-2 font-mono text-xs text-[#2E4365] placeholder:text-[#2E4365]/45 cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#E87F00]" />
+                    <input type="hidden" id="input-event-date" name="event_date" />
+                  </div>
+
+                  <div class="sm:col-span-2 bg-[#F2D595] border-2 border-[#2E4365] rounded-md p-3">
+                    <label for="input-location"
+                      class="block font-body text-[11px] uppercase text-[#2E4365] mb-1.5">Lokasi acara *</label>
+                    <input type="text" inputmode="text" autocomplete="street-address" maxlength="160"
+                      id="input-location" name="location_name" required placeholder="Alamat / nama venue"
+                      class="w-full min-h-[44px] bg-[#FFFBEF] border-2 border-[#2E4365] rounded px-3 py-2 font-mono text-xs text-[#2E4365] placeholder:text-[#2E4365]/45 focus:outline-none focus:ring-2 focus:ring-[#E87F00]" />
+                  </div>
+
+                  <div class="min-w-0 bg-[#F2D595] border-2 border-[#2E4365] rounded-md p-3">
+                    <label for="input-start-hour"
+                      class="block font-body text-[11px] uppercase text-[#2E4365] mb-1.5">Jam mulai *</label>
+                    <div
+                      class="flex items-center gap-1 min-h-[44px] bg-[#FFFBEF] border-2 border-[#2E4365] rounded px-3 focus-within:ring-2 focus-within:ring-[#E87F00]">
+                      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="input-start-hour"
+                        aria-label="Jam mulai (jam)" placeholder="HH"
+                        class="w-10 bg-transparent text-center font-mono text-xs text-[#2E4365] placeholder:text-[#2E4365]/45 focus:outline-none" />
+                      <span class="font-mono font-bold text-xs text-[#2E4365]">:</span>
+                      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="input-start-min"
+                        aria-label="Jam mulai (menit)" placeholder="MM"
+                        class="w-10 bg-transparent text-center font-mono text-xs text-[#2E4365] placeholder:text-[#2E4365]/45 focus:outline-none" />
+                    </div>
+                    <input type="hidden" id="input-start-time" name="start_time" required />
+                  </div>
+
+                  <div class="min-w-0 bg-[#F2D595] border-2 border-[#2E4365] rounded-md p-3">
+                    <label for="input-end-hour" class="block font-body text-[11px] uppercase text-[#2E4365] mb-1.5">Jam
+                      selesai *</label>
+                    <div
+                      class="flex items-center gap-1 min-h-[44px] bg-[#FFFBEF] border-2 border-[#2E4365] rounded px-3 focus-within:ring-2 focus-within:ring-[#E87F00]">
+                      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="input-end-hour"
+                        aria-label="Jam selesai (jam)" placeholder="HH"
+                        class="w-10 bg-transparent text-center font-mono text-xs text-[#2E4365] placeholder:text-[#2E4365]/45 focus:outline-none" />
+                      <span class="font-mono font-bold text-xs text-[#2E4365]">:</span>
+                      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="input-end-min"
+                        aria-label="Jam selesai (menit)" placeholder="MM"
+                        class="w-10 bg-transparent text-center font-mono text-xs text-[#2E4365] placeholder:text-[#2E4365]/45 focus:outline-none" />
+                    </div>
+                    <input type="hidden" id="input-end-time" name="end_time" required />
+                  </div>
+
+                  <div class="bg-[#F2D595] border-2 border-[#2E4365] rounded-md p-3">
+                    <label for="input-guests"
+                      class="block font-body text-[11px] uppercase text-[#2E4365] mb-1.5">Perkiraan jumlah pengunjung
+                      *</label>
+                    <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" id="input-guests"
+                      name="estimated_guests" required placeholder="Perkiraan pengunjung"
+                      class="w-full min-h-[44px] bg-[#FFFBEF] border-2 border-[#2E4365] rounded px-3 py-2 font-mono text-xs text-[#2E4365] placeholder:text-[#2E4365]/45 focus:outline-none focus:ring-2 focus:ring-[#E87F00]" />
+                  </div>
+
+                  <div class="bg-[#F2D595] border-2 border-[#2E4365] rounded-md p-3">
+                    <label for="input-pic" class="block font-body text-[11px] uppercase text-[#2E4365] mb-1.5">PIC /
+                      Kontak person *</label>
+                    <input type="text" inputmode="text" autocapitalize="words" maxlength="100" id="input-pic"
+                      name="pic_contact" required placeholder="Nama &amp; nomor PIC"
+                      class="w-full min-h-[44px] bg-[#FFFBEF] border-2 border-[#2E4365] rounded px-3 py-2 font-mono text-xs text-[#2E4365] placeholder:text-[#2E4365]/45 focus:outline-none focus:ring-2 focus:ring-[#E87F00]" />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- STEP 4: JENIS LAYANAN -->
+            <section id="step-4" class="space-y-3">
+              <h2
+                class="font-display font-extrabold uppercase text-xl md:text-2xl text-[#FFFBEF] [text-shadow:2px_2px_0px_#2E4365]">
+                JENIS LAYANAN
+              </h2>
+
+              <div role="radiogroup" aria-label="Jenis Layanan" class="space-y-3">
+                <label data-service-card="rental" role="radio" aria-checked="false" tabindex="0"
+                  class="block min-h-[44px] border-2 border-[#2E4365] bg-[#FFFBEF] hover:bg-[#FFF1C1] rounded-md p-4 cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-[#E87F00]">
+                  <input type="radio" name="business_model" value="rental" class="sr-only" />
+                  <span class="block font-display font-bold uppercase text-base text-[#2E4365]">PAKET REGULER</span>
+                  <span class="block font-body text-xs text-[#2E4365] mt-1">
+                    Bayar sesuai durasi atau kuota cetak: Unlimited Print atau Quota Print.
+                  </span>
+                </label>
+
+                <label data-service-card="profit_sharing" role="radio" aria-checked="false" tabindex="0"
+                  class="block min-h-[44px] border-2 border-[#2E4365] bg-[#FFFBEF] hover:bg-[#FFF1C1] rounded-md p-4 cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-[#E87F00]">
+                  <input type="radio" name="business_model" value="profit_sharing" class="sr-only" />
+                  <span class="block font-display font-bold uppercase text-base text-[#2E4365]">PARTNERSHIP / SHARING
+                    PROFIT</span>
+                  <span class="block font-body text-xs text-[#2E4365] mt-1">
+                    Zero Cost Collaboration &mdash; sistem bagi hasil untuk penyelenggara event.
+                  </span>
+                </label>
+              </div>
+            </section>
+
+            <!-- STEP 5: PILIH PAKET -->
+            <section id="step-5" class="space-y-3">
+              <h2
+                class="font-display font-extrabold uppercase text-xl md:text-2xl text-[#FFFBEF] [text-shadow:2px_2px_0px_#2E4365]">
+                PILIH PAKET
+              </h2>
+
+              <!-- Paid Packages Selector -->
+              <div id="paid-packages-wrapper">
+                <div role="tablist" aria-label="Kategori Paket" class="flex items-end gap-1.5 relative z-10 -mb-[2px]">
+                  <button type="button" role="tab" aria-selected="true" data-pkg-tab="unlimited"
+                    class="min-h-[44px] bg-[#FFFBEF] text-[#2E4365] border-2 border-[#2E4365] border-b-0 rounded-t-md px-4 pt-2 pb-2.5 font-body text-xs cursor-pointer">
+                    Unlimited Print
+                  </button>
+                  <button type="button" role="tab" aria-selected="false" data-pkg-tab="quota"
+                    class="min-h-[44px] bg-[#E87F00] text-[#2E4365] border-2 border-[#2E4365] rounded-t-md px-4 py-2 font-body text-xs hover:bg-[#C05700] transition-colors cursor-pointer">
+                    Quota Print
+                  </button>
+                </div>
+
+                <div class="bg-[#FFFBEF] border-2 border-[#2E4365] rounded-b-md rounded-tr-md p-4 md:p-5">
+                  <!-- Unlimited Print Grid -->
+                  <div data-pkg-panel="unlimited" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <button type="button" data-pkg-card data-pkg-id="1" data-pkg-name="UNLIMITED 2H"
+                      data-pkg-price="1200000" data-pkg-desc="Cetak tanpa batas • 2 jam"
+                      class="text-left rounded-md p-3.5 border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] hover:bg-[#FFF1C1] transition-all cursor-pointer">
+                      <span class="block font-display font-extrabold text-sm uppercase">UNLIMITED 2H</span>
+                      <span class="block font-mono font-bold text-base mt-1">Rp1.200.000</span>
+                      <span class="block font-mono text-[11px] mt-1.5">Cetak tanpa batas &bull; 2 jam</span>
+                    </button>
+
+                    <button type="button" data-pkg-card data-pkg-id="2" data-pkg-name="UNLIMITED 3H"
+                      data-pkg-price="1500000" data-pkg-desc="Cetak tanpa batas • 3 jam"
+                      class="text-left rounded-md p-3.5 border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] hover:bg-[#FFF1C1] transition-all cursor-pointer">
+                      <span class="block font-display font-extrabold text-sm uppercase">UNLIMITED 3H</span>
+                      <span class="block font-mono font-bold text-base mt-1">Rp1.500.000</span>
+                      <span class="block font-mono text-[11px] mt-1.5">Cetak tanpa batas &bull; 3 jam</span>
+                    </button>
+
+                    <button type="button" data-pkg-card data-pkg-id="3" data-pkg-name="UNLIMITED 4H"
+                      data-pkg-price="1750000" data-pkg-desc="Cetak tanpa batas • 4 jam"
+                      class="text-left rounded-md p-3.5 border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] hover:bg-[#FFF1C1] transition-all cursor-pointer">
+                      <span class="block font-display font-extrabold text-sm uppercase">UNLIMITED 4H</span>
+                      <span class="block font-mono font-bold text-base mt-1">Rp1.750.000</span>
+                      <span class="block font-mono text-[11px] mt-1.5">Cetak tanpa batas &bull; 4 jam</span>
+                    </button>
+                  </div>
+
+                  <!-- Quota Print Grid -->
+                  <div data-pkg-panel="quota" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <button type="button" data-pkg-card data-pkg-id="4" data-pkg-name="QUOTA 100"
+                      data-pkg-price="950000" data-pkg-desc="Maksimal 4 jam operasional"
+                      class="text-left rounded-md p-3.5 border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] hover:bg-[#FFF1C1] transition-all cursor-pointer">
+                      <span class="block font-display font-extrabold text-sm uppercase">QUOTA 100</span>
+                      <span class="block font-mono font-bold text-base mt-1">Rp950.000</span>
+                      <span class="block font-mono text-[11px] mt-1.5">Maksimal 4 jam operasional</span>
+                    </button>
+
+                    <button type="button" data-pkg-card data-pkg-id="5" data-pkg-name="QUOTA 150"
+                      data-pkg-price="1200000" data-pkg-desc="Maksimal 4 jam operasional"
+                      class="text-left rounded-md p-3.5 border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] hover:bg-[#FFF1C1] transition-all cursor-pointer">
+                      <span class="block font-display font-extrabold text-sm uppercase">QUOTA 150</span>
+                      <span class="block font-mono font-bold text-base mt-1">Rp1.200.000</span>
+                      <span class="block font-mono text-[11px] mt-1.5">Maksimal 4 jam operasional</span>
+                    </button>
+
+                    <button type="button" data-pkg-card data-pkg-id="6" data-pkg-name="QUOTA 200"
+                      data-pkg-price="1450000" data-pkg-desc="Maksimal 4 jam operasional"
+                      class="text-left rounded-md p-3.5 border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] hover:bg-[#FFF1C1] transition-all cursor-pointer">
+                      <span class="block font-display font-extrabold text-sm uppercase">QUOTA 200</span>
+                      <span class="block font-mono font-bold text-base mt-1">Rp1.450.000</span>
+                      <span class="block font-mono text-[11px] mt-1.5">Maksimal 4 jam operasional</span>
+                    </button>
+                  </div>
+
+                  <!-- Bullet Notes -->
+                  <ul class="font-mono text-[11px] text-[#2E4365] space-y-1 mt-4">
+                    <li>&bull; Tambahan waktu: Rp350.000/jam</li>
+                    <li>&bull; Soft file: foto asli, 1 hasil print, atau 1 video</li>
+                    <li>&bull; Tambahan print: dapat dipesan langsung setelah sesi foto selesai</li>
+                    <li>&bull; Custom durasi atau penawaran lain: bisa didiskusikan</li>
+                  </ul>
+                </div>
+              </div>
+
+              <!-- Partnership Info Panel (shown when Partnership selected in Step 4) -->
+              <div id="partnership-info-wrapper"
+                class="hidden bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md p-5 space-y-4">
+                <div>
+                  <h3 class="font-display font-extrabold uppercase text-lg text-[#2E4365]">ZERO COST COLLABORATION</h3>
+                  <p class="font-body text-xs text-[#2E4365] leading-relaxed mt-1">
+                    Peralatan, properti, dan operator disediakan Porta Pic tanpa biaya pengadaan bagi penyelenggara.
+                  </p>
+                </div>
+
+                <!-- Partnership Session Count Slider -->
+                <div class="pt-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-7">
+                    <label for="input-ps-sessions" class="font-body text-xs uppercase text-[#2E4365]">
+                      Perkiraan Jumlah Sesi
+                    </label>
+                    <div class="flex items-center gap-3">
+                      <span id="ps-tier-badge" class="font-mono text-xs font-bold text-[#2E4365]">
+                        50 sesi &middot; 20% bagi hasil
+                      </span>
+                      <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" id="input-ps-sessions-num"
+                        value="50" aria-label="Input manual jumlah sesi"
+                        class="w-16 min-h-[36px] bg-[#FFFBEF] border-2 border-[#2E4365] rounded px-2 py-1 text-center font-mono text-xs font-bold text-[#2E4365] focus:outline-none focus:ring-2 focus:ring-[#E87F00]" />
+                    </div>
+                  </div>
+
+                  <div class="relative pt-1 pb-2 group">
+                    <!-- Floating Value Tooltip (visible on hover/focus/drag) -->
+                    <div id="ps-slider-tooltip"
+                      class="pointer-events-none absolute -top-[26px] -translate-x-1/2 bg-[#2E4365] text-[#FFF1C1] font-mono text-[11px] font-bold px-2.5 py-1 rounded shadow-[2px_2px_0px_#8A3B08] opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity whitespace-nowrap"
+                      style="left: 16.67%;">
+                      50
+                      <span aria-hidden="true"
+                        class="absolute left-1/2 -bottom-1 -translate-x-1/2 w-2 h-2 bg-[#2E4365] rotate-45"></span>
+                    </div>
+
+                    <input type="range" id="input-ps-sessions" min="20" max="200" step="10" value="50"
+                      aria-label="Jumlah sesi partnership" class="porta-slider" />
+
+                    <div class="flex justify-between font-mono text-[10px] text-[#2E4365]/80 mt-2">
+                      <span>20 sesi (15%)</span>
+                      <span>50 sesi (20%)</span>
+                      <span>200 sesi</span>
+                    </div>
+                  </div>
+
+                  <div
+                    class="mt-3 bg-[#FFF1C1]/70 border border-[#2E4365]/30 rounded-md p-3 font-mono text-xs text-[#2E4365] space-y-1">
+                    <p>Estimasi omzet: <span id="ps-gross-est" class="font-bold">Rp1.250.000</span> (<span
+                        id="ps-sessions-label">50</span> &times; Rp25.000)</p>
+                    <p>Estimasi bagi hasil penyelenggara: <span id="ps-share-est"
+                        class="font-bold text-[#8A3B08]">Rp250.000</span></p>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- STEP 6: PILIH TEMPLATE FRAME -->
+            <section id="step-6" class="space-y-3">
+              <h2
+                class="font-display font-extrabold uppercase text-xl md:text-2xl text-[#FFFBEF] [text-shadow:2px_2px_0px_#2E4365]">
+                PILIH TEMPLATE FRAME
+              </h2>
+
+              <!-- Helper Bar -->
+              <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[#2E4365]">
+                <div class="inline-flex items-center gap-2">
+                  <span id="frame-count-badge"
+                    class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#2E4365] text-[#FFF1C1] font-bold text-xs">0</span>
+                  <span>Dapat memilih lebih dari 1</span>
+                </div>
+                <span><span id="frame-count-text">0</span> template dipilih</span>
+              </div>
+
+              <!-- 5-Column Grid: Frame 01–10 + Custom Frame -->
+              <div id="frame-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <!-- Populated cleanly via booking.js using assets/images/ -->
+              </div>
+
+              <!-- Saved Custom Frame Status / Badge -->
+              <div id="custom-frame-status">
+                <span id="custom-frame-pill"
+                  class="inline-block bg-[#FFFBEF] border-2 border-[#2E4365] rounded-full px-3.5 py-1 font-mono text-[11px] text-[#2E4365]">
+                  Belum ada custom frame
+                </span>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Ringkasan & Kirim (Set into Page, Static) -->
+        <aside id="step-7" class="lg:col-span-5 flex flex-col gap-4">
+          <div class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-lg shadow-[6px_6px_0px_#2E4365] p-5 md:p-6">
+            <div class="relative z-10">
+              <h2
+                class="font-display font-extrabold uppercase text-lg md:text-xl text-[#2E4365] border-b-2 border-[#2E4365] pb-2 mb-3">
+                RINGKASAN &amp; KIRIM
+              </h2>
+
+              <dl class="font-mono text-xs text-[#2E4365] space-y-1.5">
+                <div class="flex justify-between gap-3">
+                  <dt class="opacity-75">Nama</dt>
+                  <dd id="sum-name" class="text-right font-bold truncate">-</dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <dt class="opacity-75">WhatsApp</dt>
+                  <dd id="sum-wa" class="text-right font-bold truncate">-</dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <dt class="opacity-75">Acara</dt>
+                  <dd id="sum-event" class="text-right font-bold truncate">-</dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <dt class="opacity-75">Tanggal acara</dt>
+                  <dd id="sum-date" class="text-right font-bold">-</dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <dt class="opacity-75">Lokasi</dt>
+                  <dd id="sum-location" class="text-right font-bold truncate">-</dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <dt class="opacity-75">PIC</dt>
+                  <dd id="sum-pic" class="text-right font-bold truncate">-</dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <dt class="opacity-75">Layanan</dt>
+                  <dd id="sum-service" class="text-right font-bold">Paket Reguler</dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <dt class="opacity-75">Paket</dt>
+                  <dd id="sum-package" class="text-right font-bold">UNLIMITED 2H</dd>
+                </div>
+                <div id="sum-sessions-row" class="hidden flex justify-between gap-3">
+                  <dt class="opacity-75">Jumlah sesi</dt>
+                  <dd id="sum-sessions" class="text-right font-bold">50 sesi</dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <dt class="opacity-75">Template frame</dt>
+                  <dd id="sum-frames" class="text-right font-bold">0</dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                  <dt class="opacity-75">Custom frame</dt>
+                  <dd id="sum-custom" class="text-right font-bold">Tidak ada</dd>
+                </div>
+                <div class="flex justify-between gap-3 pt-2 mt-2 border-t border-[#2E4365]/30 text-sm">
+                  <dt class="font-bold">Estimasi biaya</dt>
+                  <dd id="sum-price" class="text-right font-bold">Rp1.200.000</dd>
+                </div>
+              </dl>
+
+              <!-- Compact Breakdown List -->
+              <div class="mt-3 pt-3 border-t border-[#2E4365]/20 font-mono text-[11px] text-[#2E4365]/85 space-y-1">
+                <p>Jam mulai: <span id="sum-start" class="font-bold">-</span> <span class="ml-2">Jam selesai: <span id="sum-end"
+                    class="font-bold">-</span></span></p>
+                <p>Perkiraan pengunjung: <span id="sum-guests" class="font-bold">-</span></p>
+                <p>Frame dipilih: <span id="sum-frame-list" class="font-bold">Belum ada</span></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Disclaimer -->
+          <p class="font-mono text-[10px] text-[#FFF1C1] leading-snug">
+            *Estimasi belum termasuk biaya transportasi (gratis dalam 10 km dari Solo Balapan; selebihnya Rp5.000/km).
+          </p>
+
+          <!-- Submit Button -->
+          <button type="submit" id="submit-booking-btn"
+            class="w-full rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-sm uppercase py-3.5 border-2 border-[#2E4365] shadow-[4px_4px_0px_#2E4365] active:translate-y-[2px] active:shadow-[2px_2px_0px_#2E4365] transition-all cursor-pointer">
+            Submit Booking
+          </button>
+
+          <!-- Validation Warning / Status Card -->
+          <div id="validation-alert" role="status" aria-live="polite"
+            class="hidden bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[4px_4px_0px_#2E4365] p-3.5 flex items-start gap-3">
+            <span id="alert-icon"
+              class="w-6 h-6 shrink-0 rounded-full bg-[#F2D595] border-2 border-[#2E4365] flex items-center justify-center font-mono text-xs font-bold text-[#2E4365]">
+              !
+            </span>
+            <div>
+              <p id="alert-title" class="font-display font-extrabold uppercase text-xs md:text-sm text-[#2E4365]">
+                PENGAJUAN BELUM BISA DIKIRIM
+              </p>
+              <p id="alert-desc" class="font-body text-[11px] text-[#2E4365] mt-0.5">
+                Lengkapi field wajib yang ditandai lalu coba lagi.
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </form>
+  </main>
+
+  <!-- Footer (Matching Homepage) -->
+  <footer id="site-footer" class="relative z-10 mt-6">
+    <div class="max-w-6xl mx-auto px-6 md:px-8 pt-8 pb-12 md:pt-10 md:pb-12">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10">
+        <div>
+          <a href="index.html" class="inline-flex items-center gap-3 group">
+            <span class="w-8 h-8 rounded-md bg-[#2E4365] overflow-hidden flex items-center justify-center shrink-0">
+              <img src="assets/images/logo.png" alt="Porta Pic Logo" class="w-8 h-8 rounded-md object-cover"
+                onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
+              <span
+                class="hidden font-display font-extrabold text-[0.5625rem] leading-tight text-[#EBBA5E] text-center">
+                PORTA<br />PIC
+              </span>
+            </span>
+            <span
+              class="font-display font-bold text-xl md:text-2xl text-[#FFF1C1] group-hover:opacity-80 transition-opacity">
+              Porta Pic
+            </span>
+          </a>
+          <p class="mt-4 font-body text-xs md:text-sm text-[#FFF1C1] leading-relaxed max-w-xs">
+            Everywhere is a Studio. Photobooth yang datang ke acaramu di Solo Raya.
+          </p>
+        </div>
+
+        <div>
+          <h3 class="font-body text-xs md:text-sm text-[#FFF1C1] mb-4">Navigasi</h3>
+          <ul class="space-y-3 font-body text-xs md:text-sm text-[#FFF1C1]">
+            <li><a href="index.html#layanan" class="hover:opacity-80 transition-opacity">Layanan</a></li>
+            <li><a href="index.html#paket" class="hover:opacity-80 transition-opacity">Paket</a></li>
+            <li><a href="index.html#galeri" class="hover:opacity-80 transition-opacity">Galeri</a></li>
+            <li><a href="index.html#jadwal" class="hover:opacity-80 transition-opacity">Jadwal</a></li>
+            <li><a href="index.html#simulasi" class="hover:opacity-80 transition-opacity">Simulasi</a></li>
+            <li><a href="index.html#faq" class="hover:opacity-80 transition-opacity">FAQ</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 class="font-body text-xs md:text-sm text-[#FFF1C1] mb-4">Kontak &amp; Media Sosial</h3>
+          <ul class="space-y-3 font-body text-xs md:text-sm text-[#FFF1C1]">
+            <li><a href="https://wa.me/6282233094437" target="_blank" rel="noopener noreferrer"
+                class="hover:opacity-80 transition-opacity">WhatsApp +62 822-3309-4437</a></li>
+            <li><a href="mailto:portapicture@gmail.com"
+                class="hover:opacity-80 transition-opacity">portapicture@gmail.com</a></li>
+            <li><a href="https://instagram.com/porta.pic" target="_blank" rel="noopener noreferrer"
+                class="hover:opacity-80 transition-opacity">Instagram @porta.pic</a></li>
+            <li><a href="https://tiktok.com/@porta.pic" target="_blank" rel="noopener noreferrer"
+                class="hover:opacity-80 transition-opacity">TikTok @porta.pic</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <hr class="border-0 border-t border-[#A9CEE7] my-5" />
+
+      <div class="space-y-2">
+        <p class="font-body text-xs text-[#FFF1C1]">&copy; 2026 Porta Pic</p>
+        <button type="button"
+          class="font-body text-xs md:text-sm text-[#FFF1C1] hover:opacity-80 transition-opacity block cursor-pointer">
+          Cookie Preferences
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <!-- Top-layer animated grain overlay (matches homepage) -->
+  <canvas id="grain-canvas" aria-hidden="true"
+    class="fixed inset-0 w-screen h-screen pointer-events-none z-[100]"></canvas>
+  <script src="js/config.js"></script>
+  <script src="js/grain.js"></script>
+  <script src="js/booking.js"></script>
+</body>
+
+</html>

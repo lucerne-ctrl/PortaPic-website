@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Porta Pic — Everywhere is a Studio</title>
+
+  <!-- Google Fonts: Phudu (Headings), Archivo Black (Body), Space Mono (Accents/Numbers/Metadata) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Phudu:wght@600;700;800;900&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN & Design Tokens -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Phudu"', 'sans-serif'],
+            body: ['"Archivo Black"', 'sans-serif'],
+            mono: ['"Space Mono"', 'monospace'],
+          },
+          colors: {
+            porta: {
+              'blue-deep': '#2E4365',
+              'blue-mid': '#4E80C2',
+              'blue-light': '#A9CEE7',
+              'yellow-deep': '#E59D2C',
+              'yellow-mid': '#EBBA5E',
+              'yellow-light': '#F2D595',
+              'orange-deep': '#8A3B08',
+              'orange-mid': '#C05700',
+              'orange-bright': '#E87F00',
+              'gold-deep': '#B77A1F',
+              'gold-mid': '#CE983E',
+              cream: '#FFF1C1',
+              paper: '#FFFBEF',
+              'red-deep': '#970A12',
+              'red-bright': '#FF0210',
+              'pink-light': '#FF949A',
+            },
+          },
+          boxShadow: {
+            retro: '4px 4px 0px #2E4365',
+            'retro-lg': '6px 6px 0px #2E4365',
+            'retro-orange': '4px 4px 0px #8A3B08',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html {
+      scroll-behavior: smooth;
+      font-size: clamp(14px, 0.78rem + 0.45vw, 18px);
+      overscroll-behavior-y: none;
+    }
+
+    body {
+      overscroll-behavior-y: none;
+    }
+
+    /* Subtle vintage paper grain overlay */
+    .paper-grain {
+      position: relative;
+    }
+
+    .paper-grain::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.08;
+      background-image: radial-gradient(#2E4365 0.65px, transparent 0.65px);
+      background-size: 6px 6px;
+    }
+
+    /* Hide scrollbar on horizontal gallery track */
+    .no-scrollbar {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Gentle bobbing animation for Hero Polaroid cards */
+    @keyframes heroBob {
+
+      0%,
+      100% {
+        transform: translateY(0px);
+      }
+
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+
+    .hero-bob {
+      animation: heroBob 3.6s ease-in-out infinite;
+    }
+
+    .hero-bob-delayed {
+      animation: heroBob 3.6s ease-in-out -1.8s infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .hero-bob,
+      .hero-bob-delayed {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-[#2E4365] text-porta-blue-deep font-body antialiased overflow-x-hidden transition-colors duration-500">
+  <!-- Fixed WebGL Watercolor Background Canvas -->
+  <canvas id="bg-canvas" aria-hidden="true" class="fixed inset-0 -z-10 w-full h-full pointer-events-none"></canvas>
+
+  <!-- Top-Layer Changing Dot Grain Overlay -->
+  <canvas id="grain-canvas" aria-hidden="true" class="fixed inset-0 z-[100] w-full h-full pointer-events-none"></canvas>
+
+  <!-- Header / Navigation -->
+  <header id="site-header" class="sticky top-0 z-50 w-full bg-transparent transition-shadow duration-200">
+    <div class="relative max-w-6xl mx-auto px-6 md:px-8 py-4 flex items-center justify-between gap-3">
+      <!-- Left: Brand -->
+      <a href="#"
+        class="flex items-center gap-2 shrink-0 group rounded-full bg-[#2E4365]/30 backdrop-blur-md h-9 md:h-10 px-3.5 md:px-4 transition-all duration-200">
+        <!-- Place square logo at assets/images/logo.png; fallback badge renders if missing -->
+        <span
+          class="w-6 h-6 md:w-7 md:h-7 rounded-sm bg-[#2E4365] overflow-hidden flex items-center justify-center shrink-0">
+          <img src="assets/images/logo.png" alt="Porta Pic Logo" class="w-full h-full object-contain"
+            onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
+          <span
+            class="hidden font-display font-extrabold text-[0.5rem] leading-tight text-[#EBBA5E] text-center tracking-tight">
+            PORTA<br />PIC
+          </span>
+        </span>
+        <span
+          class="font-display font-extrabold text-base md:text-lg leading-none tracking-wide text-[#FFF1C1] group-hover:text-[#F2D595] transition-colors">
+          Porta Pic
+        </span>
+      </a>
+
+      <!-- Center (Desktop) / Floating Dropdown Drawer (Mobile): Single Retro Nav Container -->
+      <nav id="primary-nav" aria-label="Navigasi Utama"
+        class="hidden md:flex absolute md:static left-6 right-6 top-full mt-1 md:mt-0 z-50 md:w-auto flex-col md:flex-row items-stretch md:items-center gap-1 bg-[#FFFBEF] rounded-lg border-2 border-[#2E4365] shadow-[4px_4px_0px_#2E4365] p-1.5">
+        <a href="#layanan" data-nav-link aria-current="page"
+          class="font-body uppercase text-[#2E4365] text-xs tracking-wide px-3.5 py-2 md:py-1.5 rounded-md text-center transition-all duration-150 bg-[#EBBA5E] border-2 border-[#2E4365] shadow-[2px_2px_0px_#2E4365]">
+          LAYANAN
+        </a>
+        <a href="#paket" data-nav-link
+          class="font-body uppercase text-[#2E4365] text-xs tracking-wide px-3.5 py-2 md:py-1.5 rounded-md text-center transition-all duration-150 bg-transparent border-2 border-transparent hover:bg-[#F2D595]/50">
+          PAKET
+        </a>
+        <a href="#galeri" data-nav-link
+          class="font-body uppercase text-[#2E4365] text-xs tracking-wide px-3.5 py-2 md:py-1.5 rounded-md text-center transition-all duration-150 bg-transparent border-2 border-transparent hover:bg-[#F2D595]/50">
+          GALERI
+        </a>
+        <a href="#jadwal" data-nav-link
+          class="font-body uppercase text-[#2E4365] text-xs tracking-wide px-3.5 py-2 md:py-1.5 rounded-md text-center transition-all duration-150 bg-transparent border-2 border-transparent hover:bg-[#F2D595]/50">
+          JADWAL
+        </a>
+        <a href="#simulasi" data-nav-link
+          class="font-body uppercase text-[#2E4365] text-xs tracking-wide px-3.5 py-2 md:py-1.5 rounded-md text-center transition-all duration-150 bg-transparent border-2 border-transparent hover:bg-[#F2D595]/50">
+          SIMULASI
+        </a>
+        <a href="#faq" data-nav-link
+          class="font-body uppercase text-[#2E4365] text-xs tracking-wide px-3.5 py-2 md:py-1.5 rounded-md text-center transition-all duration-150 bg-transparent border-2 border-transparent hover:bg-[#F2D595]/50">
+          FAQ
+        </a>
+        <!-- Mobile WhatsApp Button (inside hamburger drawer, bottom centered, circular icon left + text right) -->
+        <a href="https://wa.me/6282233094437" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"
+          class="flex md:hidden items-center justify-center gap-2 mt-1 font-body uppercase text-[#2E4365] text-xs tracking-wide py-2 rounded-md hover:bg-[#F2D595]/50 transition-all">
+          <span class="w-7 h-7 rounded-full bg-[#25D366] text-white inline-flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.33-1.66a11.84 11.84 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42ZM12.07 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.84 9.84 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.9 7c0 5.46-4.44 9.89-9.89 9.89Zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z" />
+            </svg>
+          </span>
+          <span>WhatsApp</span>
+        </a>
+      </nav>
+
+      <!-- Right: WhatsApp (Desktop) + CTA Button + Mobile Hamburger -->
+      <div data-header-pill class="flex items-center gap-2.5 shrink-0 rounded-full p-1.5 transition-all duration-200">
+        <a href="https://wa.me/6282233094437" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"
+          class="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white shadow-[3px_3px_0px_#2E4365] active:translate-y-[2px] active:shadow-[1px_1px_0px_#2E4365] transition-all cursor-pointer">
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.33-1.66a11.84 11.84 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42ZM12.07 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.84 9.84 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.9 7c0 5.46-4.44 9.89-9.89 9.89Zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z" />
+          </svg>
+        </a>
+
+        <button type="button" data-open-booking
+          class="rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body uppercase text-xs md:text-sm tracking-wider px-4 py-2 md:px-6 md:py-2.5 shadow-[3px_3px_0px_#8A3B08] active:translate-y-[2px] active:shadow-[1px_1px_0px_#8A3B08] transition-all cursor-pointer">
+          BOOK NOW
+        </button>
+
+        <button type="button" id="mobile-menu-toggle" aria-controls="primary-nav" aria-expanded="false"
+          aria-label="Buka menu navigasi"
+          class="md:hidden bg-[#FFFBEF] text-[#2E4365] border-2 border-[#2E4365] rounded-lg shadow-[4px_4px_0px_#2E4365] active:translate-y-[2px] active:shadow-[2px_2px_0px_#2E4365] p-2 transition-all cursor-pointer">
+          <svg id="hamburger-icon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.5" stroke-linecap="round">
+            <line x1="4" y1="6" x2="20" y2="6" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="18" x2="20" y2="18" />
+          </svg>
+          <svg id="close-icon" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2.5" stroke-linecap="round">
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="main-content" class="space-y-24 md:space-y-32">
+    <!-- Section: Hero -->
+    <!-- Hero background to be added later -->
+    <section id="hero" data-bg-color="#2E4365" class="relative z-10 overflow-hidden">
+      <div
+        class="max-w-7xl mx-auto px-6 md:px-8 py-12 md:py-20 flex flex-col md:flex-row items-center justify-between gap-12">
+        <!-- Left Column: Brand Headline, Tagline & Single CTA -->
+        <div class="flex flex-col items-center md:items-start text-center md:text-left max-w-xl">
+          <h1
+            class="hidden md:block font-display font-black uppercase md:text-[9.25rem] leading-none tracking-tight text-[#FFF1C1] [text-shadow:4px_4px_0px_#E59D2C]">
+            PORTA PIC
+          </h1>
+          <p
+            class="font-display font-bold uppercase text-[clamp(2.5rem,11vw,4.5rem)] leading-[0.95] md:text-3xl md:leading-normal md:tracking-wide text-[#FFF1C1] [text-shadow:4px_4px_0px_#E59D2C] md:[text-shadow:none] mt-3">
+            EVERYWHERE IS A STUDIO
+          </p>
+          <a href="#layanan" data-open-booking
+            class="inline-block mt-8 rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body uppercase text-sm md:text-base tracking-wide px-7 py-3 shadow-[0_4px_0px_#8A3B08] active:translate-y-[2px] active:shadow-[0_2px_0px_#8A3B08] transition-all">
+            SCROLL DOWN
+          </a>
+        </div>
+
+        <!-- Right Column: Two Tilted Polaroid Photo Cards -->
+        <div class="flex items-center justify-center gap-4 md:gap-6 pt-4 pb-10 md:py-8 shrink-0">
+          <!-- Left / Lower Card: WONDERIA -->
+          <div class="hero-bob">
+            <figure
+              class="relative bg-[#FFFBEF] p-2.5 pb-5 border-2 border-[#2E4365] rounded-sm shadow-[5px_5px_0px_#2E4365] rotate-6 translate-y-6 md:translate-y-10">
+              <span aria-hidden="true"
+                class="absolute -top-3 left-1/2 -translate-x-1/2 w-16 h-5 bg-[#F2D595]/90"></span>
+              <img src="assets/images/Wonderia.png" alt="Dokumentasi Porta Pic di event Wonderia"
+                class="w-36 sm:w-44 md:w-56 object-cover block" />
+              <figcaption class="font-body uppercase text-xs md:text-sm text-[#2E4365] tracking-wide mt-2.5 text-left">
+                WONDERIA
+              </figcaption>
+            </figure>
+          </div>
+
+          <!-- Right / Higher Card: DIGIFEST -->
+          <div class="hero-bob-delayed">
+            <figure
+              class="relative bg-[#FFFBEF] p-2.5 pb-5 border-2 border-[#2E4365] rounded-sm shadow-[5px_5px_0px_#2E4365] -rotate-6 -translate-y-4 md:-translate-y-6">
+              <span aria-hidden="true"
+                class="absolute -top-3 left-1/2 -translate-x-1/2 w-16 h-5 bg-[#F2D595]/90"></span>
+              <img src="assets/images/Digifest.png" alt="Dokumentasi Porta Pic di event Digifest"
+                class="w-36 sm:w-44 md:w-56 object-cover block" />
+              <figcaption class="font-body uppercase text-xs md:text-sm text-[#2E4365] tracking-wide mt-2.5 text-left">
+                DIGIFEST
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: Tentang Porta Pic -->
+    <!-- Section background to be added later -->
+    <section id="tentang" data-bg-color="#2E4365" class="relative z-10">
+      <div class="max-w-6xl mx-auto px-7 md:px-8 py-10 md:py-16">
+        <div
+          class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[6px_6px_0px_#2E4365] p-6 md:p-10 lg:p-12">
+          <div class="relative z-10 text-left">
+            <h2
+              class="font-display font-extrabold uppercase text-3xl md:text-5xl tracking-tight text-[#2E4365] [text-shadow:2px_2px_0px_#E87F00]">
+              TENTANG PORTA PIC
+            </h2>
+
+            <p class="font-body text-[#2E4365] text-sm md:text-base leading-relaxed mt-4 max-w-4xl">
+              Kenapa harus repot ke studio kalau studionya bisa datang ke acaramu? Porta Pic membawa photobooth lengkap
+              beserta operator, properti, dan cetak instan HD langsung ke lokasi acaramu di Surakarta dan seluruh Solo
+              Raya.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3 mt-6">
+              <span
+                class="font-mono text-xs md:text-sm text-[#2E4365] bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md px-3.5 py-1.5 shadow-[3px_3px_0px_#2E4365]">
+                Surakarta &amp; Solo Raya
+              </span>
+              <span
+                class="font-mono text-xs md:text-sm text-[#2E4365] bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md px-3.5 py-1.5 shadow-[3px_3px_0px_#2E4365]">
+                Cetak HD &lt; 1 menit
+              </span>
+              <span
+                class="font-mono text-xs md:text-sm text-[#2E4365] bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md px-3.5 py-1.5 shadow-[3px_3px_0px_#2E4365]">
+                Softfile via QR
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: Keunggulan Layanan -->
+    <!-- Section background to be added later -->
+    <section id="layanan" data-bg-color="#8A3B08" class="relative z-10">
+      <div class="max-w-6xl mx-auto px-6 md:px-8 py-12 md:py-16">
+        <h2
+          class="font-display font-extrabold uppercase text-3xl md:text-5xl tracking-tight mb-8 text-[#FFF1C1] [text-shadow:3px_3px_0px_#E87F00]">
+          KEUNGGULAN LAYANAN
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Card 01 -->
+          <article
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] p-6 md:p-7 min-h-0 md:min-h-[190px]">
+            <div class="relative z-10 flex flex-row items-start gap-4 md:flex-col md:gap-0">
+              <span
+                class="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded border-2 border-[#2E4365] shadow-[2px_2px_0px_#2E4365] font-mono text-xs font-bold bg-[#2E4365] text-[#FFF1C1]">
+                01
+              </span>
+              <div class="flex-1">
+                <h3
+                  class="font-display font-bold uppercase text-base md:text-lg text-[#2E4365] mt-0 md:mt-4 tracking-tight">
+                  PERALATAN LENGKAP &amp; SIAP PAKAI
+                </h3>
+                <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-2">
+                  Kamera, lighting, printer, dan properti kami bawa sendiri.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 02 -->
+          <article
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] p-6 md:p-7 min-h-0 md:min-h-[190px]">
+            <div class="relative z-10 flex flex-row items-start gap-4 md:flex-col md:gap-0">
+              <span
+                class="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded border-2 border-[#2E4365] shadow-[2px_2px_0px_#2E4365] font-mono text-xs font-bold bg-[#E87F00] text-[#2E4365]">
+                02
+              </span>
+              <div class="flex-1">
+                <h3
+                  class="font-display font-bold uppercase text-base md:text-lg text-[#2E4365] mt-0 md:mt-4 tracking-tight">
+                  CETAK INSTAN KUALITAS HD
+                </h3>
+                <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-2">
+                  Tiap lembar jadi dalam waktu kurang dari 1 menit.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 03 -->
+          <article
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] p-6 md:p-7 min-h-0 md:min-h-[190px]">
+            <div class="relative z-10 flex flex-row items-start gap-4 md:flex-col md:gap-0">
+              <span
+                class="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded border-2 border-[#2E4365] shadow-[2px_2px_0px_#2E4365] font-mono text-xs font-bold bg-[#2E4365] text-[#FFF1C1]">
+                03
+              </span>
+              <div class="flex-1">
+                <h3
+                  class="font-display font-bold uppercase text-base md:text-lg text-[#2E4365] mt-0 md:mt-4 tracking-tight">
+                  FLEKSIBEL KE MANA SAJA
+                </h3>
+                <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-2">
+                  Rumah, kampus, gedung, atau lapangan di Solo Raya.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 04 -->
+          <article
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] p-6 md:p-7 min-h-0 md:min-h-[190px]">
+            <div class="relative z-10 flex flex-row items-start gap-4 md:flex-col md:gap-0">
+              <span
+                class="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded border-2 border-[#2E4365] shadow-[2px_2px_0px_#2E4365] font-mono text-xs font-bold bg-[#E87F00] text-[#2E4365]">
+                04
+              </span>
+              <div class="flex-1">
+                <h3
+                  class="font-display font-bold uppercase text-base md:text-lg text-[#2E4365] mt-0 md:mt-4 tracking-tight">
+                  2–4 OPERATOR DI LOKASI
+                </h3>
+                <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-2">
+                  Tim standby selama acara berlangsung.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 05 -->
+          <article
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] p-6 md:p-7 min-h-0 md:min-h-[190px]">
+            <div class="relative z-10 flex flex-row items-start gap-4 md:flex-col md:gap-0">
+              <span
+                class="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded border-2 border-[#2E4365] shadow-[2px_2px_0px_#2E4365] font-mono text-xs font-bold bg-[#2E4365] text-[#FFF1C1]">
+                05
+              </span>
+              <div class="flex-1">
+                <h3
+                  class="font-display font-bold uppercase text-base md:text-lg text-[#2E4365] mt-0 md:mt-4 tracking-tight">
+                  SOFTFILE VIA QR
+                </h3>
+                <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-2">
+                  Foto, GIF, dan live photo diunduh lewat QR.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Card 06 -->
+          <article
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] p-6 md:p-7 min-h-0 md:min-h-[190px]">
+            <div class="relative z-10 flex flex-row items-start gap-4 md:flex-col md:gap-0">
+              <span
+                class="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded border-2 border-[#2E4365] shadow-[2px_2px_0px_#2E4365] font-mono text-xs font-bold bg-[#E87F00] text-[#2E4365]">
+                06
+              </span>
+              <div class="flex-1">
+                <h3
+                  class="font-display font-bold uppercase text-base md:text-lg text-[#2E4365] mt-0 md:mt-4 tracking-tight">
+                  FRAME SESUAI TEMA ACARA
+                </h3>
+                <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-2">
+                  Desain frame disesuaikan dengan tema acaramu.
+                </p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: Pilihan Layanan -->
+    <!-- Section background to be added later -->
+    <section id="paket" data-bg-color="#E87F00" class="relative z-10">
+      <div class="max-w-6xl mx-auto px-6 md:px-8 py-12 md:py-16">
+        <h2
+          class="font-display font-extrabold uppercase text-4xl md:text-6xl tracking-tight mb-8 text-[#FFF1C1] [text-shadow:3px_3px_0px_#E87F00]">
+          PILIHAN PAKET
+        </h2>
+
+        <!-- Retro Folder Tabs Row -->
+        <div role="tablist" aria-label="Pilihan Layanan Porta Pic"
+          class="flex items-end gap-1.5 relative z-10 -mb-[2px]">
+          <button type="button" role="tab" id="tab-paid" aria-selected="true" aria-controls="panel-paid"
+            data-service-tab="paid"
+            class="paper-grain overflow-hidden bg-[#FFFBEF] text-[#2E4365] border-2 border-[#2E4365] border-b-0 rounded-t-lg px-4 md:px-6 pt-2.5 pb-3 md:pt-3 md:pb-3.5 font-body text-xs md:text-sm uppercase tracking-wide transition-colors cursor-pointer">
+            <span class="relative z-10">PAID PACKAGES</span>
+          </button>
+          <button type="button" role="tab" id="tab-partnership" aria-selected="false" aria-controls="panel-partnership"
+            data-service-tab="partnership"
+            class="overflow-hidden bg-[#EBBA5E] text-[#2E4365] border-2 border-[#2E4365] rounded-t-lg px-4 md:px-6 py-2.5 md:py-3 font-body text-xs md:text-sm uppercase tracking-wide hover:bg-[#F2D595] transition-colors cursor-pointer">
+            <span class="relative z-10">PARTNERSHIP / SHARING PROFIT</span>
+          </button>
+        </div>
+
+        <!-- Main Folder Card Body -->
+        <div
+          class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-b-lg rounded-tr-lg shadow-[6px_6px_0px_#2E4365] p-6 md:p-10">
+          <!-- Tab Panel 1: PAID PACKAGES -->
+          <div id="panel-paid" role="tabpanel" aria-labelledby="tab-paid" data-service-panel="paid"
+            class="relative z-10">
+            <h3 class="font-display font-extrabold uppercase text-2xl md:text-3xl text-[#2E4365] tracking-tight">
+              PAID PHOTOBOOTH PACKAGES
+            </h3>
+            <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-2">
+              Pengalaman photobooth untuk festival, kampus, wisuda, komunitas, pesta pribadi, pernikahan, dan momen
+              spesial.
+            </p>
+
+            <ul class="mt-4 space-y-1 font-body text-xs md:text-sm text-[#2E4365]">
+              <li>Unlimited Print &middot; sesuai durasi operasional</li>
+              <li>Quota Print &middot; berdasarkan kuota cetak, maks. 4 jam</li>
+            </ul>
+
+            <p class="font-mono font-bold text-2xl md:text-3xl text-[#2E4365] mt-5">
+              Mulai Rp1.200.000
+            </p>
+
+            <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-3">
+              Termasuk custom frame sesuai tema, cetak HD, digital file via QR, properti, backdrop, lighting &amp;
+              2&ndash;4 operator.
+            </p>
+
+            <a href="https://drive.google.com/file/d/1Sh-U_Wngt1JSZtJ6OMVFwCOXDff6TZfn/view?usp=sharing" target="_blank"
+              rel="noopener noreferrer"
+              class="block mt-6 w-full text-left px-6 py-3.5 rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-xs md:text-sm uppercase tracking-wide border-2 border-[#2E4365] shadow-[3px_3px_0px_#2E4365] active:translate-y-[2px] active:shadow-[1px_1px_0px_#2E4365] transition-all cursor-pointer">
+              EXPLORE PACKAGES
+            </a>
+          </div>
+
+          <!-- Tab Panel 2: PARTNERSHIP / SHARING PROFIT -->
+          <div id="panel-partnership" role="tabpanel" aria-labelledby="tab-partnership" data-service-panel="partnership"
+            class="relative z-10 hidden">
+            <h3 class="font-display font-extrabold uppercase text-2xl md:text-3xl text-[#2E4365] tracking-tight">
+              ZERO COST COLLABORATION
+            </h3>
+            <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-2">
+              Tingkatkan engagement pengunjung dengan fasilitas photobooth dan tim operasional Porta Pic.
+            </p>
+
+            <ul class="mt-4 space-y-1 font-body text-xs md:text-sm text-[#2E4365]">
+              <li>&#10003; Peralatan, properti &amp; operator disediakan Porta Pic</li>
+              <li>&#10003; Hiburan tambahan untuk pengunjung</li>
+              <li>&#10003; Profit sharing sesuai kesepakatan</li>
+            </ul>
+
+            <ul class="mt-4 space-y-1 font-body text-xs md:text-sm text-[#2E4365]">
+              <li>Minimal 20 sesi &rarr; 15% untuk penyelenggara</li>
+              <li>Minimal 50 sesi &rarr; 20% untuk penyelenggara</li>
+            </ul>
+
+            <div class="mt-5 space-y-1 font-mono font-bold text-sm md:text-lg text-[#2E4365]">
+              <p>SIMULASI PENDAPATAN &middot; CONTOH</p>
+              <p>200 &times; Rp25.000 = Rp5.000.000</p>
+              <p>20% &times; Rp5.000.000 = Rp1.000.000</p>
+            </div>
+
+            <div class="mt-5 space-y-1 font-body text-xs text-[#2E4365]">
+              <p>1. Hubungi Porta Pic &rarr; 2. Penjelasan syarat</p>
+              <p>3. Sepakat &amp; tanda tangan MoU &rarr; 4. Event</p>
+              <p>5. Pembagian profit &rarr; 6. Kolaborasi selesai</p>
+            </div>
+
+            <a href="https://drive.google.com/file/d/1rdv7o4NnHohGK-XeTaWVyr7TbugHGHoe/view?usp=sharing" target="_blank"
+              rel="noopener noreferrer"
+              class="block mt-6 w-full text-left px-6 py-3.5 rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-xs md:text-sm uppercase tracking-wide border-2 border-[#2E4365] shadow-[3px_3px_0px_#2E4365] active:translate-y-[2px] active:shadow-[1px_1px_0px_#2E4365] transition-all cursor-pointer">
+              EXPLORE PARTNERSHIP
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: Dokumentasi Event -->
+    <!-- Section background to be added later -->
+    <section id="galeri" data-bg-color="#970A12" class="relative z-10 overflow-x-clip">
+      <div class="max-w-6xl mx-auto px-6 md:px-8 pt-12 md:pt-16">
+        <h2
+          class="font-display font-extrabold text-center uppercase text-4xl md:text-[80px] tracking-tight mb-10 text-[#FFF1C1] [text-shadow:3px_3px_0px_#E87F00]">
+          DOKUMENTASI EVENT
+        </h2>
+      </div>
+
+      <!-- Full-Width Hanging Ropeline Carousel -->
+      <div class="relative w-full">
+        <!-- Curved Parabolic Ropeline String -->
+        <svg aria-hidden="true" viewBox="0 0 1440 80" preserveAspectRatio="none"
+          class="pointer-events-none absolute top-6 left-0 w-full h-20 z-0">
+          <path d="M0,10 Q720,74 1440,10" fill="none" stroke="#FFF1C1" stroke-width="2" />
+        </svg>
+
+        <!-- Scrollable Photo Track -->
+        <div id="gallery-track"
+          class="no-scrollbar relative z-10 overflow-x-auto flex items-start gap-5 md:gap-8 pt-6 pb-12 cursor-grab active:cursor-grabbing select-none">
+          <!-- 01: Apophysis -->
+          <figure data-gallery-item class="shrink-0 flex flex-col items-center">
+            <div data-gallery-card class="relative pt-4 origin-top will-change-transform">
+              <svg aria-hidden="true" viewBox="0 0 18 32"
+                class="w-3.5 h-6 absolute top-0 left-1/2 -translate-x-1/2 z-20 drop-shadow-sm">
+                <rect x="2" y="1" width="14" height="30" rx="2" fill="#CE983E" stroke="#2E4365" stroke-width="1.5" />
+                <line x1="9" y1="1" x2="9" y2="31" stroke="#8A3B08" stroke-width="1" />
+                <rect x="2" y="13" width="14" height="4" fill="#B77A1F" stroke="#2E4365" stroke-width="1" />
+              </svg>
+              <div
+                class="w-44 md:w-52 bg-[#FFFBEF] p-2.5 pb-4 border-2 border-[#2E4365] rounded-sm shadow-[4px_4px_0px_#2E4365]">
+                <img src="assets/images/Apophysis.png" alt="Dokumentasi Event Apophysis" draggable="false"
+                  loading="lazy" class="w-full h-auto block pointer-events-none select-none" />
+                <figcaption class="font-body text-xs md:text-sm text-[#2E4365] mt-2.5 tracking-wide text-center">
+                  Apophysis</figcaption>
+              </div>
+            </div>
+          </figure>
+
+          <!-- 02: Craft Fest -->
+          <figure data-gallery-item class="shrink-0 flex flex-col items-center">
+            <div data-gallery-card class="relative pt-4 origin-top will-change-transform">
+              <svg aria-hidden="true" viewBox="0 0 18 32"
+                class="w-3.5 h-6 absolute top-0 left-1/2 -translate-x-1/2 z-20 drop-shadow-sm">
+                <rect x="2" y="1" width="14" height="30" rx="2" fill="#CE983E" stroke="#2E4365" stroke-width="1.5" />
+                <line x1="9" y1="1" x2="9" y2="31" stroke="#8A3B08" stroke-width="1" />
+                <rect x="2" y="13" width="14" height="4" fill="#B77A1F" stroke="#2E4365" stroke-width="1" />
+              </svg>
+              <div
+                class="w-44 md:w-52 bg-[#FFFBEF] p-2.5 pb-4 border-2 border-[#2E4365] rounded-sm shadow-[4px_4px_0px_#2E4365]">
+                <img src="assets/images/Craft%20Fest.png" alt="Dokumentasi Event Craft Fest" draggable="false"
+                  loading="lazy" class="w-full h-auto block pointer-events-none select-none" />
+                <figcaption class="font-body text-xs md:text-sm text-[#2E4365] mt-2.5 tracking-wide text-center">Craft
+                  Fest</figcaption>
+              </div>
+            </div>
+          </figure>
+
+          <!-- 03: Dentastic -->
+          <figure data-gallery-item class="shrink-0 flex flex-col items-center">
+            <div data-gallery-card class="relative pt-4 origin-top will-change-transform">
+              <svg aria-hidden="true" viewBox="0 0 18 32"
+                class="w-3.5 h-6 absolute top-0 left-1/2 -translate-x-1/2 z-20 drop-shadow-sm">
+                <rect x="2" y="1" width="14" height="30" rx="2" fill="#CE983E" stroke="#2E4365" stroke-width="1.5" />
+                <line x1="9" y1="1" x2="9" y2="31" stroke="#8A3B08" stroke-width="1" />
+                <rect x="2" y="13" width="14" height="4" fill="#B77A1F" stroke="#2E4365" stroke-width="1" />
+              </svg>
+              <div
+                class="w-44 md:w-52 bg-[#FFFBEF] p-2.5 pb-4 border-2 border-[#2E4365] rounded-sm shadow-[4px_4px_0px_#2E4365]">
+                <img src="assets/images/Dentastic.png" alt="Dokumentasi Event Dentastic" draggable="false"
+                  loading="lazy" class="w-full h-auto block pointer-events-none select-none" />
+                <figcaption class="font-body text-xs md:text-sm text-[#2E4365] mt-2.5 tracking-wide text-center">
+                  Dentastic</figcaption>
+              </div>
+            </div>
+          </figure>
+
+          <!-- 04: Digifest -->
+          <figure data-gallery-item class="shrink-0 flex flex-col items-center">
+            <div data-gallery-card class="relative pt-4 origin-top will-change-transform">
+              <svg aria-hidden="true" viewBox="0 0 18 32"
+                class="w-3.5 h-6 absolute top-0 left-1/2 -translate-x-1/2 z-20 drop-shadow-sm">
+                <rect x="2" y="1" width="14" height="30" rx="2" fill="#CE983E" stroke="#2E4365" stroke-width="1.5" />
+                <line x1="9" y1="1" x2="9" y2="31" stroke="#8A3B08" stroke-width="1" />
+                <rect x="2" y="13" width="14" height="4" fill="#B77A1F" stroke="#2E4365" stroke-width="1" />
+              </svg>
+              <div
+                class="w-44 md:w-52 bg-[#FFFBEF] p-2.5 pb-4 border-2 border-[#2E4365] rounded-sm shadow-[4px_4px_0px_#2E4365]">
+                <img src="assets/images/Digifest.png" alt="Dokumentasi Event Digifest" draggable="false" loading="lazy"
+                  class="w-full h-auto block pointer-events-none select-none" />
+                <figcaption class="font-body text-xs md:text-sm text-[#2E4365] mt-2.5 tracking-wide text-center">
+                  Digifest</figcaption>
+              </div>
+            </div>
+          </figure>
+
+          <!-- 05: Gignovus -->
+          <figure data-gallery-item class="shrink-0 flex flex-col items-center">
+            <div data-gallery-card class="relative pt-4 origin-top will-change-transform">
+              <svg aria-hidden="true" viewBox="0 0 18 32"
+                class="w-3.5 h-6 absolute top-0 left-1/2 -translate-x-1/2 z-20 drop-shadow-sm">
+                <rect x="2" y="1" width="14" height="30" rx="2" fill="#CE983E" stroke="#2E4365" stroke-width="1.5" />
+                <line x1="9" y1="1" x2="9" y2="31" stroke="#8A3B08" stroke-width="1" />
+                <rect x="2" y="13" width="14" height="4" fill="#B77A1F" stroke="#2E4365" stroke-width="1" />
+              </svg>
+              <div
+                class="w-44 md:w-52 bg-[#FFFBEF] p-2.5 pb-4 border-2 border-[#2E4365] rounded-sm shadow-[4px_4px_0px_#2E4365]">
+                <img src="assets/images/Gignovus.png" alt="Dokumentasi Event Gignovus" draggable="false" loading="lazy"
+                  class="w-full h-auto block pointer-events-none select-none" />
+                <figcaption class="font-body text-xs md:text-sm text-[#2E4365] mt-2.5 tracking-wide text-center">
+                  Gignovus</figcaption>
+              </div>
+            </div>
+          </figure>
+
+          <!-- 06: M-Awards -->
+          <figure data-gallery-item class="shrink-0 flex flex-col items-center">
+            <div data-gallery-card class="relative pt-4 origin-top will-change-transform">
+              <svg aria-hidden="true" viewBox="0 0 18 32"
+                class="w-3.5 h-6 absolute top-0 left-1/2 -translate-x-1/2 z-20 drop-shadow-sm">
+                <rect x="2" y="1" width="14" height="30" rx="2" fill="#CE983E" stroke="#2E4365" stroke-width="1.5" />
+                <line x1="9" y1="1" x2="9" y2="31" stroke="#8A3B08" stroke-width="1" />
+                <rect x="2" y="13" width="14" height="4" fill="#B77A1F" stroke="#2E4365" stroke-width="1" />
+              </svg>
+              <div
+                class="w-44 md:w-52 bg-[#FFFBEF] p-2.5 pb-4 border-2 border-[#2E4365] rounded-sm shadow-[4px_4px_0px_#2E4365]">
+                <img src="assets/images/M-Awards.png" alt="Dokumentasi Event M-Awards" draggable="false" loading="lazy"
+                  class="w-full h-auto block pointer-events-none select-none" />
+                <figcaption class="font-body text-xs md:text-sm text-[#2E4365] mt-2.5 tracking-wide text-center">
+                  M-Awards</figcaption>
+              </div>
+            </div>
+          </figure>
+
+          <!-- 07: Mapres Psikologi -->
+          <figure data-gallery-item class="shrink-0 flex flex-col items-center">
+            <div data-gallery-card class="relative pt-4 origin-top will-change-transform">
+              <svg aria-hidden="true" viewBox="0 0 18 32"
+                class="w-3.5 h-6 absolute top-0 left-1/2 -translate-x-1/2 z-20 drop-shadow-sm">
+                <rect x="2" y="1" width="14" height="30" rx="2" fill="#CE983E" stroke="#2E4365" stroke-width="1.5" />
+                <line x1="9" y1="1" x2="9" y2="31" stroke="#8A3B08" stroke-width="1" />
+                <rect x="2" y="13" width="14" height="4" fill="#B77A1F" stroke="#2E4365" stroke-width="1" />
+              </svg>
+              <div
+                class="w-44 md:w-52 bg-[#FFFBEF] p-2.5 pb-4 border-2 border-[#2E4365] rounded-sm shadow-[4px_4px_0px_#2E4365]">
+                <img src="assets/images/Mapres%20Psikologi.png" alt="Dokumentasi Event Mapres Psikologi"
+                  draggable="false" loading="lazy" class="w-full h-auto block pointer-events-none select-none" />
+                <figcaption class="font-body text-xs md:text-sm text-[#2E4365] mt-2.5 tracking-wide text-center">Mapres
+                  Psikologi</figcaption>
+              </div>
+            </div>
+          </figure>
+
+          <!-- 08: Olimpiade -->
+          <figure data-gallery-item class="shrink-0 flex flex-col items-center">
+            <div data-gallery-card class="relative pt-4 origin-top will-change-transform">
+              <svg aria-hidden="true" viewBox="0 0 18 32"
+                class="w-3.5 h-6 absolute top-0 left-1/2 -translate-x-1/2 z-20 drop-shadow-sm">
+                <rect x="2" y="1" width="14" height="30" rx="2" fill="#CE983E" stroke="#2E4365" stroke-width="1.5" />
+                <line x1="9" y1="1" x2="9" y2="31" stroke="#8A3B08" stroke-width="1" />
+                <rect x="2" y="13" width="14" height="4" fill="#B77A1F" stroke="#2E4365" stroke-width="1" />
+              </svg>
+              <div
+                class="w-44 md:w-52 bg-[#FFFBEF] p-2.5 pb-4 border-2 border-[#2E4365] rounded-sm shadow-[4px_4px_0px_#2E4365]">
+                <img src="assets/images/Olimpiade.png" alt="Dokumentasi Event Olimpiade" draggable="false"
+                  loading="lazy" class="w-full h-auto block pointer-events-none select-none" />
+                <figcaption class="font-body text-xs md:text-sm text-[#2E4365] mt-2.5 tracking-wide text-center">
+                  Olimpiade</figcaption>
+              </div>
+            </div>
+          </figure>
+
+          <!-- 09: SPECTRA 2.0 -->
+          <figure data-gallery-item class="shrink-0 flex flex-col items-center">
+            <div data-gallery-card class="relative pt-4 origin-top will-change-transform">
+              <svg aria-hidden="true" viewBox="0 0 18 32"
+                class="w-3.5 h-6 absolute top-0 left-1/2 -translate-x-1/2 z-20 drop-shadow-sm">
+                <rect x="2" y="1" width="14" height="30" rx="2" fill="#CE983E" stroke="#2E4365" stroke-width="1.5" />
+                <line x1="9" y1="1" x2="9" y2="31" stroke="#8A3B08" stroke-width="1" />
+                <rect x="2" y="13" width="14" height="4" fill="#B77A1F" stroke="#2E4365" stroke-width="1" />
+              </svg>
+              <div
+                class="w-44 md:w-52 bg-[#FFFBEF] p-2.5 pb-4 border-2 border-[#2E4365] rounded-sm shadow-[4px_4px_0px_#2E4365]">
+                <img src="assets/images/SPECTRA%202.0.png" alt="Dokumentasi Event SPECTRA 2.0" draggable="false"
+                  loading="lazy" class="w-full h-auto block pointer-events-none select-none" />
+                <figcaption class="font-body text-xs md:text-sm text-[#2E4365] mt-2.5 tracking-wide text-center">SPECTRA
+                  2.0</figcaption>
+              </div>
+            </div>
+          </figure>
+
+          <!-- 10: Solo di Waktu Malam -->
+          <figure data-gallery-item class="shrink-0 flex flex-col items-center">
+            <div data-gallery-card class="relative pt-4 origin-top will-change-transform">
+              <svg aria-hidden="true" viewBox="0 0 18 32"
+                class="w-3.5 h-6 absolute top-0 left-1/2 -translate-x-1/2 z-20 drop-shadow-sm">
+                <rect x="2" y="1" width="14" height="30" rx="2" fill="#CE983E" stroke="#2E4365" stroke-width="1.5" />
+                <line x1="9" y1="1" x2="9" y2="31" stroke="#8A3B08" stroke-width="1" />
+                <rect x="2" y="13" width="14" height="4" fill="#B77A1F" stroke="#2E4365" stroke-width="1" />
+              </svg>
+              <div
+                class="w-44 md:w-52 bg-[#FFFBEF] p-2.5 pb-4 border-2 border-[#2E4365] rounded-sm shadow-[4px_4px_0px_#2E4365]">
+                <img src="assets/images/Solo%20di%20Waktu%20Malam.png" alt="Dokumentasi Event Solo di Waktu Malam"
+                  draggable="false" loading="lazy" class="w-full h-auto block pointer-events-none select-none" />
+                <figcaption class="font-body text-xs md:text-sm text-[#2E4365] mt-2.5 tracking-wide text-center">Solo di
+                  Waktu
+                  Malam</figcaption>
+              </div>
+            </div>
+          </figure>
+
+          <!-- 11: Wonderia -->
+          <figure data-gallery-item class="shrink-0 flex flex-col items-center">
+            <div data-gallery-card class="relative pt-4 origin-top will-change-transform">
+              <svg aria-hidden="true" viewBox="0 0 18 32"
+                class="w-3.5 h-6 absolute top-0 left-1/2 -translate-x-1/2 z-20 drop-shadow-sm">
+                <rect x="2" y="1" width="14" height="30" rx="2" fill="#CE983E" stroke="#2E4365" stroke-width="1.5" />
+                <line x1="9" y1="1" x2="9" y2="31" stroke="#8A3B08" stroke-width="1" />
+                <rect x="2" y="13" width="14" height="4" fill="#B77A1F" stroke="#2E4365" stroke-width="1" />
+              </svg>
+              <div
+                class="w-44 md:w-52 bg-[#FFFBEF] p-2.5 pb-4 border-2 border-[#2E4365] rounded-sm shadow-[4px_4px_0px_#2E4365]">
+                <img src="assets/images/Wonderia.png" alt="Dokumentasi Event Wonderia" draggable="false" loading="lazy"
+                  class="w-full h-auto block pointer-events-none select-none" />
+                <figcaption class="font-body text-xs md:text-sm text-[#2E4365] mt-2.5 tracking-wide text-center">
+                  Wonderia</figcaption>
+              </div>
+            </div>
+          </figure>
+        </div>
+      </div>
+
+      <!-- Bottom CTA -->
+      <div class="max-w-6xl mx-auto px-6 md:px-8 pb-12 md:pb-16 flex justify-center">
+        <a href="https://www.instagram.com/porta.pic" target="_blank" rel="noopener noreferrer"
+          class="inline-block rounded-full bg-[#FFFBEF] text-[#2E4365] font-body text-xs md:text-sm uppercase tracking-wide px-7 py-3 border-2 border-[#2E4365] shadow-[3px_3px_0px_#2E4365] hover:bg-[#FFF1C1] active:translate-y-[2px] active:shadow-[1px_1px_0px_#2E4365] transition-all">
+          LIHAT LEBIH BANYAK DI INSTAGRAM
+        </a>
+      </div>
+    </section>
+
+    <!-- Section: Jadwal Event -->
+    <!-- Section background to be added later -->
+    <section id="jadwal" data-bg-color="#2E4365" class="relative z-10">
+      <div class="max-w-6xl mx-auto px-6 md:px-8 py-12 md:py-16">
+        <h2
+          class="font-display font-extrabold uppercase text-4xl md:text-6xl tracking-tight mb-8 text-[#FFF1C1] [text-shadow:3px_3px_0px_#E87F00]">
+          JADWAL EVENT
+        </h2>
+
+        <div class="flex flex-col lg:flex-row items-center gap-8 lg:gap-10">
+          <!-- Left Column: Interactive Monthly Calendar Card -->
+          <div
+            class="paper-grain flex-1 w-full max-w-xl mx-auto lg:mx-0 bg-[#FFFBEF] border-2 border-[#2E4365] rounded-lg shadow-[6px_6px_0px_#2E4365]">
+            <!-- Deep Red Month Header Bar -->
+            <div
+              class="relative z-20 bg-[#970A12] rounded-t-[6px] px-4 py-3 flex items-center justify-between border-b-2 border-[#2E4365]">
+              <button type="button" id="cal-prev" aria-label="Bulan sebelumnya"
+                class="text-[#FFF1C1] hover:text-[#F2D595] font-mono text-base px-2 py-1 transition-colors cursor-pointer">
+                &#9664;
+              </button>
+
+              <!-- Month/Year Dropdown Trigger -->
+              <div class="relative">
+                <button type="button" id="cal-month-btn" aria-haspopup="true" aria-expanded="false"
+                  class="inline-flex items-center gap-1.5 font-mono font-bold text-sm md:text-base text-[#FFF1C1] hover:text-[#F2D595] px-2.5 py-1 rounded transition-colors cursor-pointer">
+                  <span id="cal-month-label">Desember 2026</span>
+                  <span aria-hidden="true" class="text-xs">&#9662;</span>
+                </button>
+
+                <!-- Month Picker Dropdown -->
+                <div id="cal-month-dropdown"
+                  class="hidden absolute left-1/2 -translate-x-1/2 top-full mt-2 w-64 bg-[#FFFBEF] border-2 border-[#2E4365] rounded-lg shadow-[4px_4px_0px_#2E4365] p-3 z-30">
+                  <div class="flex items-center justify-between pb-2 mb-2 border-b border-[#2E4365]/20">
+                    <button type="button" id="cal-year-prev" aria-label="Tahun sebelumnya"
+                      class="font-mono font-bold text-xs text-[#2E4365] hover:bg-[#F2D595] px-2 py-1 rounded cursor-pointer">
+                      &#9664;
+                    </button>
+                    <span id="cal-year-label" class="font-mono font-bold text-sm text-[#2E4365]">2026</span>
+                    <button type="button" id="cal-year-next" aria-label="Tahun berikutnya"
+                      class="font-mono font-bold text-xs text-[#2E4365] hover:bg-[#F2D595] px-2 py-1 rounded cursor-pointer">
+                      &#9654;
+                    </button>
+                  </div>
+                  <div id="cal-month-list" class="grid grid-cols-3 gap-1.5"></div>
+                </div>
+              </div>
+
+              <button type="button" id="cal-next" aria-label="Bulan berikutnya"
+                class="text-[#FFF1C1] hover:text-[#F2D595] font-mono text-base px-2 py-1 transition-colors cursor-pointer">
+                &#9654;
+              </button>
+            </div>
+
+            <!-- Calendar Body -->
+            <div class="relative z-10 p-4 md:p-6">
+              <!-- Weekday Headers (Mon–Sun) -->
+              <div class="grid grid-cols-7 gap-1.5 text-center font-mono font-bold text-xs text-[#970A12] mb-2">
+                <span>Sen</span>
+                <span>Sel</span>
+                <span>Rab</span>
+                <span>Kam</span>
+                <span>Jum</span>
+                <span>Sab</span>
+                <span>Min</span>
+              </div>
+
+              <!-- Dynamic Date Grid -->
+              <div id="cal-grid" class="grid grid-cols-7 gap-1.5" role="grid" aria-label="Kalender Ketersediaan"></div>
+
+              <!-- Legend -->
+              <div class="mt-4 flex flex-wrap items-center gap-4 font-mono text-xs text-[#2E4365]">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded-sm bg-[#FFFBEF] border border-[#4E80C2]"></span>
+                  Tersedia
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded-sm bg-[#F2D595] border border-[#2E4365]"></span>
+                  Terbatas
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded-sm bg-[#FF949A]/60 border border-[#970A12]"></span>
+                  Penuh
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Availability Info & Booking CTA Card -->
+          <div
+            class="paper-grain w-fit max-w-full mx-auto lg:mx-0 lg:w-[380px] shrink-0 bg-[#FFFBEF] border-2 border-[#2E4365] rounded-lg shadow-[6px_6px_0px_#2E4365] p-6 md:p-8 text-center lg:text-left">
+            <div class="relative z-10">
+              <h3 class="font-display font-extrabold uppercase text-xl md:text-2xl text-[#2E4365] tracking-tight">
+                CEK KETERSEDIAAN TANGGAL
+              </h3>
+              <p id="cal-selected-info" class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-2">
+                Pilih tanggal yang tersedia lalu lanjutkan ke form booking.
+              </p>
+              <button type="button" id="cal-book-btn" data-open-booking
+                class="mt-5 inline-block rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-xs md:text-sm uppercase tracking-wide px-6 py-3 border-2 border-[#2E4365] shadow-[3px_3px_0px_#2E4365] active:translate-y-[2px] active:shadow-[1px_1px_0px_#2E4365] transition-all cursor-pointer">
+                BOOKING TANGGAL INI
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: Photo Booth Simulation Intro -->
+    <section id="simulasi" data-bg-color="#8A3B08" class="relative z-10">
+      <div class="max-w-6xl mx-auto px-6 md:px-8 py-14 md:py-20">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+          <!-- Left Column: Heading, Copy, CTA -->
+          <div class="lg:col-span-7">
+            <h2
+              class="font-display font-extrabold uppercase text-3xl md:text-5xl tracking-tight text-[#FFF1C1] [text-shadow:3px_3px_0px_#E87F00]">
+              EXPERIENCE YOUR PHOTOBOOTH
+            </h2>
+            <p class="font-body text-sm md:text-base text-[#FFF1C1] leading-relaxed mt-4 max-w-xl">
+              Pilih frame, mulai simulasi, dan lihat contoh photo strip sebelum booking. Ini preview visual, bukan kamera langsung.
+            </p>
+            <div class="mt-7">
+              <a
+                href="simulasi.html"
+                id="open-simulation-btn"
+                class="inline-flex items-center justify-center rounded-xl bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-xs md:text-sm uppercase tracking-wider px-7 py-4 border-2 border-[#2E4365] shadow-[4px_4px_0px_#2E4365] hover:translate-y-[-1px] active:translate-y-[2px] active:shadow-[2px_2px_0px_#2E4365] transition-all cursor-pointer">
+                TRY PHOTO BOOTH SIMULATION
+              </a>
+            </div>
+          </div>
+
+          <!-- Right Column: Taped Photostrip Card Mockup -->
+          <div class="lg:col-span-5 flex justify-center">
+            <div class="relative rotate-[3deg] w-56 sm:w-64 bg-[#FFFBEF] p-3 pb-5 border-2 border-[#2E4365] shadow-[6px_6px_0px_#2E4365]">
+              <!-- Masking Tape Strip -->
+              <span
+                aria-hidden="true"
+                class="absolute -top-3.5 left-1/2 -translate-x-1/2 -rotate-2 w-24 h-6 bg-[#E5D4A1]/90 border border-[#2E4365]/20 shadow-sm pointer-events-none">
+              </span>
+              <img
+                src="assets/images/Wonderia.png"
+                alt="Contoh photo strip simulasi Porta Pic"
+                loading="lazy"
+                class="w-full h-auto block rounded-sm"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: Syarat & Ketentuan -->
+    <section id="syarat" data-bg-color="#E87F00" class="relative z-10">
+      <div class="max-w-6xl mx-auto px-6 md:px-8 py-12 md:py-16">
+        <h2
+          class="font-display font-extrabold uppercase text-3xl md:text-5xl tracking-tight text-[#FFF1C1] [text-shadow:3px_3px_0px_#E87F00]">
+          SYARAT &amp; KETENTUAN
+        </h2>
+        <p class="font-body text-xs md:text-sm text-[#FFF1C1] mt-3 mb-8">
+          Baca sebentar sebelum booking, biar hari-H berjalan lancar.
+        </p>
+
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
+          <!-- Card 1: BOOKING TANGGAL -->
+          <article
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] p-4 md:p-7 min-h-0 md:min-h-[155px] flex flex-col justify-start">
+            <div class="relative z-10">
+              <h3 class="font-display font-bold uppercase text-base md:text-lg text-[#2E4365] tracking-tight">
+                BOOKING TANGGAL
+              </h3>
+              <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-2.5">
+                Tanggal acara terkunci setelah DP 50%.
+              </p>
+            </div>
+          </article>
+
+          <!-- Card 2: PELUNASAN -->
+          <article
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] p-4 md:p-7 min-h-0 md:min-h-[155px] flex flex-col justify-start">
+            <div class="relative z-10">
+              <h3 class="font-display font-bold uppercase text-base md:text-lg text-[#2E4365] tracking-tight">
+                PELUNASAN
+              </h3>
+              <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-2.5">
+                Pelunasan maksimal H-2 sebelum acara.
+              </p>
+            </div>
+          </article>
+
+          <!-- Card 3: RESCHEDULE -->
+          <article
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] p-4 md:p-7 min-h-0 md:min-h-[155px] flex flex-col justify-start">
+            <div class="relative z-10">
+              <h3 class="font-display font-bold uppercase text-base md:text-lg text-[#2E4365] tracking-tight">
+                RESCHEDULE
+              </h3>
+              <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-2.5">
+                Jadwal bisa diubah paling lambat H-7, selama tanggal baru masih tersedia.
+              </p>
+            </div>
+          </article>
+
+          <!-- Card 4: DURASI LAYANAN -->
+          <article
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] p-4 md:p-7 min-h-0 md:min-h-[155px] flex flex-col justify-start">
+            <div class="relative z-10">
+              <h3 class="font-display font-bold uppercase text-base md:text-lg text-[#2E4365] tracking-tight">
+                DURASI LAYANAN
+              </h3>
+              <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-2.5">
+                Dihitung sesuai jam yang disepakati. Tim tiba dan setup 1 jam sebelum acara dimulai.
+              </p>
+            </div>
+          </article>
+
+          <!-- Card 5: KONTAK PIC -->
+          <article
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] p-4 md:p-7 min-h-0 md:min-h-[155px] flex flex-col justify-start">
+            <div class="relative z-10">
+              <h3 class="font-display font-bold uppercase text-base md:text-lg text-[#2E4365] tracking-tight">
+                KONTAK PIC
+              </h3>
+              <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-2.5">
+                Siapkan satu penanggung jawab yang bisa dihubungi di lokasi.
+              </p>
+            </div>
+          </article>
+
+          <!-- Card 6: TRANSPORTASI -->
+          <article
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] p-4 md:p-7 min-h-0 md:min-h-[155px] flex flex-col justify-start">
+            <div class="relative z-10">
+              <h3 class="font-display font-bold uppercase text-base md:text-lg text-[#2E4365] tracking-tight">
+                TRANSPORTASI
+              </h3>
+              <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed mt-2.5">
+                Gratis dalam 10 km dari Solo Balapan; selebihnya <span class="font-mono">Rp5.000/km</span>.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section: Pertanyaan Umum -->
+    <!-- Section background to be added later -->
+    <section id="faq" data-bg-color="#970A12" class="relative z-10">
+      <div class="max-w-6xl mx-auto px-6 md:px-8 py-12 md:py-16">
+        <h2
+          class="font-display font-extrabold uppercase text-3xl md:text-5xl tracking-tight mb-8 text-[#FFF1C1] [text-shadow:3px_3px_0px_#E87F00]">
+          PERTANYAAN UMUM
+        </h2>
+
+        <div class="space-y-4">
+          <!-- FAQ 1 (Default Open) -->
+          <div data-faq-item
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] overflow-hidden">
+            <button type="button" data-faq-trigger aria-expanded="true"
+              class="relative z-10 w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left cursor-pointer">
+              <span class="font-body text-sm md:text-base text-[#2E4365]">
+                Apa perbedaan Unlimited dan Quota Print?
+              </span>
+              <span data-faq-icon aria-hidden="true"
+                class="w-8 h-8 shrink-0 flex items-center justify-center rounded border-2 border-[#2E4365] font-mono text-base font-bold transition-colors bg-[#970A12] text-[#FFF1C1]">
+                &minus;
+              </span>
+            </button>
+            <div data-faq-answer class="relative z-10 px-5 md:px-6 pb-5 md:pb-6 pt-0">
+              <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed">
+                Unlimited mencetak tanpa batas selama durasi paket. Quota berdasarkan jumlah cetak, maksimal 4 jam; sesi
+                selesai saat kuota habis.
+              </p>
+            </div>
+          </div>
+
+          <!-- FAQ 2 -->
+          <div data-faq-item
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] overflow-hidden">
+            <button type="button" data-faq-trigger aria-expanded="false"
+              class="relative z-10 w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left cursor-pointer">
+              <span class="font-body text-sm md:text-base text-[#2E4365]">
+                Bisa request custom frame?
+              </span>
+              <span data-faq-icon aria-hidden="true"
+                class="w-8 h-8 shrink-0 flex items-center justify-center rounded border-2 border-[#2E4365] font-mono text-base font-bold transition-colors bg-[#E87F00] text-[#2E4365]">
+                +
+              </span>
+            </button>
+            <div data-faq-answer class="relative z-10 px-5 md:px-6 pb-5 md:pb-6 pt-0 hidden">
+              <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed">
+                Bisa. Pilih + Custom Frame di katalog Booking Form. Desain custom gratis sesuai tema untuk paket yang
+                memenuhi syarat.
+              </p>
+            </div>
+          </div>
+
+          <!-- FAQ 3 -->
+          <div data-faq-item
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] overflow-hidden">
+            <button type="button" data-faq-trigger aria-expanded="false"
+              class="relative z-10 w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left cursor-pointer">
+              <span class="font-body text-sm md:text-base text-[#2E4365]">
+                Bagaimana cara booking Porta Pic?
+              </span>
+              <span data-faq-icon aria-hidden="true"
+                class="w-8 h-8 shrink-0 flex items-center justify-center rounded border-2 border-[#2E4365] font-mono text-base font-bold transition-colors bg-[#E87F00] text-[#2E4365]">
+                +
+              </span>
+            </button>
+            <div data-faq-answer class="relative z-10 px-5 md:px-6 pb-5 md:pb-6 pt-0 hidden">
+              <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed">
+                Pilih paket dan tanggal yang tersedia di halaman ini, isi form booking, lalu konfirmasi DP 50% untuk
+                mengamankan jadwal acara.
+              </p>
+            </div>
+          </div>
+
+          <!-- FAQ 4 -->
+          <div data-faq-item
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] overflow-hidden">
+            <button type="button" data-faq-trigger aria-expanded="false"
+              class="relative z-10 w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left cursor-pointer">
+              <span class="font-body text-sm md:text-base text-[#2E4365]">
+                Apa ketentuan pembayarannya?
+              </span>
+              <span data-faq-icon aria-hidden="true"
+                class="w-8 h-8 shrink-0 flex items-center justify-center rounded border-2 border-[#2E4365] font-mono text-base font-bold transition-colors bg-[#E87F00] text-[#2E4365]">
+                +
+              </span>
+            </button>
+            <div data-faq-answer class="relative z-10 px-5 md:px-6 pb-5 md:pb-6 pt-0 hidden">
+              <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed">
+                DP 50% untuk mengamankan tanggal. Pelunasan paling lambat H-2 sebelum acara.
+              </p>
+            </div>
+          </div>
+
+          <!-- FAQ 5 -->
+          <div data-faq-item
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] overflow-hidden">
+            <button type="button" data-faq-trigger aria-expanded="false"
+              class="relative z-10 w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left cursor-pointer">
+              <span class="font-body text-sm md:text-base text-[#2E4365]">
+                Apa itu Zero Cost Collaboration?
+              </span>
+              <span data-faq-icon aria-hidden="true"
+                class="w-8 h-8 shrink-0 flex items-center justify-center rounded border-2 border-[#2E4365] font-mono text-base font-bold transition-colors bg-[#E87F00] text-[#2E4365]">
+                +
+              </span>
+            </button>
+            <div data-faq-answer class="relative z-10 px-5 md:px-6 pb-5 md:pb-6 pt-0 hidden">
+              <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed">
+                Porta Pic menyediakan alat, properti, dan operator tanpa biaya pengadaan bagi penyelenggara. Bagi hasil:
+                minimal 20 sesi 15%; minimal 50 sesi 20%.
+              </p>
+            </div>
+          </div>
+
+          <!-- FAQ 6 -->
+          <div data-faq-item
+            class="paper-grain bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[5px_5px_0px_#2E4365] overflow-hidden">
+            <button type="button" data-faq-trigger aria-expanded="false"
+              class="relative z-10 w-full flex items-center justify-between gap-4 p-5 md:p-6 text-left cursor-pointer">
+              <span class="font-body text-sm md:text-base text-[#2E4365]">
+                Apa yang perlu disiapkan penyelenggara?
+              </span>
+              <span data-faq-icon aria-hidden="true"
+                class="w-8 h-8 shrink-0 flex items-center justify-center rounded border-2 border-[#2E4365] font-mono text-base font-bold transition-colors bg-[#E87F00] text-[#2E4365]">
+                +
+              </span>
+            </button>
+            <div data-faq-answer class="relative z-10 px-5 md:px-6 pb-5 md:pb-6 pt-0 hidden">
+              <p class="font-body text-xs md:text-sm text-[#2E4365] leading-relaxed">
+                Satu meja, tiga kursi, akses listrik, serta area operasional minimal 3 &times; 3 meter.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <!-- Footer background to be added later -->
+  <footer id="site-footer" data-bg-color="#2E4365" class="relative z-10 mt-24 md:mt-32">
+    <div class="max-w-6xl mx-auto px-6 md:px-8 pt-8 pb-12 md:pt-10 md:pb-12">
+      <!-- Top 3-Column Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10">
+        <!-- Column 1: Brand Info -->
+        <div>
+          <a href="#" class="inline-flex items-center gap-3 group">
+            <!-- Uses assets/images/logo.png; fallback badge renders if missing -->
+            <span class="w-8 h-8 rounded-md bg-[#2E4365] overflow-hidden flex items-center justify-center shrink-0">
+              <img src="assets/images/logo.png" alt="Porta Pic Logo" class="w-8 h-8 rounded-md object-cover"
+                onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
+              <span
+                class="hidden font-display font-extrabold text-[0.5625rem] leading-tight text-[#EBBA5E] text-center">
+                PORTA<br />PIC
+              </span>
+            </span>
+            <span
+              class="font-display font-bold text-xl md:text-2xl text-[#FFF1C1] group-hover:opacity-80 transition-opacity">
+              Porta Pic
+            </span>
+          </a>
+          <p class="mt-4 font-body text-xs md:text-sm text-[#FFF1C1] leading-relaxed max-w-xs">
+            Everywhere is a Studio. Photobooth yang datang ke acaramu di Solo Raya.
+          </p>
+        </div>
+
+        <!-- Column 2: Navigasi -->
+        <div>
+          <h3 class="font-body text-xs md:text-sm text-[#FFF1C1] mb-4">Navigasi</h3>
+          <ul class="space-y-3 font-body text-xs md:text-sm text-[#FFF1C1]">
+            <li><a href="#layanan" class="hover:opacity-80 transition-opacity">Layanan</a></li>
+            <li><a href="#paket" class="hover:opacity-80 transition-opacity">Paket</a></li>
+            <li><a href="#galeri" class="hover:opacity-80 transition-opacity">Galeri</a></li>
+            <li><a href="#jadwal" class="hover:opacity-80 transition-opacity">Jadwal</a></li>
+            <li><a href="#simulasi" class="hover:opacity-80 transition-opacity">Simulasi</a></li>
+            <li><a href="#faq" class="hover:opacity-80 transition-opacity">FAQ</a></li>
+          </ul>
+        </div>
+
+        <!-- Column 3: Kontak & Media Sosial -->
+        <div>
+          <h3 class="font-body text-xs md:text-sm text-[#FFF1C1] mb-4">Kontak &amp; Media Sosial</h3>
+          <ul class="space-y-3 font-body text-xs md:text-sm text-[#FFF1C1]">
+            <li>
+              <a href="https://wa.me/6282233094437" target="_blank" rel="noopener noreferrer"
+                class="hover:opacity-80 transition-opacity">
+                WhatsApp +62 822-3309-4437
+              </a>
+            </li>
+            <li>
+              <a href="mailto:portapicture@gmail.com" class="hover:opacity-80 transition-opacity">
+                portapicture@gmail.com
+              </a>
+            </li>
+            <li>
+              <a href="https://instagram.com/porta.pic" target="_blank" rel="noopener noreferrer"
+                class="hover:opacity-80 transition-opacity">
+                Instagram @porta.pic
+              </a>
+            </li>
+            <li>
+              <a href="https://tiktok.com/@porta.pic" target="_blank" rel="noopener noreferrer"
+                class="hover:opacity-80 transition-opacity">
+                TikTok @porta.pic
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Horizontal Divider -->
+      <hr class="border-0 border-t border-[#A9CEE7] my-5" />
+
+      <!-- Bottom Legal & Preferences -->
+      <div class="space-y-2">
+        <p class="font-body text-xs text-[#FFF1C1]">&copy; 2026 Porta Pic</p>
+        <button type="button"
+          class="font-body text-xs md:text-sm text-[#FFF1C1] hover:opacity-80 transition-opacity block cursor-pointer">
+          Cookie Preferences
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Booking Modal Container -->
+  <div id="booking-modal-root" aria-hidden="true"></div>
+
+  <!-- Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="js/main.js"></script>
+</body>
+
+</html>

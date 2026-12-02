@@ -4,12 +4,28 @@
     {
       "src": "my-backend/app.js",
       "use": "@vercel/node"
+    },
+    {
+      "src": "my-frontend/**",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
     {
+      "src": "/api/(.*)",
+      "dest": "/my-backend/app.js"
+    },
+    {
+      "src": "/api",
+      "dest": "/my-backend/app.js"
+    },
+    {
+      "src": "/",
+      "dest": "/my-frontend/index.html"
+    },
+    {
       "src": "/(.*)",
-      "dest": "my-backend/app.js"
+      "dest": "/my-frontend/$1"
     }
   ]
 }

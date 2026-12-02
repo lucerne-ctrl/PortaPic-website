@@ -38,17 +38,16 @@ function errorHandler(err, req, res, next) {
   } else if (err && err.code && PG_ERROR_MAP[err.code]) {
     [status, message] = PG_ERROR_MAP[err.code];
     if (err.constraint) details = { constraint: err.constraint };
+  } else if (err) {
+    status = err.status || err.statusCode || 500;
+    message = err.message || 'Upload failed';
   }
 
   if (status >= 500) {
-    if (err instanceof HttpError) {
-      console.warn(`[error] ${req.method} ${req.originalUrl}: ${status} ${message}`);
-    } else {
-      console.error(`[error] ${req.method} ${req.originalUrl}:`, err);
-    }
+    console.error(`API error (${req.method} ${req.originalUrl}):`, err);
   }
 
-  const body = { status: 'error', message };
+  const body = { status: 'error', error: message, message };
   if (details !== undefined) body.details = details;
   return res.status(status).json(body);
 }

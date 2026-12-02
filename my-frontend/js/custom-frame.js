@@ -1,0 +1,750 @@
+// PortaPic Custom Frame Builder — Live Preview & Persistence
+
+document.addEventListener('DOMContentLoaded', () => {
+  initCustomFrameBuilder();
+});
+
+function initCustomFrameBuilder() {
+  const previewFrame = document.getElementById('preview-frame');
+  const configScroll = document.getElementById('cf-config-scroll');
+  if (!previewFrame) return;
+
+  const SAMPLE_PHOTOS = [
+    'assets/images/Apophysis.png',
+    'assets/images/Wonderia.png',
+    'assets/images/Digifest.png',
+    'assets/images/Olimpiade.png',
+  ];
+
+  const DEFAULT_STATE = {
+    mode: 'mockup',
+    theme: '',
+    format: '2R',
+    orientation: 'portrait',
+    textPos: 'bottom',
+    photoCount: 3,
+    layout: 'vertical',
+    ratio: '4:3',
+    gap: 'normal',
+    radius: 'sharp',
+    style: 'separate',
+    bgColor: '#FFF1C1',
+    bgColorName: 'Cream',
+    font: 'modern',
+    logoPos: 'left',
+    logoDataUrl: '',
+    logoUrl: '',
+    textMain: '',
+    textSub: '',
+    textDate: '',
+    notes: '',
+    elements: '',
+    ornaments: '',
+    refFiles: [],
+    referenceFileUrl: '',
+  };
+
+  let state = { ...DEFAULT_STATE };
+
+  // Restore existing saved custom frame if editing
+  try {
+    const saved =
+      sessionStorage.getItem('portapic_custom_frame') ||
+      localStorage.getItem('portapic_custom_frame');
+    if (saved) {
+      state = { ...DEFAULT_STATE, ...JSON.parse(saved) };
+    }
+  } catch (_) {
+    // Ignore parse errors
+  }
+
+  // Inputs
+  const elColorPicker = document.getElementById('cf-color-picker');
+  const elColorName = document.getElementById('cf-color-name');
+  const elLogoFile = document.getElementById('cf-logo-file');
+  const btnRemoveLogo = document.getElementById('btn-remove-logo');
+  const elLogoStatus = document.getElementById('cf-logo-upload-status');
+  const elTextMain = document.getElementById('cf-text-main');
+  const elTextSub = document.getElementById('cf-text-sub');
+  const elTextDate = document.getElementById('cf-text-date');
+  const elNotes = document.getElementById('cf-notes');
+  const elElements = document.getElementById('cf-elements');
+  const elOrnaments = document.getElementById('cf-ornaments');
+  const elRefFile = document.getElementById('cf-ref-file');
+  const elRefFilename = document.getElementById('cf-ref-filename');
+  const elRefStatus = document.getElementById('cf-ref-upload-status');
+  const elRefPreviewList = document.getElementById('cf-ref-preview-list');
+  const elUploadToast = document.getElementById('cf-upload-toast');
+  const elLayoutWrap = document.getElementById('cf-layout-wrap');
+  const elLayoutOptions = document.getElementById('cf-layout-options');
+  const elGapWrap = document.getElementById('cf-gap-wrap');
+
+  const badgeFormat = document.getElementById('badge-format');
+  const badgeOrient = document.getElementById('badge-orient');
+  const badgeCount = document.getElementById('badge-count');
+
+  function isDarkColor(hex) {
+    const clean = (hex || '#FFF1C1').replace('#', '');
+    const num = parseInt(clean, 16);
+    const r = (num >> 16) & 255;
+    const g = (num >> 8) & 255;
+    const b = num & 255;
+    return (r * 299 + g * 587 + b * 114) / 1000 < 135;
+  }
+
+  function getFontFamily() {
+    if (state.font === 'elegan') return 'Georgia, serif';
+    if (state.font === 'playful') return '"Phudu", sans-serif';
+    if (state.font === 'bold') return '"Archivo Black", sans-serif';
+    return '"Space Mono", monospace';
+  }
+
+  function syncGapVisibility() {
+    if (elGapWrap) {
+      elGapWrap.classList.toggle('hidden', state.style === 'merged');
+    }
+  }
+
+  function renderLayoutOptions() {
+    if (!elLayoutOptions) return;
+    const showLayout = state.format === '4R' && state.photoCount >= 3;
+    if (elLayoutWrap) {
+      elLayoutWrap.classList.toggle('hidden', !showLayout);
+    }
+
+    if (!showLayout) {
+      state.layout = 'vertical';
+      elLayoutOptions.innerHTML = '';
+      return;
+    }
+
+    const options =
+      state.photoCount === 4
+        ? [
+            { key: 'grid', label: 'Grid 2×2' },
+            { key: 'vertical', label: 'Inline' },
+          ]
+        : [
+            { key: 'vertical', label: 'Inline' },
+            { key: 'grid', label: 'Grid' },
+          ];
+
+    if (!options.some((o) => o.key === state.layout)) {
+      state.layout = options[0].key;
+    }
+
+    elLayoutOptions.innerHTML = '';
+    options.forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const active = state.layout === opt.key;
+      btn.className = `px-3 py-1.5 rounded border-2 font-mono text-xs cursor-pointer ${
+        active ? 'border-[#2E4365] bg-[#FFF1C1] font-bold' : 'border-[#2E4365]/40 bg-white'
+      } text-[#2E4365]`;
+      btn.textContent = opt.label;
+      btn.addEventListener('click', () => {
+        state.layout = opt.key;
+        renderLayoutOptions();
+        renderPreview();
+      });
+      elLayoutOptions.appendChild(btn);
+    });
+  }
+
+  function renderPreview() {
+    if (badgeFormat) badgeFormat.textContent = state.format === '2R' ? 'Strip 2 × 6 inch (2R)' : 'Postcard 4 × 6 inch';
+    if (badgeOrient) badgeOrient.textContent = state.orientation === 'portrait' ? 'Portrait' : 'Landscape';
+    if (badgeCount) badgeCount.textContent = `${state.photoCount} foto`;
+
+    const dark = isDarkColor(state.bgColor);
+    const textColor = dark ? '#FFF1C1' : '#2E4365';
+    const isLandscape = state.orientation === 'landscape';
+
+    // Adaptive physical print scale: fill available stage while locked to 2×6 (1:3) or 4×6 (2:3)
+    const stage = previewFrame.parentElement;
+    const availW = Math.max(120, (stage ? stage.clientWidth : 280) - 24);
+    const availH = Math.max(120, (stage ? stage.clientHeight : 320) - 24);
+    const targetRatio =
+      state.format === '2R'
+        ? isLandscape ? 3 : 1 / 3
+        : isLandscape ? 1.5 : 2 / 3;
+
+    let frameW = availW;
+    let frameH = frameW / targetRatio;
+    if (frameH > availH) {
+      frameH = availH;
+      frameW = frameH * targetRatio;
+    }
+    frameW = Math.floor(frameW);
+    frameH = Math.floor(frameH);
+
+    const padNum = state.style === 'merged' ? 4 : 8;
+    previewFrame.style.width = `${frameW}px`;
+    previewFrame.style.height = `${frameH}px`;
+    previewFrame.style.maxWidth = '100%';
+    previewFrame.style.minHeight = '';
+    previewFrame.style.overflow = 'hidden';
+    previewFrame.style.backgroundColor = state.bgColor;
+    previewFrame.style.color = textColor;
+    previewFrame.style.fontFamily = getFontFamily();
+    previewFrame.style.padding = `${padNum}px`;
+    previewFrame.style.border = `2px solid ${dark ? '#FFF1C1' : '#2E4365'}`;
+
+    const gapNum = state.style === 'merged' ? 0 : 6;
+    const gapPx = `${gapNum}px`;
+    const radiusPx = state.radius === 'oval' ? '50%' : state.radius === 'soft' ? '8px' : '0px';
+    const ratioNum = state.ratio === '1:1' ? 1 : state.ratio === '3:2' ? 1.5 : 4 / 3;
+    const aspectCss = state.ratio === '1:1' ? '1 / 1' : state.ratio === '3:2' ? '3 / 2' : '4 / 3';
+
+    let cols = 1;
+    if (isLandscape) {
+      if (state.format === '2R') {
+        cols = state.photoCount;
+      } else {
+        // 4R Landscape: always arrange horizontally so frame stays landscape
+        if (state.photoCount === 1) cols = 1;
+        else if (state.photoCount === 2) cols = 2;
+        else if (state.photoCount === 3) cols = state.layout === 'grid' ? 2 : 3;
+        else cols = state.layout === 'grid' ? 2 : 4;
+      }
+    } else {
+      const useGrid = state.format === '4R' && state.layout === 'grid' && state.photoCount >= 3;
+      cols = useGrid ? 2 : 1;
+    }
+
+    const spanLastFull = state.format === '4R' && state.photoCount === 3 && state.layout === 'grid' && cols === 2;
+    const rows = spanLastFull ? 2 : Math.ceil(state.photoCount / cols);
+    const isSideText = state.textPos === 'left' || state.textPos === 'right';
+
+    // Fit grid cleanly inside the exact 2×6 / 4×6 frame while strictly preserving gap & aspect-ratio
+    const footerReserve = isSideText ? 0 : state.format === '2R' && isLandscape ? 28 : 34;
+    const sideReserve = isSideText ? (state.format === '2R' && !isLandscape ? 34 : 60) : 0;
+    const innerW = Math.max(24, frameW - padNum * 2 - 4 - sideReserve);
+    const innerH = Math.max(24, frameH - padNum * 2 - 4 - footerReserve);
+    const colWAtFull = (innerW - gapNum * (cols - 1)) / cols;
+    const gridHAtFull = spanLastFull
+      ? colWAtFull / ratioNum + innerW / ratioNum + gapNum
+      : rows * (colWAtFull / ratioNum) + gapNum * (rows - 1);
+    const gridW = gridHAtFull > innerH ? Math.max(24, Math.floor(innerW * (innerH / gridHAtFull))) : innerW;
+
+    let slotsHtml = '';
+    for (let i = 0; i < state.photoCount; i += 1) {
+      const spanCss = spanLastFull && i === 2 ? 'grid-column:span 2;' : '';
+      if (state.mode === 'wireframe') {
+        slotsHtml += `<div style="${spanCss} width:100%; aspect-ratio:${aspectCss}; border-radius:${radiusPx}; border:1.5px dashed ${textColor}; display:flex; align-items:center; justify-content:center; font-size:9px; opacity:0.8;">Foto ${i + 1}</div>`;
+      } else {
+        slotsHtml += `<div style="${spanCss} width:100%; aspect-ratio:${aspectCss}; border-radius:${radiusPx}; overflow:hidden; background:#2E4365/10;"><img src="${SAMPLE_PHOTOS[i % SAMPLE_PHOTOS.length]}" alt="Preview ${i + 1}" style="width:100%; height:100%; object-fit:cover; display:block;" /></div>`;
+      }
+    }
+
+    const logoImg =
+      state.logoPos !== 'none'
+        ? `<img src="${state.logoDataUrl || state.logoUrl || 'assets/images/logo.png'}" alt="Logo" style="width:18px; height:18px; object-fit:contain; border-radius:2px;" />`
+        : '';
+
+    const mainLabel = state.textMain.trim() || state.theme.trim() || 'Event Name';
+    const subLabel = state.textSub.trim() || 'Secondary Text';
+    const dateLabel = state.textDate.trim() || '';
+
+    const headerAlign =
+      state.logoPos === 'right' ? 'flex-row-reverse' : state.logoPos === 'left' ? 'flex-row' : 'justify-center';
+
+    previewFrame.style.flexDirection =
+      state.textPos === 'top'
+        ? 'column-reverse'
+        : state.textPos === 'left'
+          ? 'row-reverse'
+          : state.textPos === 'right'
+            ? 'row'
+            : 'column';
+
+    const textBlockHtml = isSideText
+      ? `
+        <div class="${state.textPos === 'left' ? 'mr-1.5 pr-1.5' : 'ml-1.5 pl-1.5'} shrink-0 flex flex-col items-center justify-center gap-1 text-center" style="width:${sideReserve - 6}px; ${state.textPos === 'left' ? `border-right:1px solid ${textColor}33;` : `border-left:1px solid ${textColor}33;`}">
+          ${logoImg}
+          <div style="line-height:1.15;">
+            <div style="font-size:9px; font-weight:700; word-break:break-word;">${mainLabel}</div>
+            <div style="font-size:7px; opacity:0.8; word-break:break-word;">${subLabel}</div>
+            ${dateLabel ? `<div style="font-size:6.5px; opacity:0.7;">${dateLabel}</div>` : ''}
+          </div>
+        </div>
+      `
+      : `
+        <div class="${state.textPos === 'top' ? 'mb-1.5 pb-1' : 'mt-1.5 pt-1'} shrink-0 flex items-center justify-between gap-1.5 ${headerAlign}" style="${state.textPos === 'top' ? `border-bottom:1px solid ${textColor}33;` : `border-top:1px solid ${textColor}33;`}">
+          ${logoImg}
+          <div style="flex:1; text-align:${state.logoPos === 'none' ? 'center' : state.logoPos === 'right' ? 'left' : 'right'}; line-height:1.2;">
+            <div style="font-size:10px; font-weight:700; word-break:break-word;">${mainLabel}</div>
+            <div style="font-size:8px; opacity:0.8;">${subLabel}</div>
+            ${dateLabel ? `<div style="font-size:7px; opacity:0.7;">${dateLabel}</div>` : ''}
+          </div>
+        </div>
+      `;
+
+    previewFrame.innerHTML = `
+      <div style="flex:1; min-width:0; min-height:0; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+        <div style="width:${gridW}px; display:grid; grid-template-columns:repeat(${cols}, minmax(0, 1fr)); gap:${gapPx};">
+          ${slotsHtml}
+        </div>
+      </div>
+      ${textBlockHtml}
+    `;
+  }
+
+  function syncButtonGroup(selector, attr, activeValue) {
+    document.querySelectorAll(selector).forEach((btn) => {
+      const active = btn.dataset[attr] === String(activeValue);
+      btn.classList.toggle('border-[#2E4365]', active);
+      btn.classList.toggle('bg-[#FFF1C1]', active);
+      btn.classList.toggle('font-bold', active);
+      btn.classList.toggle('border-[#2E4365]/40', !active);
+      btn.classList.toggle('bg-white', !active);
+    });
+  }
+
+  function hydrateInputs() {
+    if (elColorPicker) elColorPicker.value = state.bgColor;
+    if (elColorName) elColorName.textContent = state.bgColorName;
+    if (elTextMain) elTextMain.value = state.textMain;
+    if (elTextSub) elTextSub.value = state.textSub;
+    if (elTextDate) elTextDate.value = state.textDate;
+    if (elNotes) elNotes.value = state.notes;
+    if (elElements) elElements.value = state.elements;
+    if (elOrnaments) elOrnaments.value = state.ornaments;
+    if (elRefFilename && state.refFileName) elRefFilename.textContent = `File: ${state.refFileName}`;
+
+    syncButtonGroup('[data-cf-format]', 'cfFormat', state.format);
+    syncButtonGroup('[data-cf-orient]', 'cfOrient', state.orientation);
+    syncButtonGroup('[data-cf-text-pos]', 'cfTextPos', state.textPos);
+    syncButtonGroup('[data-cf-count]', 'cfCount', state.photoCount);
+    syncButtonGroup('[data-cf-ratio]', 'cfRatio', state.ratio);
+    syncButtonGroup('[data-cf-gap]', 'cfGap', state.gap);
+    syncButtonGroup('[data-cf-radius]', 'cfRadius', state.radius);
+    syncButtonGroup('[data-cf-style]', 'cfStyle', state.style);
+    syncButtonGroup('[data-cf-font]', 'cfFont', state.font);
+    syncButtonGroup('[data-cf-logo-pos]', 'cfLogoPos', state.logoPos);
+    if (btnRemoveLogo) btnRemoveLogo.classList.toggle('hidden', !(state.logoDataUrl || state.logoUrl));
+    if (elLogoStatus) {
+      if (state.logoUrl) {
+        elLogoStatus.textContent = 'Logo tersimpan di cloud ✓';
+        elLogoStatus.classList.remove('hidden');
+      } else {
+        elLogoStatus.classList.add('hidden');
+      }
+    }
+    syncRefPreview();
+    syncPreviewModeToggle();
+    syncGapVisibility();
+    renderLayoutOptions();
+    renderPreview();
+  }
+
+  // Preview mode sliding toggle switch
+  const modeSwitch = document.getElementById('preview-mode-switch');
+  const modeThumb = document.getElementById('preview-mode-thumb');
+  const modeLabels = document.querySelectorAll('[data-preview-mode]');
+
+  function syncPreviewModeToggle() {
+    const isWireframe = state.mode === 'wireframe';
+    if (modeSwitch) {
+      modeSwitch.setAttribute('aria-checked', String(isWireframe));
+      modeSwitch.classList.toggle('bg-[#2E4365]', isWireframe);
+      modeSwitch.classList.toggle('bg-[#FFF1C1]', !isWireframe);
+    }
+    if (modeThumb) {
+      modeThumb.classList.toggle('translate-x-[20px]', isWireframe);
+      modeThumb.classList.toggle('translate-x-0.5', !isWireframe);
+    }
+    modeLabels.forEach((btn) => {
+      const active = btn.dataset.previewMode === state.mode;
+      btn.classList.toggle('text-[#2E4365]', active);
+      btn.classList.toggle('text-[#2E4365]/50', !active);
+    });
+  }
+
+  if (modeSwitch) {
+    modeSwitch.addEventListener('click', () => {
+      state.mode = state.mode === 'wireframe' ? 'mockup' : 'wireframe';
+      syncPreviewModeToggle();
+      renderPreview();
+    });
+  }
+  modeLabels.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.mode = btn.dataset.previewMode;
+      syncPreviewModeToggle();
+      renderPreview();
+    });
+  });
+
+  // Jump tabs
+  document.querySelectorAll('[data-jump-target]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = document.getElementById(btn.dataset.jumpTarget);
+      if (!target) return;
+      if (window.innerWidth >= 1024 && configScroll) {
+        configScroll.scrollTo({ top: target.offsetTop - 52, behavior: 'smooth' });
+      } else {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  });
+
+  // Option groups
+  document.querySelectorAll('[data-cf-format]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.format = btn.dataset.cfFormat;
+      syncButtonGroup('[data-cf-format]', 'cfFormat', state.format);
+      renderLayoutOptions();
+      renderPreview();
+    });
+  });
+  document.querySelectorAll('[data-cf-orient]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.orientation = btn.dataset.cfOrient;
+      syncButtonGroup('[data-cf-orient]', 'cfOrient', state.orientation);
+      renderPreview();
+    });
+  });
+  document.querySelectorAll('[data-cf-text-pos]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.textPos = btn.dataset.cfTextPos;
+      syncButtonGroup('[data-cf-text-pos]', 'cfTextPos', state.textPos);
+      renderPreview();
+    });
+  });
+  document.querySelectorAll('[data-cf-count]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.photoCount = Number(btn.dataset.cfCount);
+      syncButtonGroup('[data-cf-count]', 'cfCount', state.photoCount);
+      renderLayoutOptions();
+      renderPreview();
+    });
+  });
+  document.querySelectorAll('[data-cf-ratio]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.ratio = btn.dataset.cfRatio;
+      syncButtonGroup('[data-cf-ratio]', 'cfRatio', state.ratio);
+      renderPreview();
+    });
+  });
+  document.querySelectorAll('[data-cf-gap]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.gap = btn.dataset.cfGap;
+      syncButtonGroup('[data-cf-gap]', 'cfGap', state.gap);
+      renderPreview();
+    });
+  });
+  document.querySelectorAll('[data-cf-radius]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.radius = btn.dataset.cfRadius;
+      syncButtonGroup('[data-cf-radius]', 'cfRadius', state.radius);
+      renderPreview();
+    });
+  });
+  document.querySelectorAll('[data-cf-style]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.style = btn.dataset.cfStyle;
+      syncButtonGroup('[data-cf-style]', 'cfStyle', state.style);
+      syncGapVisibility();
+      renderPreview();
+    });
+  });
+  document.querySelectorAll('[data-cf-font]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.font = btn.dataset.cfFont;
+      syncButtonGroup('[data-cf-font]', 'cfFont', state.font);
+      renderPreview();
+    });
+  });
+  document.querySelectorAll('[data-cf-logo-pos]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.logoPos = btn.dataset.cfLogoPos;
+      syncButtonGroup('[data-cf-logo-pos]', 'cfLogoPos', state.logoPos);
+      renderPreview();
+    });
+  });
+
+  // Color swatches & custom color picker
+  document.querySelectorAll('[data-cf-color]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.bgColor = btn.dataset.cfColor;
+      state.bgColorName = btn.dataset.cfColorLabel;
+      if (elColorPicker) elColorPicker.value = state.bgColor;
+      if (elColorName) elColorName.textContent = state.bgColorName;
+      document.querySelectorAll('[data-cf-color]').forEach((b) => b.classList.toggle('ring-2', b === btn));
+      document.querySelectorAll('[data-cf-color]').forEach((b) => b.classList.toggle('ring-[#E87F00]', b === btn));
+      renderPreview();
+    });
+  });
+  if (elColorPicker) {
+    elColorPicker.addEventListener('input', () => {
+      state.bgColor = elColorPicker.value;
+      state.bgColorName = elColorPicker.value.toUpperCase();
+      if (elColorName) elColorName.textContent = state.bgColorName;
+      renderPreview();
+    });
+  }
+
+  // Text inputs
+  [
+    [elTextMain, 'textMain'],
+    [elTextSub, 'textSub'],
+    [elTextDate, 'textDate'],
+    [elNotes, 'notes'],
+    [elElements, 'elements'],
+    [elOrnaments, 'ornaments'],
+  ].forEach(([el, key]) => {
+    if (!el) return;
+    el.addEventListener('input', () => {
+      state[key] = el.value;
+      renderPreview();
+    });
+  });
+
+  // Cloud upload helper
+  const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+  let toastTimer = null;
+
+  function showUploadToast(message) {
+    if (!elUploadToast) return;
+    elUploadToast.textContent = message;
+    elUploadToast.classList.remove('hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      elUploadToast.classList.add('hidden');
+    }, 5000);
+  }
+
+  async function uploadToCloud(file, kind) {
+    if (file.size > MAX_UPLOAD_BYTES) {
+      throw new Error('Ukuran file melebihi batas maksimal 5 MB.');
+    }
+    const baseUrl = window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.API_BASE_URL;
+    if (!baseUrl) {
+      throw new Error('Konfigurasi API tidak ditemukan.');
+    }
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('kind', kind);
+
+    const res = await fetch(`${baseUrl}/upload`, {
+      method: 'POST',
+      body: formData,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.message || `Upload gagal (HTTP ${res.status}).`);
+    }
+    if (!data.url) {
+      throw new Error('Server tidak mengembalikan URL file.');
+    }
+    return data.url;
+  }
+
+  // Logo & reference file uploads
+  if (elLogoFile) {
+    elLogoFile.addEventListener('change', async () => {
+      const file = elLogoFile.files && elLogoFile.files[0];
+      if (!file) return;
+
+      if (file.size > MAX_UPLOAD_BYTES) {
+        showUploadToast('Ukuran logo melebihi batas maksimal 5 MB.');
+        elLogoFile.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.logoDataUrl = String(reader.result || '');
+        if (btnRemoveLogo) btnRemoveLogo.classList.remove('hidden');
+        renderPreview();
+      };
+      reader.readAsDataURL(file);
+
+      if (elLogoStatus) {
+        elLogoStatus.textContent = 'Mengunggah logo ke cloud...';
+        elLogoStatus.classList.remove('hidden');
+      }
+      try {
+        const cloudUrl = await uploadToCloud(file, 'logo');
+        state.logoUrl = cloudUrl;
+        if (elLogoStatus) {
+          elLogoStatus.textContent = 'Logo terunggah ke cloud ✓';
+          elLogoStatus.classList.remove('hidden');
+        }
+      } catch (err) {
+        state.logoUrl = '';
+        if (elLogoStatus) elLogoStatus.classList.add('hidden');
+        showUploadToast(`Upload logo gagal: ${err.message}`);
+      }
+    });
+  }
+  if (btnRemoveLogo) {
+    btnRemoveLogo.addEventListener('click', () => {
+      state.logoDataUrl = '';
+      state.logoUrl = '';
+      if (elLogoFile) elLogoFile.value = '';
+      btnRemoveLogo.classList.add('hidden');
+      if (elLogoStatus) elLogoStatus.classList.add('hidden');
+      renderPreview();
+    });
+  }
+  function syncReferenceFileUrl() {
+    const firstWithUrl = (state.refFiles || []).find((f) => f && f.url);
+    state.referenceFileUrl = firstWithUrl ? firstWithUrl.url : '';
+  }
+
+  function syncRefPreview() {
+    if (!elRefPreviewList) return;
+    const files = Array.isArray(state.refFiles) ? state.refFiles : [];
+    syncReferenceFileUrl();
+
+    if (files.length === 0) {
+      elRefPreviewList.classList.add('hidden');
+      elRefPreviewList.innerHTML = '';
+      if (elRefFilename) elRefFilename.textContent = 'PNG, JPG, WEBP, SVG, atau PDF — maks. 5 MB (opsional)';
+      return;
+    }
+
+    elRefPreviewList.classList.remove('hidden');
+    if (elRefFilename) elRefFilename.textContent = `${files.length} file dipilih — klik untuk tambah lagi`;
+    elRefPreviewList.innerHTML = '';
+
+    files.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-3 bg-[#FFF1C1]/60 border border-[#2E4365]/40 rounded-md p-2';
+      const previewSrc = item.dataUrl || (item.url && !item.url.toLowerCase().endsWith('.pdf') ? item.url : '');
+      const isImg = Boolean(previewSrc && (previewSrc.startsWith('data:image/') || previewSrc.startsWith('https://')));
+      const thumb = isImg
+        ? `<img src="${previewSrc}" alt="${item.name}" class="w-12 h-12 object-cover rounded border border-[#2E4365] shrink-0 bg-white" />`
+        : `<span class="w-12 h-12 rounded border border-[#2E4365] bg-[#2E4365] text-[#FFF1C1] font-mono text-[10px] font-bold inline-flex items-center justify-center shrink-0">PDF</span>`;
+
+      const statusBadge = item.uploading
+        ? '<span class="block font-mono text-[9px] text-[#E87F00]">Mengunggah...</span>'
+        : item.url
+          ? '<span class="block font-mono text-[9px] text-[#2E4365]/75">Tersimpan di cloud ✓</span>'
+          : '<span class="block font-mono text-[9px] text-[#970A12]">Preview lokal</span>';
+
+      row.innerHTML = `
+        <div class="flex items-center gap-2.5 min-w-0">
+          ${thumb}
+          <div class="min-w-0">
+            <span class="block font-mono text-[11px] text-[#2E4365] truncate">${item.name}</span>
+            ${statusBadge}
+          </div>
+        </div>
+        <button type="button" class="shrink-0 font-mono text-[10px] font-bold text-[#970A12] hover:underline cursor-pointer">Hapus</button>
+      `;
+      row.querySelector('button').addEventListener('click', () => {
+        state.refFiles.splice(idx, 1);
+        syncRefPreview();
+      });
+      elRefPreviewList.appendChild(row);
+    });
+  }
+
+  if (elRefFile) {
+    elRefFile.addEventListener('change', async () => {
+      const picked = Array.from(elRefFile.files || []);
+      if (!picked.length) return;
+      if (!Array.isArray(state.refFiles)) state.refFiles = [];
+
+      for (const file of picked) {
+        if (file.size > MAX_UPLOAD_BYTES) {
+          showUploadToast(`"${file.name}" melebihi batas maksimal 5 MB.`);
+          continue;
+        }
+        const entry = { name: file.name, dataUrl: '', url: '', uploading: true };
+        state.refFiles.push(entry);
+        syncRefPreview();
+
+        if (file.type && file.type.startsWith('image/')) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            entry.dataUrl = String(reader.result || '');
+            syncRefPreview();
+          };
+          reader.readAsDataURL(file);
+        }
+
+        if (elRefStatus) {
+          elRefStatus.textContent = `Mengunggah ${file.name}...`;
+          elRefStatus.classList.remove('hidden');
+        }
+        try {
+          entry.url = await uploadToCloud(file, 'reference');
+          entry.uploading = false;
+          syncRefPreview();
+        } catch (err) {
+          entry.uploading = false;
+          syncRefPreview();
+          showUploadToast(`Upload "${file.name}" gagal: ${err.message}`);
+        }
+      }
+
+      if (elRefStatus) elRefStatus.classList.add('hidden');
+      elRefFile.value = '';
+    });
+  }
+
+  // Reset desain
+  const resetBtn = document.getElementById('btn-reset-frame');
+  const resetIcon = document.getElementById('reset-frame-icon');
+  if (resetBtn) {
+    let resetSpinDeg = 0;
+    resetBtn.addEventListener('click', () => {
+      if (resetIcon) {
+        resetSpinDeg += 360;
+        resetIcon.style.transition = 'transform 450ms cubic-bezier(0.22, 1, 0.36, 1)';
+        resetIcon.style.transform = `rotate(${resetSpinDeg}deg)`;
+      }
+      state = { ...DEFAULT_STATE };
+      if (elLogoFile) elLogoFile.value = '';
+      if (elRefFile) elRefFile.value = '';
+      if (elRefFilename) elRefFilename.textContent = 'PNG, JPG, atau PDF (opsional)';
+      hydrateInputs();
+    });
+  }
+
+  // Save Custom Frame -> redirect back to booking.html
+  const saveBtn = document.getElementById('btn-save-custom-frame');
+  if (saveBtn) {
+    saveBtn.addEventListener('click', () => {
+      const formatLabel = state.format === '2R' ? 'Strip 2×6' : 'Postcard 4×6';
+      const orientLabel = state.orientation === 'portrait' ? 'Portrait' : 'Landscape';
+      const summary = `${formatLabel} • ${orientLabel} • ${state.photoCount} Foto • ${state.bgColorName}`;
+
+      const compactRefFiles = (state.refFiles || []).map((f) => ({
+        name: f.name,
+        url: f.url || '',
+        dataUrl: f.url ? '' : f.dataUrl || '',
+      }));
+      syncReferenceFileUrl();
+
+      const payload = {
+        ...state,
+        logoDataUrl: state.logoUrl ? '' : state.logoDataUrl,
+        refFiles: compactRefFiles,
+        summary,
+      };
+      try {
+        const serialized = JSON.stringify(payload);
+        sessionStorage.setItem('portapic_custom_frame', serialized);
+        localStorage.setItem('portapic_custom_frame', serialized);
+      } catch (_) {
+        // Ignore storage quota errors
+      }
+      window.location.href = 'booking.html?customFrame=saved';
+    });
+  }
+
+  // Re-fit adaptive preview when stage resizes
+  if (typeof ResizeObserver !== 'undefined' && previewFrame.parentElement) {
+    const ro = new ResizeObserver(() => renderPreview());
+    ro.observe(previewFrame.parentElement);
+  } else {
+    window.addEventListener('resize', renderPreview);
+  }
+
+  hydrateInputs();
+}

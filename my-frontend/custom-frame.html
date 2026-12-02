@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Your Custom Frame — Porta Pic</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Phudu:wght@600;700;800;900&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN & Design Tokens -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Phudu"', 'sans-serif'],
+            body: ['"Archivo Black"', 'sans-serif'],
+            mono: ['"Space Mono"', 'monospace'],
+          },
+          colors: {
+            porta: {
+              'blue-deep': '#2E4365',
+              'blue-mid': '#4E80C2',
+              'blue-light': '#A9CEE7',
+              'yellow-deep': '#E59D2C',
+              'yellow-mid': '#EBBA5E',
+              'yellow-light': '#F2D595',
+              'orange-deep': '#8A3B08',
+              'orange-mid': '#C05700',
+              'orange-bright': '#E87F00',
+              'gold-deep': '#B77A1F',
+              'gold-mid': '#CE983E',
+              cream: '#FFF1C1',
+              paper: '#FFFBEF',
+              'red-deep': '#970A12',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html {
+      scroll-behavior: smooth;
+      font-size: clamp(14px, 0.78rem + 0.45vw, 16px);
+      overscroll-behavior-y: none;
+      background-color: #970A12;
+    }
+
+    body {
+      overscroll-behavior-y: none;
+      background-color: #970A12;
+    }
+
+    .paper-grain {
+      position: relative;
+    }
+
+    .paper-grain::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.08;
+      background-image: radial-gradient(#2E4365 0.65px, transparent 0.65px);
+      background-size: 6px 6px;
+    }
+
+    #cf-config-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: #E87F00 #FFFBEF;
+    }
+
+    #cf-config-scroll::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    #cf-config-scroll::-webkit-scrollbar-track {
+      background: #FFFBEF;
+      border-radius: 9999px;
+    }
+
+    #cf-config-scroll::-webkit-scrollbar-thumb {
+      background: #E87F00;
+      border: 1.5px solid #2E4365;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+
+<body
+  class="font-body text-[#2E4365] antialiased overflow-x-clip min-h-screen lg:h-screen lg:overflow-hidden lg:flex lg:flex-col">
+  <!-- Top Header Bar -->
+  <header class="shrink-0 w-full max-w-6xl mx-auto px-6 md:px-8 py-4 flex items-center justify-between gap-3">
+    <a href="booking.html"
+      class="inline-flex items-center rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-xs uppercase px-5 py-2 shadow-[3px_3px_0px_#2E4365] active:translate-y-[2px] transition-all">
+      KEMBALI
+    </a>
+
+    <a href="index.html" class="inline-flex items-center gap-2.5 group">
+      <span class="w-7 h-7 rounded bg-[#2E4365] overflow-hidden flex items-center justify-center shrink-0">
+        <img src="assets/images/logo.png" alt="Porta Pic Logo" class="w-7 h-7 rounded object-cover"
+          onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
+        <span
+          class="hidden font-display font-extrabold text-[0.5625rem] leading-tight text-[#EBBA5E] text-center">PORTA<br />PIC</span>
+      </span>
+      <span
+        class="font-display font-extrabold text-lg md:text-xl text-[#FFF1C1] group-hover:text-[#F2D595] transition-colors">
+        Porta Pic
+      </span>
+    </a>
+
+    <div class="w-20 hidden md:block" aria-hidden="true"></div>
+  </header>
+
+  <!-- Page Title & Subtitle -->
+  <section class="shrink-0 w-full max-w-6xl mx-auto px-6 md:px-8 mt-1 mb-4">
+    <h1
+      class="font-display font-extrabold uppercase text-2xl md:text-4xl text-[#FFF1C1] [text-shadow:3px_3px_0px_#E87F00] tracking-tight">
+      CREATE YOUR CUSTOM FRAME
+    </h1>
+    <p class="font-body text-xs md:text-sm text-[#FFF1C1] mt-1">
+      Make your photobooth experience more personal with a custom frame designed around your event theme.
+    </p>
+  </section>
+
+  <!-- Locked Desktop Workspace -->
+  <main class="lg:flex-1 lg:min-h-0 w-full max-w-6xl mx-auto px-6 md:px-8 pb-6">
+    <div class="lg:h-full">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:h-full">
+        <!-- LEFT COLUMN: Pinned Live Preview Card -->
+        <aside class="lg:col-span-4 bg-[#FFFBEF] border-2 border-[#2E4365] rounded-lg p-4 flex flex-col lg:h-full">
+          <div class="relative z-10 flex flex-col h-full">
+            <!-- Top Bar: LIVE PREVIEW + Sliding On/Off Mode Toggle -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="inline-flex items-center gap-2">
+                <span aria-hidden="true" class="w-2.5 h-2.5 rounded-full bg-[#970A12] inline-block shrink-0"></span>
+                <span
+                  class="font-display font-extrabold uppercase text-base md:text-lg text-[#2E4365] leading-none">LIVE
+                  PREVIEW</span>
+              </div>
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" data-preview-mode="mockup"
+                  class="font-mono text-[10px] font-bold text-[#2E4365] cursor-pointer transition-opacity">
+                  Mockup
+                </button>
+                <button type="button" id="preview-mode-switch" role="switch" aria-checked="false"
+                  aria-label="Toggle Mockup dan Kerangka"
+                  class="relative inline-flex items-center w-10 h-5 rounded-full border-2 border-[#2E4365] bg-[#FFF1C1] transition-colors cursor-pointer shrink-0">
+                  <span id="preview-mode-thumb"
+                    class="inline-block w-3.5 h-3.5 rounded-full bg-[#E87F00] border border-[#2E4365] transform translate-x-0.5 transition-transform duration-200">
+                  </span>
+                </button>
+                <button type="button" data-preview-mode="wireframe"
+                  class="font-mono text-[10px] font-bold text-[#2E4365]/50 cursor-pointer transition-opacity">
+                  Kerangka
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Spec Badges -->
+            <div class="flex flex-wrap gap-1.5 mt-2 font-mono text-[10px] text-[#2E4365]">
+              <span id="badge-format" class="px-2 py-0.5 rounded bg-[#FFF1C1] border border-[#2E4365]">Strip 2 &times; 6
+                inch (2R)</span>
+              <span id="badge-orient" class="px-2 py-0.5 rounded bg-[#FFF1C1] border border-[#2E4365]">Portrait</span>
+              <span id="badge-count" class="px-2 py-0.5 rounded bg-[#FFF1C1] border border-[#2E4365]">3 foto</span>
+            </div>
+
+            <!-- Interactive Frame Preview Stage -->
+            <div
+              class="my-3 flex-1 min-h-[300px] bg-[#FFF1C1]/70 border border-[#2E4365]/30 rounded-md p-3 flex flex-col items-center justify-center overflow-hidden">
+              <div id="preview-frame" class="transition-all duration-200 shadow-md flex flex-col justify-between">
+                <!-- Rendered dynamically by js/custom-frame.js -->
+              </div>
+            </div>
+
+            <!-- Bottom Reset Button -->
+            <button type="button" id="btn-reset-frame"
+              class="w-full py-1.5 border border-[#2E4365] rounded font-mono text-xs text-[#2E4365] bg-white hover:bg-[#FFF1C1]/60 transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5">
+              <svg id="reset-frame-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true" class="w-3.5 h-3.5 shrink-0">
+                <path d="M21 12a9 9 0 1 1-3.3-6.95" />
+                <path d="M17.5 2.5L21 5.5L17.5 8.5" />
+              </svg>
+              <span>Reset desain</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- RIGHT COLUMN: Compact Scrollable Customizer Box -->
+        <section id="cf-config-scroll"
+          class="lg:col-span-8 bg-[#FFFBEF] border-2 border-[#2E4365] rounded-lg p-4 md:p-5 lg:h-full lg:overflow-y-auto space-y-5">
+          <!-- 01: LOGO & TEKS -->
+          <div id="cf-sec-1" class="space-y-2.5">
+            <div class="flex items-center gap-2">
+              <span
+                class="w-5 h-5 rounded bg-[#2E4365] text-[#FFF1C1] font-mono text-[10px] font-bold inline-flex items-center justify-center">01</span>
+              <h2 class="font-display font-bold uppercase text-sm text-[#2E4365]">LOGO &amp; TEKS</h2>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="cf-logo-file" class="block font-mono text-[11px] text-[#2E4365] mb-1">Logo acara
+                  (opsional)</label>
+                <div class="flex items-center justify-between gap-2">
+                  <input type="file" id="cf-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    class="min-w-0 flex-1 text-[11px] font-mono text-[#2E4365] file:mr-2 file:py-1 file:px-2.5 file:rounded file:border file:border-[#2E4365] file:bg-[#FFF1C1] file:text-[#2E4365] file:font-bold file:cursor-pointer" />
+                  <button type="button" id="btn-remove-logo"
+                    class="hidden shrink-0 font-mono text-[10px] font-bold text-[#970A12] hover:underline cursor-pointer">
+                    Hapus
+                  </button>
+                </div>
+                <p id="cf-logo-upload-status" class="hidden mt-1 font-mono text-[10px] text-[#2E4365]/80"></p>
+              </div>
+
+              <div>
+                <p class="font-mono text-[11px] text-[#2E4365] mb-1">Posisi logo</p>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button type="button" data-cf-logo-pos="left"
+                    class="py-1.5 rounded border-2 border-[#2E4365] bg-[#FFF1C1] font-mono text-[11px] font-bold text-[#2E4365] cursor-pointer">Left</button>
+                  <button type="button" data-cf-logo-pos="right"
+                    class="py-1.5 rounded border-2 border-[#2E4365]/40 bg-white font-mono text-[11px] text-[#2E4365] cursor-pointer">Right</button>
+                  <button type="button" data-cf-logo-pos="none"
+                    class="py-1.5 rounded border-2 border-[#2E4365]/40 bg-white font-mono text-[11px] text-[#2E4365] cursor-pointer">No
+                    logo</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div>
+                <label for="cf-text-main" class="block font-mono text-[11px] text-[#2E4365] mb-1">Teks utama di
+                  frame</label>
+                <input type="text" id="cf-text-main" maxlength="40" placeholder="Event Name"
+                  class="w-full bg-white border border-[#2E4365] rounded px-2.5 py-1.5 font-mono text-xs text-[#2E4365]" />
+              </div>
+              <div>
+                <label for="cf-text-sub" class="block font-mono text-[11px] text-[#2E4365] mb-1">Teks kecil /
+                  sekunder</label>
+                <input type="text" id="cf-text-sub" maxlength="50" placeholder="Secondary Text"
+                  class="w-full bg-white border border-[#2E4365] rounded px-2.5 py-1.5 font-mono text-xs text-[#2E4365]" />
+              </div>
+              <div>
+                <label for="cf-text-date" class="block font-mono text-[11px] text-[#2E4365] mb-1">Tanggal acara
+                  (opsional)</label>
+                <input type="text" id="cf-text-date" maxlength="30" placeholder="Event Date"
+                  class="w-full bg-white border border-[#2E4365] rounded px-2.5 py-1.5 font-mono text-xs text-[#2E4365]" />
+              </div>
+            </div>
+
+            <div class="bg-[#F2D595]/60 border border-[#2E4365]/40 rounded p-2.5">
+              <label for="cf-notes" class="block font-mono text-[11px] text-[#2E4365] mb-1">Catatan tambahan / konsep
+                untuk tim desain</label>
+              <textarea id="cf-notes" rows="2" maxlength="300" placeholder="Catatan untuk tim desain"
+                class="w-full bg-white border border-[#2E4365] rounded px-2.5 py-1.5 font-mono text-xs text-[#2E4365]"></textarea>
+            </div>
+          </div>
+
+          <!-- 02: FORMAT CETAK -->
+          <div id="cf-sec-2" class="space-y-2.5">
+            <div class="flex items-center gap-2">
+              <span
+                class="w-5 h-5 rounded bg-[#2E4365] text-[#FFF1C1] font-mono text-[10px] font-bold inline-flex items-center justify-center">02</span>
+              <h2 class="font-display font-bold uppercase text-sm text-[#2E4365]">FORMAT CETAK</h2>
+            </div>
+
+            <div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" data-cf-format="2R"
+                  class="text-left p-2.5 rounded border-2 border-[#2E4365] bg-[#FFF1C1] cursor-pointer">
+                  <span class="block font-body text-xs text-[#2E4365]">Strip 2 &times; 6 inch</span>
+                  <span class="block font-mono text-[10px] text-[#2E4365]/80 mt-0.5">2R &bull; Photostrip klasik</span>
+                </button>
+                <button type="button" data-cf-format="4R"
+                  class="text-left p-2.5 rounded border-2 border-[#2E4365]/40 bg-white hover:bg-[#FFF1C1]/40 cursor-pointer">
+                  <span class="block font-body text-xs text-[#2E4365]">Postcard 4 &times; 6 inch</span>
+                  <span class="block font-mono text-[10px] text-[#2E4365]/80 mt-0.5">4 &times; 6 &bull; Kartu pos</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <p class="font-mono text-[11px] text-[#2E4365] mb-1.5">Orientasi</p>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" data-cf-orient="portrait"
+                  class="text-left p-2.5 rounded border-2 border-[#2E4365] bg-[#FFF1C1] font-body text-xs text-[#2E4365] cursor-pointer">
+                  Portrait
+                </button>
+                <button type="button" data-cf-orient="landscape"
+                  class="text-left p-2.5 rounded border-2 border-[#2E4365]/40 bg-white hover:bg-[#FFF1C1]/40 font-body text-xs text-[#2E4365] cursor-pointer">
+                  Landscape
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <p class="font-mono text-[11px] text-[#2E4365] mb-1.5">Posisi teks &amp; foto</p>
+              <div class="grid grid-cols-4 gap-2">
+                <button type="button" data-cf-text-pos="bottom"
+                  class="py-1.5 rounded border-2 border-[#2E4365] bg-[#FFF1C1] font-mono text-[11px] font-bold text-[#2E4365] cursor-pointer">Bawah</button>
+                <button type="button" data-cf-text-pos="top"
+                  class="py-1.5 rounded border-2 border-[#2E4365]/40 bg-white font-mono text-[11px] text-[#2E4365] cursor-pointer">Atas</button>
+                <button type="button" data-cf-text-pos="left"
+                  class="py-1.5 rounded border-2 border-[#2E4365]/40 bg-white font-mono text-[11px] text-[#2E4365] cursor-pointer">Kiri</button>
+                <button type="button" data-cf-text-pos="right"
+                  class="py-1.5 rounded border-2 border-[#2E4365]/40 bg-white font-mono text-[11px] text-[#2E4365] cursor-pointer">Kanan</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 03: JUMLAH & SUSUNAN FOTO -->
+          <div id="cf-sec-3" class="space-y-2.5">
+            <div class="flex items-center gap-2">
+              <span
+                class="w-5 h-5 rounded bg-[#E87F00] text-[#2E4365] font-mono text-[10px] font-bold inline-flex items-center justify-center">03</span>
+              <h2 class="font-display font-bold uppercase text-sm text-[#2E4365]">JUMLAH &amp; SUSUNAN FOTO</h2>
+            </div>
+
+            <div>
+              <p class="font-mono text-[11px] text-[#2E4365] mb-1.5">Jumlah foto</p>
+              <div class="grid grid-cols-4 gap-2">
+                <button type="button" data-cf-count="1"
+                  class="py-1.5 rounded border-2 border-[#2E4365]/40 bg-white font-mono text-xs text-[#2E4365] cursor-pointer">1
+                  foto</button>
+                <button type="button" data-cf-count="2"
+                  class="py-1.5 rounded border-2 border-[#2E4365]/40 bg-white font-mono text-xs text-[#2E4365] cursor-pointer">2
+                  foto</button>
+                <button type="button" data-cf-count="3"
+                  class="py-1.5 rounded border-2 border-[#2E4365] bg-[#FFF1C1] font-mono text-xs font-bold text-[#2E4365] cursor-pointer">3
+                  foto</button>
+                <button type="button" data-cf-count="4"
+                  class="py-1.5 rounded border-2 border-[#2E4365]/40 bg-white font-mono text-xs text-[#2E4365] cursor-pointer">4
+                  foto</button>
+              </div>
+            </div>
+
+            <div id="cf-layout-wrap">
+              <p class="font-mono text-[11px] text-[#2E4365] mb-1.5">Susunan yang sesuai dengan isi kartumu</p>
+              <div id="cf-layout-options" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <!-- 04: RASIO & GAYA FOTO -->
+          <div id="cf-sec-4" class="space-y-2.5">
+            <div class="flex items-center gap-2">
+              <span
+                class="w-5 h-5 rounded bg-[#2E4365] text-[#FFF1C1] font-mono text-[10px] font-bold inline-flex items-center justify-center">04</span>
+              <h2 class="font-display font-bold uppercase text-sm text-[#2E4365]">RASIO &amp; GAYA FOTO</h2>
+            </div>
+
+            <div>
+              <p class="font-mono text-[11px] text-[#2E4365] mb-1.5">Rasio foto</p>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-cf-ratio="4:3"
+                  class="text-left p-2 rounded border-2 border-[#2E4365] bg-[#FFF1C1] cursor-pointer">
+                  <span class="block font-mono text-xs font-bold text-[#2E4365]">4:3</span>
+                  <span class="block font-mono text-[10px] text-[#2E4365]/80">Lanskap standar</span>
+                </button>
+                <button type="button" data-cf-ratio="3:2"
+                  class="text-left p-2 rounded border-2 border-[#2E4365]/40 bg-white cursor-pointer">
+                  <span class="block font-mono text-xs font-bold text-[#2E4365]">3:2</span>
+                  <span class="block font-mono text-[10px] text-[#2E4365]/80">Klasik kamera</span>
+                </button>
+                <button type="button" data-cf-ratio="1:1"
+                  class="text-left p-2 rounded border-2 border-[#2E4365]/40 bg-white cursor-pointer">
+                  <span class="block font-mono text-xs font-bold text-[#2E4365]">1:1</span>
+                  <span class="block font-mono text-[10px] text-[#2E4365]/80">Persegi</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <p class="font-mono text-[11px] text-[#2E4365] mb-1">Jarak antar foto</p>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button type="button" data-cf-style="separate"
+                    class="py-1.5 rounded border-2 border-[#2E4365] bg-[#FFF1C1] font-mono text-[11px] font-bold text-[#2E4365] cursor-pointer">Terpisah</button>
+                  <button type="button" data-cf-style="merged"
+                    class="py-1.5 rounded border-2 border-[#2E4365]/40 bg-white font-mono text-[11px] text-[#2E4365] cursor-pointer">Menyatu</button>
+                </div>
+              </div>
+
+              <div>
+                <p class="font-mono text-[11px] text-[#2E4365] mb-1">Kelengkungan sudut</p>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button type="button" data-cf-radius="sharp"
+                    class="py-1.5 rounded border-2 border-[#2E4365] bg-[#FFF1C1] font-mono text-[11px] font-bold text-[#2E4365] cursor-pointer">Siku</button>
+                  <button type="button" data-cf-radius="soft"
+                    class="py-1.5 rounded border-2 border-[#2E4365]/40 bg-white font-mono text-[11px] text-[#2E4365] cursor-pointer">Halus</button>
+                  <button type="button" data-cf-radius="oval"
+                    class="py-1.5 rounded border-2 border-[#2E4365]/40 bg-white font-mono text-[11px] text-[#2E4365] cursor-pointer">Oval</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 05: WARNA LATAR & TIPOGRAFI -->
+          <div id="cf-sec-5" class="space-y-2.5">
+            <div class="flex items-center gap-2">
+              <span
+                class="w-5 h-5 rounded bg-[#E87F00] text-[#2E4365] font-mono text-[10px] font-bold inline-flex items-center justify-center">05</span>
+              <h2 class="font-display font-bold uppercase text-sm text-[#2E4365]">WARNA LATAR &amp; TIPOGRAFI</h2>
+            </div>
+
+            <div>
+              <p class="font-mono text-[11px] text-[#2E4365] mb-1.5">Pilih warna frame: <span id="cf-color-name"
+                  class="font-bold">Cream</span></p>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" data-cf-color="#FFF1C1" data-cf-color-label="Cream" aria-label="Warna Cream"
+                  class="w-8 h-8 rounded border-2 border-[#2E4365] ring-2 ring-[#E87F00] bg-[#FFF1C1] cursor-pointer"></button>
+                <button type="button" data-cf-color="#2E4365" data-cf-color-label="Deep Blue"
+                  aria-label="Warna Deep Blue"
+                  class="w-8 h-8 rounded border-2 border-[#2E4365] bg-[#2E4365] cursor-pointer"></button>
+                <button type="button" data-cf-color="#1A1A1A" data-cf-color-label="Black" aria-label="Warna Black"
+                  class="w-8 h-8 rounded border-2 border-[#2E4365] bg-[#1A1A1A] cursor-pointer"></button>
+                <button type="button" data-cf-color="#970A12" data-cf-color-label="Deep Red" aria-label="Warna Deep Red"
+                  class="w-8 h-8 rounded border-2 border-[#2E4365] bg-[#970A12] cursor-pointer"></button>
+                <button type="button" data-cf-color="#B77A1F" data-cf-color-label="Warm Gold"
+                  aria-label="Warna Warm Gold"
+                  class="w-8 h-8 rounded border-2 border-[#2E4365] bg-[#B77A1F] cursor-pointer"></button>
+                <label
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border-2 border-[#2E4365] bg-[#FFF1C1] font-mono text-[11px] font-bold text-[#2E4365] cursor-pointer">
+                  <span>+ Tambah warna</span>
+                  <input type="color" id="cf-color-picker" value="#FFF1C1"
+                    class="w-4 h-4 border-0 p-0 bg-transparent cursor-pointer" />
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <p class="font-mono text-[11px] text-[#2E4365] mb-1.5">Gaya huruf</p>
+              <div class="grid grid-cols-4 gap-2">
+                <button type="button" data-cf-font="modern"
+                  class="py-1.5 rounded border-2 border-[#2E4365] bg-[#FFF1C1] font-mono text-xs font-bold text-[#2E4365] cursor-pointer">Modern</button>
+                <button type="button" data-cf-font="elegan"
+                  class="py-1.5 rounded border-2 border-[#2E4365]/40 bg-white font-serif text-xs text-[#2E4365] cursor-pointer">Elegan</button>
+                <button type="button" data-cf-font="playful"
+                  class="py-1.5 rounded border-2 border-[#2E4365]/40 bg-white font-display text-xs text-[#2E4365] cursor-pointer">Playful</button>
+                <button type="button" data-cf-font="bold"
+                  class="py-1.5 rounded border-2 border-[#2E4365]/40 bg-white font-body text-xs text-[#2E4365] cursor-pointer">Bold</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 06: ELEMEN & ORNAMEN (Opsional) -->
+          <div id="cf-sec-6" class="space-y-2">
+            <div class="flex items-center gap-2">
+              <span
+                class="w-5 h-5 rounded bg-[#2E4365] text-[#FFF1C1] font-mono text-[10px] font-bold inline-flex items-center justify-center">06</span>
+              <h2 class="font-display font-bold uppercase text-sm text-[#2E4365]">ELEMEN &amp; ORNAMEN (Opsional)</h2>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="bg-[#F2D595]/60 border border-[#2E4365]/40 rounded p-2.5">
+                <label for="cf-elements" class="block font-mono text-[11px] text-[#2E4365] mb-1">Elemen yang
+                  diinginkan</label>
+                <input type="text" id="cf-elements" maxlength="100" placeholder="Bunga, bintang, atau ornamen"
+                  class="w-full bg-white border border-[#2E4365] rounded px-2.5 py-1.5 font-mono text-xs text-[#2E4365]" />
+              </div>
+              <div class="bg-[#F2D595]/60 border border-[#2E4365]/40 rounded p-2.5">
+                <label for="cf-ornaments" class="block font-mono text-[11px] text-[#2E4365] mb-1">Ornamen</label>
+                <input type="text" id="cf-ornaments" maxlength="100" placeholder="Ornamen yang diinginkan"
+                  class="w-full bg-white border border-[#2E4365] rounded px-2.5 py-1.5 font-mono text-xs text-[#2E4365]" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 07: REFERENSI DESAIN -->
+          <div id="cf-sec-7" class="space-y-2">
+            <div class="flex items-center gap-2">
+              <span
+                class="w-5 h-5 rounded bg-[#E87F00] text-[#2E4365] font-mono text-[10px] font-bold inline-flex items-center justify-center">07</span>
+              <h2 class="font-display font-bold uppercase text-sm text-[#2E4365]">REFERENSI DESAIN</h2>
+            </div>
+            <label for="cf-ref-file"
+              class="block border-2 border-dashed border-[#2E4365]/50 rounded-md p-3 text-center bg-white/60 hover:bg-[#FFF1C1]/40 transition-colors cursor-pointer">
+              <span class="block font-mono text-xs font-bold text-[#2E4365]">Upload contoh referensi</span>
+              <span id="cf-ref-filename" class="block font-mono text-[10px] text-[#2E4365]/75 mt-1">PNG, JPG, WEBP, SVG, atau PDF — maks. 5 MB (opsional)</span>
+              <input type="file" id="cf-ref-file" accept="image/png,image/jpeg,image/webp,image/svg+xml,application/pdf" multiple class="sr-only" />
+            </label>
+            <p id="cf-ref-upload-status" class="hidden font-mono text-[10px] text-[#2E4365]/80"></p>
+            <div id="cf-ref-preview-list" class="hidden space-y-2"></div>
+          </div>
+
+          <!-- Upload Toast Notification -->
+          <div id="cf-upload-toast" role="status" aria-live="polite"
+            class="hidden bg-[#FFF1C1] border-2 border-[#970A12] text-[#970A12] rounded-md px-3 py-2 font-mono text-[11px] font-bold">
+          </div>
+
+          <!-- Bottom Action Row (Single Save CTA on bottom-right) -->
+          <div class="pt-3 border-t-2 border-[#2E4365]/20 flex justify-end">
+            <button type="button" id="btn-save-custom-frame"
+              class="rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-xs md:text-sm uppercase px-6 py-2.5 border-2 border-[#2E4365] shadow-[3px_3px_0px_#2E4365] active:translate-y-[2px] transition-all cursor-pointer">
+              Save Custom Frame
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Top-layer animated grain overlay (matches homepage) -->
+  <canvas id="grain-canvas" aria-hidden="true"
+    class="fixed inset-0 w-screen h-screen pointer-events-none z-[100]"></canvas>
+  <script src="js/config.js"></script>
+  <script src="js/grain.js"></script>
+  <script src="js/custom-frame.js"></script>
+</body>
+
+</html>
