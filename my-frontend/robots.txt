@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /confirmation.html
+
+Sitemap: https://portapic.id/sitemap.xml
