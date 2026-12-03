@@ -446,6 +446,28 @@ function initBookingPage() {
     }
   }
 
+  function saveBookingScroll() {
+    try {
+      const scrollState = {
+        windowY: window.scrollY || window.pageYOffset || 0,
+        formScrollTop: scrollBox ? scrollBox.scrollTop : 0,
+      };
+      sessionStorage.setItem('portapic_booking_scroll', JSON.stringify(scrollState));
+    } catch (_) {
+      // Ignore storage errors
+    }
+  }
+
+  function goToCustomFrame() {
+    saveBookingDraft();
+    saveBookingScroll();
+    if (window.PORTAPIC_TRANSITION && window.PORTAPIC_TRANSITION.go) {
+      window.PORTAPIC_TRANSITION.go('/custom-frame');
+    } else {
+      window.location.href = (window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.resolveUrl) ? window.PORTAPIC_CONFIG.resolveUrl('/custom-frame') : '/custom-frame';
+    }
+  }
+
   function renderCustomFrameStatus() {
     if (!customFrameStatus) return;
     if (!state.customFrame) {
@@ -470,10 +492,7 @@ function initBookingPage() {
     const editBtn = document.getElementById('btn-edit-cf');
     const removeBtn = document.getElementById('btn-remove-cf');
     if (editBtn) {
-      editBtn.addEventListener('click', () => {
-        saveBookingDraft();
-        window.location.href = (window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.resolveUrl) ? window.PORTAPIC_CONFIG.resolveUrl('/custom-frame') : '/custom-frame';
-      });
+      editBtn.addEventListener('click', goToCustomFrame);
     }
     if (removeBtn) {
       removeBtn.addEventListener('click', () => {
@@ -526,10 +545,7 @@ function initBookingPage() {
       <span class="font-display font-bold uppercase text-[11px] text-[#2E4365] mt-1">CUSTOM FRAME</span>
       <span class="font-mono text-[9px] text-[#2E4365]/80 mt-0.5">${hasCustom ? 'Desain tersimpan (Edit)' : 'Ajukan desain baru'}</span>
     `;
-    customBtn.addEventListener('click', () => {
-      saveBookingDraft();
-      window.location.href = (window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.resolveUrl) ? window.PORTAPIC_CONFIG.resolveUrl('/custom-frame') : '/custom-frame';
-    });
+    customBtn.addEventListener('click', goToCustomFrame);
     frameGrid.appendChild(customBtn);
   }
 
@@ -1006,6 +1022,7 @@ function initBookingPage() {
       sessionStorage.setItem('portapic_last_booking', serialized);
       localStorage.setItem('portapic_last_booking', serialized);
       sessionStorage.removeItem('portapic_booking_draft');
+      sessionStorage.removeItem('portapic_booking_scroll');
       sessionStorage.removeItem('portapic_custom_frame');
       localStorage.removeItem('portapic_custom_frame');
     } catch (_) {
@@ -1076,9 +1093,78 @@ function initBookingPage() {
     if (matchCard) selectPackageCard(matchCard);
   }
 
+  function restoreBookingScroll(calendarPromise) {
+    let savedScroll = null;
+    try {
+      const raw = sessionStorage.getItem('portapic_booking_scroll');
+      if (raw) {
+        sessionStorage.removeItem('portapic_booking_scroll');
+        savedScroll = JSON.parse(raw);
+      }
+    } catch (_) {
+      savedScroll = null;
+    }
+    if (!savedScroll || preModel || prePkg) return;
+
+    const targetWindowY = Number(savedScroll.windowY) || 0;
+    const targetFormTop = Number(savedScroll.formScrollTop) || 0;
+    if (targetWindowY <= 0 && targetFormTop <= 0) return;
+
+    let userInteracted = false;
+    const interactEvents = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    const cleanup = () => {
+      interactEvents.forEach((evt) => window.removeEventListener(evt, markInteracted));
+    };
+    const markInteracted = () => {
+      if (document.getElementById('home-fizz-loader')) return;
+      userInteracted = true;
+      cleanup();
+    };
+    interactEvents.forEach((evt) => window.addEventListener(evt, markInteracted, { passive: true }));
+
+    const applyScroll = () => {
+      if (userInteracted) return;
+      if (scrollBox && targetFormTop > 0) {
+        scrollBox.scrollTop = targetFormTop;
+      }
+      if (targetWindowY > 0) {
+        const root = document.documentElement;
+        const prevBehavior = root.style.scrollBehavior;
+        root.style.scrollBehavior = 'auto';
+        window.scrollTo(0, targetWindowY);
+        root.style.scrollBehavior = prevBehavior;
+      }
+    };
+
+    requestAnimationFrame(applyScroll);
+
+    const loadDone =
+      document.readyState === 'complete'
+        ? Promise.resolve()
+        : new Promise((resolve) => window.addEventListener('load', resolve, { once: true }));
+    const calDone =
+      calendarPromise && typeof calendarPromise.then === 'function'
+        ? calendarPromise.catch(() => {})
+        : Promise.resolve();
+
+    calDone.then(() => requestAnimationFrame(applyScroll));
+    loadDone.then(() => requestAnimationFrame(applyScroll));
+    Promise.all([calDone, loadDone]).finally(() => {
+      requestAnimationFrame(() => {
+        applyScroll();
+        cleanup();
+      });
+    });
+  }
+
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) restoreBookingScroll(null);
+  });
+
   syncDateInputs();
-  renderCalendar();
+  const calendarPromise = renderCalendar();
   renderFrameGrid();
   renderCustomFrameStatus();
   updateSummaryAndProgress();
+  restoreBookingScroll(calendarPromise);
 }

@@ -711,8 +711,12 @@ function initCustomFrameBuilder() {
       } catch (_) {
         // Ignore storage quota errors
       }
-      const resolve = window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.resolveUrl;
-      window.location.href = resolve ? resolve('/booking?customFrame=saved') : '/booking?customFrame=saved';
+      if (window.PORTAPIC_TRANSITION && window.PORTAPIC_TRANSITION.go) {
+        window.PORTAPIC_TRANSITION.go('/booking?customFrame=saved');
+      } else {
+        const resolve = window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.resolveUrl;
+        window.location.href = resolve ? resolve('/booking?customFrame=saved') : '/booking?customFrame=saved';
+      }
     });
   }
 

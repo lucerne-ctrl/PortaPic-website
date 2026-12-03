@@ -1,6 +1,11 @@
 // PortaPic main frontend UI logic
 
 document.addEventListener('DOMContentLoaded', () => {
+  try {
+    sessionStorage.removeItem('portapic_booking_scroll');
+  } catch (_) {
+    // Ignore storage errors
+  }
   initSmoothScroll();
   initWatercolorBackground();
   initTopGrainOverlay();
@@ -1107,8 +1112,12 @@ function initBookingLinks() {
       }
       const qs = params.toString();
       const target = qs ? `/booking?${qs}` : '/booking';
-      const resolve = window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.resolveUrl;
-      window.location.href = resolve ? resolve(target) : target;
+      if (window.PORTAPIC_TRANSITION && window.PORTAPIC_TRANSITION.go) {
+        window.PORTAPIC_TRANSITION.go(target);
+      } else {
+        const resolve = window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.resolveUrl;
+        window.location.href = resolve ? resolve(target) : target;
+      }
     });
   });
 }

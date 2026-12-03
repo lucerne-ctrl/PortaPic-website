@@ -93,9 +93,33 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="css/home-loader.css" />
 </head>
 
 <body class="font-body text-[#2E4365] bg-[#2E4365] antialiased overflow-x-hidden min-h-screen flex flex-col">
+  <!-- Fast Fizzy Page Transition Loader -->
+  <div id="home-fizz-loader" data-fast-only="true" role="status" aria-live="polite" aria-label="Memuat Porta Pic">
+    <canvas id="home-fizz-canvas" aria-hidden="true"></canvas>
+    <div id="home-fizz-sticker">
+      <div class="fizz-sticker-badge">
+        <span class="w-10 h-10 rounded-full bg-[#2E4365] overflow-hidden flex items-center justify-center shrink-0 border-2 border-[#2E4365]">
+          <img src="assets/images/logo.png" alt="Porta Pic" class="w-10 h-10 object-cover" />
+        </span>
+        <span class="font-display font-black uppercase text-xl sm:text-2xl tracking-wide text-[#2E4365] leading-none">
+          PORTA PIC
+        </span>
+      </div>
+    </div>
+    <div class="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 w-[min(320px,calc(100vw-48px))] flex flex-col items-center gap-2">
+      <span id="home-fizz-label"
+        class="font-display font-extrabold uppercase text-sm sm:text-base tracking-widest text-[#FFF1C1] [text-shadow:2px_2px_0px_#2E4365]">
+        LOADING 0%
+      </span>
+      <div class="w-full h-4 rounded-full bg-[#FFF1C1] border-2 border-[#2E4365] shadow-[4px_4px_0px_#2E4365] overflow-hidden p-0.5">
+        <div id="home-fizz-bar" class="h-full rounded-full bg-[#E87F00]" style="width: 0%;"></div>
+      </div>
+    </div>
+  </div>
   <!-- 1. Top Header Bar (Full-Width Warm Cream Strip with Back & Booking pills) -->
   <header class="w-full bg-[#FFF1C1] border-b-2 border-[#2E4365]">
     <div class="max-w-6xl mx-auto px-6 md:px-8 py-4 flex items-center justify-between gap-3">
@@ -248,6 +272,7 @@
   <!-- Top-layer animated grain overlay (matches homepage) -->
   <canvas id="grain-canvas" aria-hidden="true"
     class="fixed inset-0 w-screen h-screen pointer-events-none z-[100]"></canvas>
+  <script src="js/home-loader.js"></script>
   <script src="js/config.js"></script>
   <script src="js/grain.js"></script>
 </body>

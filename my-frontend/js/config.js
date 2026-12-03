@@ -57,6 +57,7 @@
     }
 
     document.addEventListener('click', (e) => {
+      if (e.defaultPrevented) return;
       const anchor = e.target && e.target.closest ? e.target.closest('a[href]') : null;
       if (!anchor) return;
       const href = anchor.getAttribute('href');
@@ -64,7 +65,11 @@
       const resolved = resolveUrl(href);
       if (resolved !== href) {
         e.preventDefault();
-        window.location.href = resolved;
+        if (window.PORTAPIC_TRANSITION && window.PORTAPIC_TRANSITION.go) {
+          window.PORTAPIC_TRANSITION.go(resolved);
+        } else {
+          window.location.href = resolved;
+        }
       }
     });
   }
