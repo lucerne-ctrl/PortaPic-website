@@ -66,21 +66,33 @@ function initConfirmationPage() {
   // Build pre-filled WhatsApp handoff link
   const waBtn = document.getElementById('conf-wa-btn');
   if (waBtn) {
+    const formatWibTime = (t) => String(t || '').replace(':', '.');
+    const waTimeText =
+      record.startTime && record.endTime
+        ? `${formatWibTime(record.startTime)} – ${formatWibTime(record.endTime)} WIB`
+        : '-';
+
     const lines = [
-      'Halo tim Porta Pic! Saya baru saja mengajukan booking photobooth:',
-      `• Kode Booking: ${bookingCode}`,
-      `• Nama: ${record.fullName || '-'}`,
-      `• Acara: ${record.eventName || '-'}`,
-      `• Tanggal & Waktu: ${dateText}${timeText}`,
-      `• Lokasi: ${record.locationName || '-'}`,
+      'Halo tim Porta Pic! 👋📸',
+      'Saya baru saja mengajukan booking photobooth untuk acara kami. Berikut detail reservasinya:',
+      '',
+      `🎟️ Kode Booking: ${bookingCode}`,
+      `👤 Nama Pemesan: ${record.fullName || '-'}`,
+      `✨ Nama Acara: ${record.eventName || '-'}`,
+      '',
+      `🗓️ Tanggal: ${dateText}`,
+      `⏰ Waktu: ${waTimeText}`,
+      `📍 Lokasi: ${record.locationName || '-'}`,
+      '',
+      '📦 Detail Paket:',
       `• Layanan: ${serviceLabel}`,
-      `• Paket: ${record.packageName || 'Zero Cost Collaboration'} (${priceLabel})`,
+      `• Pilihan Paket: ${record.packageName || 'Zero Cost Collaboration'} (${priceLabel})`,
       record.selectedFrames && record.selectedFrames.length
         ? `• Template Frame: ${record.selectedFrames.join(', ')}`
         : null,
       record.customFrameNote ? `• Custom Frame: ${record.customFrameNote}` : null,
       '',
-      'Mohon konfirmasi ketersediaan & langkah selanjutnya ya. Terima kasih!',
+      'Mohon bantuannya untuk konfirmasi ketersediaan jadwal serta info langkah selanjutnya (seperti pembayaran DP atau pengiriman desain frame) ya. Terima kasih! 🙏✨',
     ].filter((line) => line !== null);
 
     waBtn.href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
