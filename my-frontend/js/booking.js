@@ -602,12 +602,12 @@ function initBookingPage() {
     });
 
     let contiguousDone = 0;
-    for (let i = 0; i < completion.length; i += 1) {
+    for (let i = 0; i < stepBtns.length; i += 1) {
       if (completion[i]) contiguousDone += 1;
       else break;
     }
 
-    if (progressFill) {
+    if (progressFill && stepBtns.length > 1) {
       const pct = Math.round(((contiguousDone - 1) / (stepBtns.length - 1)) * 100);
       progressFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
     }

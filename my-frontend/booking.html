@@ -105,25 +105,25 @@
       background-size: 6px 6px;
     }
 
-    /* Custom retro scrollbar outside the light-blue form box (cream track + orange thumb) */
+    /* Custom retro scrollbar inside the light-blue form box */
     #booking-form-scroll {
       scrollbar-width: thin;
-      scrollbar-color: #E87F00 #FFFBEF;
+      scrollbar-color: #E87F00 #A9CEE7;
+      overscroll-behavior: contain;
     }
 
     #booking-form-scroll::-webkit-scrollbar {
-      width: 10px;
+      width: 8px;
     }
 
     #booking-form-scroll::-webkit-scrollbar-track {
-      background: #FFFBEF;
-      border: 2px solid #2E4365;
+      background: #A9CEE7;
       border-radius: 9999px;
     }
 
     #booking-form-scroll::-webkit-scrollbar-thumb {
       background: #E87F00;
-      border: 2px solid #2E4365;
+      border: 1.5px solid #2E4365;
       border-radius: 9999px;
     }
 
@@ -243,62 +243,55 @@
     </p>
   </section>
 
-  <!-- Sticky 7-Step Progress Tracker (Hidden on Mobile) -->
+  <!-- Sticky 6-Step Progress Tracker (Hidden on Mobile) -->
   <nav aria-label="Progres pengisian form booking" class="hidden md:block max-w-6xl mx-auto px-6 md:px-8 my-6">
-    <div class="relative flex items-start justify-between">
-      <!-- Background connector line + Active orange progress fill (capped at center of Ringkasan) -->
-      <div aria-hidden="true" class="absolute top-4 left-7 right-7 h-0.5 bg-[#FFF1C1]/40 z-0 overflow-hidden">
+    <div class="relative w-[83.333%] mx-auto flex items-start justify-between">
+      <!-- Background connector line + Active orange progress fill -->
+      <div aria-hidden="true" class="absolute top-[1.05rem] left-6 right-6 h-0.5 bg-[#FFF1C1]/40 z-0 overflow-hidden">
         <div id="progress-fill" class="h-full bg-[#E87F00] transition-all duration-300" style="width: 0%;"></div>
       </div>
 
-      <!-- 7 Step Circles -->
+      <!-- 6 Step Circles -->
       <button type="button" data-step-btn="1" data-step-target="step-1"
         class="relative z-10 flex flex-col items-center gap-1.5 group cursor-pointer">
         <span data-step-circle
-          class="w-8 h-8 rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#E87F00] text-[#2E4365] transition-colors">1</span>
+          class="w-[2.2rem] h-[2.2rem] rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#E87F00] text-[#2E4365] transition-colors">1</span>
         <span class="font-mono text-[10px] md:text-xs text-[#FFF1C1]">Jadwal</span>
       </button>
 
       <button type="button" data-step-btn="2" data-step-target="step-2"
         class="relative z-10 flex flex-col items-center gap-1.5 group cursor-pointer">
         <span data-step-circle
-          class="w-8 h-8 rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] transition-colors">2</span>
+          class="w-[2.2rem] h-[2.2rem] rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] transition-colors">2</span>
         <span class="font-mono text-[10px] md:text-xs text-[#FFF1C1]">Identitas</span>
       </button>
 
       <button type="button" data-step-btn="3" data-step-target="step-3"
         class="relative z-10 flex flex-col items-center gap-1.5 group cursor-pointer">
         <span data-step-circle
-          class="w-8 h-8 rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] transition-colors">3</span>
+          class="w-[2.2rem] h-[2.2rem] rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] transition-colors">3</span>
         <span class="font-mono text-[10px] md:text-xs text-[#FFF1C1]">Acara</span>
       </button>
 
       <button type="button" data-step-btn="4" data-step-target="step-4"
         class="relative z-10 flex flex-col items-center gap-1.5 group cursor-pointer">
         <span data-step-circle
-          class="w-8 h-8 rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] transition-colors">4</span>
+          class="w-[2.2rem] h-[2.2rem] rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] transition-colors">4</span>
         <span class="font-mono text-[10px] md:text-xs text-[#FFF1C1]">Layanan</span>
       </button>
 
       <button type="button" data-step-btn="5" data-step-target="step-5"
         class="relative z-10 flex flex-col items-center gap-1.5 group cursor-pointer">
         <span data-step-circle
-          class="w-8 h-8 rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] transition-colors">5</span>
+          class="w-[2.2rem] h-[2.2rem] rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] transition-colors">5</span>
         <span class="font-mono text-[10px] md:text-xs text-[#FFF1C1]">Paket</span>
       </button>
 
       <button type="button" data-step-btn="6" data-step-target="step-6"
         class="relative z-10 flex flex-col items-center gap-1.5 group cursor-pointer">
         <span data-step-circle
-          class="w-8 h-8 rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] transition-colors">6</span>
+          class="w-[2.2rem] h-[2.2rem] rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] transition-colors">6</span>
         <span class="font-mono text-[10px] md:text-xs text-[#FFF1C1]">Frame</span>
-      </button>
-
-      <button type="button" data-step-btn="7" data-step-target="step-7"
-        class="relative z-10 flex flex-col items-center gap-1.5 group cursor-pointer">
-        <span data-step-circle
-          class="w-8 h-8 rounded-full flex items-center justify-center font-mono text-xs font-bold border-2 border-[#2E4365] bg-[#FFFBEF] text-[#2E4365] transition-colors">7</span>
-        <span class="font-mono text-[10px] md:text-xs text-[#FFF1C1]">Ringkasan</span>
       </button>
     </div>
   </nav>
@@ -307,11 +300,9 @@
   <main class="max-w-6xl mx-auto px-6 md:px-8 mt-6 md:mt-0 pb-12">
     <form id="booking-form" novalidate>
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-        <!-- LEFT COLUMN: Outer Scrollbar Container (6px gap outside light-blue box) -->
+        <!-- LEFT COLUMN: Fixed-Frame Scrollable Form Box -->
         <div id="booking-form-scroll"
-          class="relative lg:col-span-7 lg:max-h-[78vh] lg:overflow-y-auto lg:pr-[6px] pb-2">
-          <div
-            class="bg-[#A9CEE7] border-2 border-[#2E4365] rounded-lg shadow-[6px_6px_0px_#2E4365] p-5 md:p-6 space-y-8">
+          class="relative lg:col-span-7 lg:max-h-[78vh] lg:overflow-y-auto bg-[#A9CEE7] border-2 border-[#2E4365] rounded-lg shadow-[6px_6px_0px_#2E4365] p-5 md:p-6 space-y-8">
             <!-- STEP 1: JADWAL EVENT -->
             <section id="step-1" class="space-y-3">
               <h2
@@ -698,7 +689,6 @@
                 </span>
               </div>
             </section>
-          </div>
         </div>
 
         <!-- RIGHT COLUMN: Ringkasan & Kirim (Set into Page, Static) -->
