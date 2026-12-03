@@ -276,9 +276,10 @@
 
     const startTime = performance.now();
     const fillDuration = opts.fillDuration;
-    const finishDuration = 160;
+    const finishDuration = 200;
     const exitDuration = opts.exitDuration;
     const startPct = opts.startPct || 0;
+    const creepOffsetMs = opts.creepOffsetMs || 0;
     const holdAt90 = Boolean(opts.holdAt90);
     const outgoingHold = Boolean(opts.outgoingHold);
     const showEmptyFrames = Boolean(opts.showEmptyFrames);
@@ -290,6 +291,7 @@
 
     let prevProgress = startPct;
     let finishStartTime = null;
+    let finishStartProgress = startPct;
     let exitStartTime = null;
     let outgoingFired = false;
     let finished = false;
@@ -298,6 +300,14 @@
 
     function easeInOutCubic(x) {
       return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    }
+
+    function easeOutCubic(x) {
+      return 1 - Math.pow(1 - x, 3);
+    }
+
+    function creepProgress(creepMs) {
+      return Math.min(0.99, 0.9 + 0.09 * (1 - Math.exp(-Math.max(0, creepMs) / 2400)));
     }
 
     function destroy() {
@@ -315,17 +325,21 @@
       const elapsed = now - startTime;
       const t = elapsed * 0.001;
 
-      // Compute liquid fill progress (0 -> 0.90, hold at 0.90 until page loads, then 0.90 -> 1.0)
+      // Compute liquid fill progress (0 -> 0.90, slowly creep 0.90 -> 0.99 until page loads, then current -> 1.0)
       let progress = startPct;
       let isExiting = false;
       let exitEased = 0;
 
       if (outgoingHold) {
         const raw = fillDuration > 0 ? Math.min(1, elapsed / fillDuration) : 1;
-        progress = startPct + easeInOutCubic(raw) * (0.9 - startPct);
-        if (raw >= 1 && !outgoingFired) {
-          outgoingFired = true;
-          if (typeof opts.onReached90 === 'function') opts.onReached90();
+        if (raw < 1) {
+          progress = startPct + easeInOutCubic(raw) * (0.9 - startPct);
+        } else {
+          if (!outgoingFired) {
+            outgoingFired = true;
+            if (typeof opts.onReached90 === 'function') opts.onReached90();
+          }
+          progress = creepProgress(elapsed - fillDuration);
         }
       } else {
         const rawFill = fillDuration > 0 ? Math.min(1, elapsed / fillDuration) : 1;
@@ -334,11 +348,14 @@
         if (rawFill < 1) {
           progress = fillPhase;
         } else if (holdAt90 && !pageReady) {
-          progress = 0.9;
+          progress = creepProgress(creepOffsetMs + (elapsed - fillDuration));
         } else {
-          if (finishStartTime === null) finishStartTime = now;
+          if (finishStartTime === null) {
+            finishStartTime = now;
+            finishStartProgress = Math.max(prevProgress, startPct, 0.9);
+          }
           const finishRaw = Math.min(1, (now - finishStartTime) / finishDuration);
-          progress = 0.9 + easeInOutCubic(finishRaw) * 0.1;
+          progress = finishStartProgress + easeOutCubic(finishRaw) * (1 - finishStartProgress);
 
           if (finishRaw >= 1) {
             if (exitStartTime === null) {
@@ -363,7 +380,7 @@
 
       const fillVelocity = Math.max(0, (progress - prevProgress) * 60);
       prevProgress = progress;
-      const pct = Math.round(progress * 100);
+      const pct = progress >= 0.999 ? 100 : Math.min(99, Math.floor(progress * 100));
 
       while (waveDisturbances.length && now - waveDisturbances[0].born > 1400) {
         waveDisturbances.shift();
@@ -526,10 +543,11 @@
         const clampedDeg = Math.max(-6, Math.min(6, slopeDeg * 1.4));
         const stickerY = Math.max(48, Math.min(height - 150, yCenter - 58));
         sticker.style.transform = `translate3d(-50%, ${stickerY.toFixed(1)}px, 0) rotate(${clampedDeg.toFixed(2)}deg)`;
+        if (sticker.style.opacity !== '1') sticker.style.opacity = '1';
       }
 
       if (labelEl) labelEl.textContent = `LOADING ${pct}%`;
-      if (barEl) barEl.style.width = `${pct}%`;
+      if (barEl) barEl.style.width = `${(progress * 100).toFixed(2)}%`;
 
       if (outgoingHold || !isExiting || exitEased < 1) {
         rafId = requestAnimationFrame(renderFrame);
@@ -552,10 +570,16 @@
     } else {
       const fastOnly = initialLoader.dataset.fastOnly === 'true';
       let fromTransition = false;
+      let priorCreepMs = 0;
       let seen = fastOnly;
       try {
         fromTransition = sessionStorage.getItem('pp_nav_transition') === '1';
+        const tsRaw = Number(sessionStorage.getItem('pp_nav_transition_ts') || '0');
         sessionStorage.removeItem('pp_nav_transition');
+        sessionStorage.removeItem('pp_nav_transition_ts');
+        if (fromTransition && tsRaw > 0) {
+          priorCreepMs = Math.max(0, Math.min(15000, Date.now() - tsRaw));
+        }
         if (!fastOnly) {
           seen = sessionStorage.getItem('pp_home_intro_seen') === '1';
           sessionStorage.setItem('pp_home_intro_seen', '1');
@@ -564,8 +588,13 @@
         // Ignore storage errors
       }
 
+      const resumedStart = fromTransition
+        ? Math.min(0.99, 0.9 + 0.09 * (1 - Math.exp(-priorCreepMs / 2400)))
+        : 0;
+
       activeEngine = runWaveEngine(initialLoader, {
-        startPct: fromTransition ? 0.9 : 0,
+        startPct: resumedStart,
+        creepOffsetMs: priorCreepMs,
         fillDuration: fromTransition ? 0 : seen ? 320 : 2840,
         exitDuration: seen || fromTransition ? 320 : 900,
         holdAt90: true,
@@ -609,6 +638,11 @@
       outgoingHold: true,
       showEmptyFrames: false,
       onReached90: () => {
+        try {
+          sessionStorage.setItem('pp_nav_transition_ts', String(Date.now()));
+        } catch (_) {
+          // Ignore storage errors
+        }
         window.location.href = finalUrl;
       },
     });

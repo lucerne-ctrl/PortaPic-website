@@ -28,8 +28,10 @@
   top: 0;
   left: 50%;
   z-index: 10;
+  opacity: 0;
+  transform: translate3d(-50%, 100vh, 0);
   pointer-events: none;
-  will-change: transform;
+  will-change: transform, opacity;
   transform-origin: center center;
 }
 
