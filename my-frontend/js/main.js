@@ -1034,7 +1034,7 @@ function initBookingLinks() {
         params.set('model', model);
       }
       const qs = params.toString();
-      window.location.href = qs ? `booking.html?${qs}` : 'booking.html';
+      window.location.href = qs ? `/booking?${qs}` : '/booking';
     });
   });
 }
@@ -1086,7 +1086,7 @@ function initHomePartnershipSlider() {
     if (grossEl) grossEl.textContent = formatIdr(gross);
     if (shareEl) shareEl.textContent = formatIdr(share);
     if (sessionsLabel) sessionsLabel.textContent = String(val);
-    if (bookBtn) bookBtn.href = `booking.html?model=profit_sharing&sessions=${val}`;
+    if (bookBtn) bookBtn.href = `/booking?model=profit_sharing&sessions=${val}`;
   }
 
   slider.addEventListener('input', () => sync('slider'));

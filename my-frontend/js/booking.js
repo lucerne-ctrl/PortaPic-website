@@ -473,7 +473,7 @@ function initBookingPage() {
     if (editBtn) {
       editBtn.addEventListener('click', () => {
         saveBookingDraft();
-        window.location.href = 'custom-frame.html';
+        window.location.href = '/custom-frame';
       });
     }
     if (removeBtn) {
@@ -529,7 +529,7 @@ function initBookingPage() {
     `;
     customBtn.addEventListener('click', () => {
       saveBookingDraft();
-      window.location.href = 'custom-frame.html';
+      window.location.href = '/custom-frame';
     });
     frameGrid.appendChild(customBtn);
   }
@@ -894,28 +894,92 @@ function initBookingPage() {
       submitBtn.textContent = 'Mengirim pengajuan...';
     }
 
-    try {
+    const loaderOverlay = document.getElementById('booking-loading-overlay');
+    const loaderFlash = document.getElementById('booking-loading-flash');
+    const loaderBar = document.getElementById('booking-loader-bar');
+    const loaderPct = document.getElementById('booking-loader-pct');
+    const loaderPrintCard = document.getElementById('booking-print-card');
+    const loaderStatus = document.getElementById('booking-loader-status');
+    const prefersReducedMotion =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let rafId = null;
+    let cancelled = false;
+    let apiDone = false;
+
+    function setLoaderProgress(pct) {
+      const clamped = Math.max(0, Math.min(100, pct));
+      const rounded = Math.round(clamped);
+      if (loaderBar) loaderBar.style.width = `${clamped.toFixed(1)}%`;
+      if (loaderPct) loaderPct.textContent = `${rounded}%`;
+      if (loaderPrintCard) {
+        const yPct = -108 + (clamped / 100) * 108;
+        loaderPrintCard.style.transform = `translateY(${yPct.toFixed(2)}%)`;
+      }
+    }
+
+    function closeLoader() {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (loaderFlash) {
+        loaderFlash.classList.remove('opacity-100');
+        loaderFlash.classList.add('opacity-0');
+      }
+      if (loaderOverlay) loaderOverlay.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    if (loaderOverlay) {
+      setLoaderProgress(prefersReducedMotion ? 100 : 0);
+      if (loaderStatus) loaderStatus.textContent = 'Menyiapkan Konfirmasi Booking...';
+      loaderOverlay.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    const animDuration = prefersReducedMotion ? 0 : Math.floor(Math.random() * 900) + 1100;
+
+    const minAnimationPromise = new Promise((resolve) => {
+      if (prefersReducedMotion || !loaderOverlay) {
+        setLoaderProgress(100);
+        resolve();
+        return;
+      }
+      const startTime = performance.now();
+      function tick(now) {
+        if (cancelled) return;
+        const elapsed = now - startTime;
+        const rawT = Math.min(1, elapsed / animDuration);
+        // Smooth ease-out curve; hold gently at 92% if API is still running
+        const eased = 1 - Math.pow(1 - rawT, 2.2);
+        const visualPct = apiDone ? eased * 100 : Math.min(92, eased * 96);
+        setLoaderProgress(visualPct);
+
+        if (rawT < 1) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          resolve();
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    });
+
+    const apiPromise = (async () => {
       const res = await fetch(`${baseUrl}/bookings`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        showAlert('error', 'PENGAJUAN GAGAL', data.message || 'Periksa kembali data booking Anda.');
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.classList.remove('opacity-70', 'cursor-wait');
-          submitBtn.textContent = origBtnText;
-        }
-        return;
-      }
+      apiDone = true;
+      return { ok: res.ok, status: res.status, data };
+    })();
 
-      confirmationRecord.bookingCode = data.booking_code || '';
-      confirmationRecord.booking_code = data.booking_code || '';
-      confirmationRecord.status = data.status || 'pending';
+    let apiResult;
+    try {
+      [apiResult] = await Promise.all([apiPromise, minAnimationPromise]);
     } catch (err) {
       console.error('Booking submit error:', err);
+      closeLoader();
       showAlert('error', 'KONEKSI GAGAL', 'Tidak dapat terhubung ke server Porta Pic. Pastikan backend aktif lalu coba lagi.');
       if (submitBtn) {
         submitBtn.disabled = false;
@@ -924,6 +988,21 @@ function initBookingPage() {
       }
       return;
     }
+
+    if (!apiResult.ok) {
+      closeLoader();
+      showAlert('error', 'PENGAJUAN GAGAL', (apiResult.data && apiResult.data.message) || 'Periksa kembali data booking Anda.');
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('opacity-70', 'cursor-wait');
+        submitBtn.textContent = origBtnText;
+      }
+      return;
+    }
+
+    confirmationRecord.bookingCode = apiResult.data.booking_code || '';
+    confirmationRecord.booking_code = apiResult.data.booking_code || '';
+    confirmationRecord.status = apiResult.data.status || 'pending';
 
     try {
       const serialized = JSON.stringify(confirmationRecord);
@@ -936,7 +1015,18 @@ function initBookingPage() {
       // Ignore storage quota errors
     }
 
-    window.location.href = 'confirmation.html';
+    // Complete print card to 100% and trigger camera-flash handoff into confirmation.html
+    setLoaderProgress(100);
+    if (loaderStatus) loaderStatus.textContent = 'Booking Berhasil! Membuka Konfirmasi...';
+
+    if (!prefersReducedMotion && loaderFlash) {
+      await new Promise((r) => setTimeout(r, 140));
+      loaderFlash.classList.remove('opacity-0');
+      loaderFlash.classList.add('opacity-100');
+      await new Promise((r) => setTimeout(r, 220));
+    }
+
+    window.location.href = '/confirmation';
   });
 
   // Restore in-progress booking draft when returning from custom-frame.html

@@ -20,7 +20,52 @@
       "dest": "/my-backend/app.js"
     },
     {
-      "src": "/",
+      "src": "/favicon.ico",
+      "dest": "/my-frontend/assets/images/logo.png"
+    },
+    {
+      "src": "^/index\\.html$",
+      "status": 301,
+      "headers": { "Location": "/" }
+    },
+    {
+      "src": "^/booking\\.html$",
+      "status": 301,
+      "headers": { "Location": "/booking" }
+    },
+    {
+      "src": "^/custom-frame\\.html$",
+      "status": 301,
+      "headers": { "Location": "/custom-frame" }
+    },
+    {
+      "src": "^/simulasi\\.html$",
+      "status": 301,
+      "headers": { "Location": "/simulasi" }
+    },
+    {
+      "src": "^/confirmation\\.html$",
+      "status": 301,
+      "headers": { "Location": "/confirmation" }
+    },
+    {
+      "src": "^/booking/?$",
+      "dest": "/my-frontend/booking.html"
+    },
+    {
+      "src": "^/custom-frame/?$",
+      "dest": "/my-frontend/custom-frame.html"
+    },
+    {
+      "src": "^/simulasi/?$",
+      "dest": "/my-frontend/simulasi.html"
+    },
+    {
+      "src": "^/confirmation/?$",
+      "dest": "/my-frontend/confirmation.html"
+    },
+    {
+      "src": "^/$",
       "dest": "/my-frontend/index.html"
     },
     {

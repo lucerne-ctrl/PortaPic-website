@@ -9,7 +9,7 @@
   <meta name="keywords" content="booking photobooth solo, jadwal photobooth solo raya, pesan paket photobooth, sewa photobooth unlimited, partnership event solo, Porta Pic" />
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#2E4365" />
-  <link rel="canonical" href="https://portapic-website.vercel.app/booking.html" />
+  <link rel="canonical" href="https://portapic-website.vercel.app/booking" />
 
   <!-- Favicons -->
   <link rel="icon" type="image/png" href="assets/images/logo.png" />
@@ -21,7 +21,7 @@
   <meta property="og:locale" content="id_ID" />
   <meta property="og:title" content="Booking Jadwal Photobooth — Porta Pic Solo" />
   <meta property="og:description" content="Cek ketersediaan tanggal acara dan pesan paket photobooth Porta Pic (Reguler atau Partnership Event) secara online." />
-  <meta property="og:url" content="https://portapic-website.vercel.app/booking.html" />
+  <meta property="og:url" content="https://portapic-website.vercel.app/booking" />
   <meta property="og:image" content="https://portapic-website.vercel.app/assets/images/og-preview.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -186,12 +186,12 @@
 <body class="booking-tactile-bg text-porta-blue-deep font-body antialiased overflow-x-clip">
   <!-- Top Header Bar -->
   <header class="w-full max-w-6xl mx-auto px-6 md:px-8 py-4 flex items-center justify-between gap-3">
-    <a href="index.html"
+    <a href="/"
       class="inline-flex items-center gap-1.5 rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-xs uppercase px-5 py-2 border-2 border-[#2E4365] shadow-[3px_3px_0px_#2E4365] active:translate-y-[2px] active:shadow-[1px_1px_0px_#2E4365] transition-all">
       KEMBALI
     </a>
 
-    <a href="index.html" class="inline-flex items-center gap-2.5 group">
+    <a href="/" class="inline-flex items-center gap-2.5 group">
       <span class="w-7 h-7 rounded bg-[#2E4365] overflow-hidden flex items-center justify-center shrink-0">
         <img src="assets/images/logo.png" alt="Porta Pic Logo" class="w-7 h-7 rounded object-cover"
           onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
@@ -784,7 +784,7 @@
     <div class="max-w-6xl mx-auto px-6 md:px-8 pt-8 pb-12 md:pt-10 md:pb-12">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10">
         <div>
-          <a href="index.html" class="inline-flex items-center gap-3 group">
+          <a href="/" class="inline-flex items-center gap-3 group">
             <span class="w-8 h-8 rounded-md bg-[#2E4365] overflow-hidden flex items-center justify-center shrink-0">
               <img src="assets/images/logo.png" alt="Porta Pic Logo" class="w-8 h-8 rounded-md object-cover"
                 onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
@@ -806,12 +806,12 @@
         <div>
           <h3 class="font-body text-xs md:text-sm text-[#FFF1C1] mb-4">Navigasi</h3>
           <ul class="space-y-3 font-body text-xs md:text-sm text-[#FFF1C1]">
-            <li><a href="index.html#layanan" class="hover:opacity-80 transition-opacity">Layanan</a></li>
-            <li><a href="index.html#paket" class="hover:opacity-80 transition-opacity">Paket</a></li>
-            <li><a href="index.html#galeri" class="hover:opacity-80 transition-opacity">Galeri</a></li>
-            <li><a href="index.html#jadwal" class="hover:opacity-80 transition-opacity">Jadwal</a></li>
-            <li><a href="index.html#simulasi" class="hover:opacity-80 transition-opacity">Simulasi</a></li>
-            <li><a href="index.html#faq" class="hover:opacity-80 transition-opacity">FAQ</a></li>
+            <li><a href="/#layanan" class="hover:opacity-80 transition-opacity">Layanan</a></li>
+            <li><a href="/#paket" class="hover:opacity-80 transition-opacity">Paket</a></li>
+            <li><a href="/#galeri" class="hover:opacity-80 transition-opacity">Galeri</a></li>
+            <li><a href="/#jadwal" class="hover:opacity-80 transition-opacity">Jadwal</a></li>
+            <li><a href="/#simulasi" class="hover:opacity-80 transition-opacity">Simulasi</a></li>
+            <li><a href="/#faq" class="hover:opacity-80 transition-opacity">FAQ</a></li>
           </ul>
         </div>
 
@@ -841,6 +841,60 @@
       </div>
     </div>
   </footer>
+
+  <!-- Full-Screen Photobooth Print-Slot Submitting Overlay -->
+  <div id="booking-loading-overlay" role="dialog" aria-modal="true" aria-labelledby="booking-loader-title"
+    class="hidden fixed inset-0 z-[90] booking-loader-bg flex flex-col items-center justify-center px-6 select-none">
+    <!-- Camera Flash Transition Layer -->
+    <div id="booking-loading-flash" aria-hidden="true"
+      class="pointer-events-none fixed inset-0 z-20 bg-white opacity-0"></div>
+
+    <div class="relative z-10 w-full max-w-sm flex flex-col items-center text-center">
+      <!-- Heading -->
+      <h2 id="booking-loader-title"
+        class="font-display font-extrabold text-3xl md:text-4xl text-[#2E4365] [text-shadow:2px_2px_0px_#EBBA5E] tracking-tight mb-6">
+        Submitting<span class="submitting-dots" aria-hidden="true"></span>
+      </h2>
+
+      <!-- Printer Dispenser Slot & Masked Emerging 2R Print Area -->
+      <div class="relative w-52 sm:w-56">
+        <!-- Dark-Blue Printer Slot Cap -->
+        <div aria-hidden="true"
+          class="relative z-20 mx-auto w-full h-3.5 rounded-full bg-[#2E4365] shadow-[0_3px_0_rgba(46,67,101,0.22)]">
+        </div>
+
+        <!-- Dashed Guide Frame & Overflow-Hidden Print Mask -->
+        <div
+          class="relative -mt-1.5 mx-2 pt-3 pb-4 px-4 border-2 border-t-0 border-dashed border-[#2E4365]/45 rounded-b-lg overflow-hidden bg-[#FFF1C1]/35 flex justify-center">
+          <!-- Emerging Single-Photo 2R Print Card (2.5 : 3.5) -->
+          <div id="booking-print-card"
+            class="print-card-2r w-40 sm:w-44 bg-[#FFFBEF] border-2 border-[#2E4365] rounded-sm shadow-[4px_4px_0px_#2E4365] p-2.5 pb-3 flex flex-col justify-between"
+            style="transform: translateY(-108%);">
+            <div
+              class="flex-1 bg-[#2E4365] border border-[#2E4365] rounded-[2px] flex items-center justify-center p-4 overflow-hidden">
+              <img src="assets/images/logo.png" alt="Porta Pic" class="w-20 h-20 object-contain rounded-md" />
+            </div>
+            <div class="pt-2 flex items-center justify-between font-mono text-[10px] font-bold text-[#2E4365]">
+              <span>[Porta Pic]</span>
+              <span class="opacity-75">2R</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Subtext & Horizontal Progress Bar -->
+      <p id="booking-loader-status" class="mt-6 font-mono text-xs text-[#2E4365] font-bold">
+        Menyiapkan Konfirmasi Booking...
+      </p>
+      <div class="mt-2.5 w-full flex items-center gap-3">
+        <div
+          class="flex-1 h-3 rounded-full bg-[#FFF1C1] border-2 border-[#2E4365] overflow-hidden shadow-[2px_2px_0px_#2E4365]">
+          <div id="booking-loader-bar" class="h-full rounded-full bg-[#E87F00]" style="width: 0%;"></div>
+        </div>
+        <span id="booking-loader-pct" class="w-10 text-right font-mono text-xs font-bold text-[#2E4365]">0%</span>
+      </div>
+    </div>
+  </div>
 
   <!-- Scripts -->
   <!-- Top-layer animated grain overlay (matches homepage) -->

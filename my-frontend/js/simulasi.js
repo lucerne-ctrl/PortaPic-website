@@ -94,7 +94,7 @@ function initPhotoboothSimulation() {
     });
     if (activeFrameLabel) activeFrameLabel.textContent = activeFrame;
     if (bookingLink) {
-      bookingLink.href = `booking.html?frame=${encodeURIComponent(activeFrame)}`;
+      bookingLink.href = `/booking?frame=${encodeURIComponent(activeFrame)}`;
     }
     try {
       sessionStorage.setItem('portapic_sim_frame', activeFrame);

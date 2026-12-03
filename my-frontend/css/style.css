@@ -96,3 +96,47 @@
     radial-gradient(rgba(255, 241, 193, 0.06) 0.75px, transparent 0.75px);
   background-size: 100% 100%, 100% 100%, 8px 8px;
 }
+
+/* Photobooth Print-Slot Submitting Loader Overlay */
+.booking-loader-bg {
+  background-color: #FFFBEF;
+  background-image:
+    radial-gradient(circle at 16% 18%, rgba(235, 186, 94, 0.22) 0%, transparent 46%),
+    radial-gradient(circle at 84% 82%, rgba(46, 67, 101, 0.1) 0%, transparent 48%),
+    radial-gradient(rgba(46, 67, 101, 0.07) 0.75px, transparent 0.75px);
+  background-size: 100% 100%, 100% 100%, 7px 7px;
+}
+
+.print-card-2r {
+  aspect-ratio: 2.5 / 3.5;
+  will-change: transform;
+}
+
+#booking-loading-flash {
+  transition: opacity 200ms ease-out;
+}
+
+@keyframes submittingDots {
+  0%, 20% { content: ''; }
+  40% { content: '.'; }
+  65% { content: '..'; }
+  90%, 100% { content: '...'; }
+}
+
+.submitting-dots::after {
+  content: '...';
+  display: inline-block;
+  width: 1.2em;
+  text-align: left;
+  animation: submittingDots 1.2s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #booking-loading-flash {
+    transition: none;
+  }
+  .submitting-dots::after {
+    animation: none;
+    content: '...';
+  }
+}
