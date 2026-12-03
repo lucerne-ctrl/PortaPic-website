@@ -734,7 +734,8 @@ function initCustomFrameBuilder() {
       } catch (_) {
         // Ignore storage quota errors
       }
-      window.location.href = '/booking?customFrame=saved';
+      const resolve = window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.resolveUrl;
+      window.location.href = resolve ? resolve('/booking?customFrame=saved') : '/booking?customFrame=saved';
     });
   }
 

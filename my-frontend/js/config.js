@@ -1,4 +1,4 @@
-// Frontend API configuration — relative same-origin '/api' in production, local Express in dev
+// Frontend API & Local Dev Clean-URL Compatibility Configuration
 (function () {
   const host = window.location.hostname;
   const isLocal =
@@ -12,7 +12,60 @@
     ? `http://${localHost}:3000/api`
     : '/api';
 
+  const LOCAL_PAGE_MAP = {
+    '/': 'index.html',
+    '/booking': 'booking.html',
+    '/custom-frame': 'custom-frame.html',
+    '/simulasi': 'simulasi.html',
+    '/confirmation': 'confirmation.html',
+  };
+
+  function resolveUrl(cleanPath) {
+    if (!isLocal || !cleanPath || typeof cleanPath !== 'string') return cleanPath;
+    if (!cleanPath.startsWith('/') || cleanPath.startsWith('//')) return cleanPath;
+
+    const match = /^(\/[^?#]*)(\?[^#]*)?(#.*)?$/.exec(cleanPath);
+    if (!match) return cleanPath;
+    const base = match[1].replace(/\/+$/, '') || '/';
+    const query = match[2] || '';
+    const hash = match[3] || '';
+    const mapped = LOCAL_PAGE_MAP[base];
+    return mapped ? `${mapped}${query}${hash}` : cleanPath;
+  }
+
   window.PORTAPIC_CONFIG = {
     API_BASE_URL,
+    isLocal,
+    resolveUrl,
   };
+
+  // On local Live Server, rewrite clean-URL links (/booking, /, /#paket, etc.) to *.html automatically
+  if (isLocal) {
+    function rewriteLocalAnchors() {
+      document.querySelectorAll('a[href^="/"]').forEach((anchor) => {
+        const href = anchor.getAttribute('href');
+        if (!href || href.startsWith('//')) return;
+        const resolved = resolveUrl(href);
+        if (resolved !== href) anchor.setAttribute('href', resolved);
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', rewriteLocalAnchors);
+    } else {
+      rewriteLocalAnchors();
+    }
+
+    document.addEventListener('click', (e) => {
+      const anchor = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!anchor) return;
+      const href = anchor.getAttribute('href');
+      if (!href || !href.startsWith('/') || href.startsWith('//')) return;
+      const resolved = resolveUrl(href);
+      if (resolved !== href) {
+        e.preventDefault();
+        window.location.href = resolved;
+      }
+    });
+  }
 })();

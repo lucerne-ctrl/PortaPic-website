@@ -473,7 +473,7 @@ function initBookingPage() {
     if (editBtn) {
       editBtn.addEventListener('click', () => {
         saveBookingDraft();
-        window.location.href = '/custom-frame';
+        window.location.href = (window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.resolveUrl) ? window.PORTAPIC_CONFIG.resolveUrl('/custom-frame') : '/custom-frame';
       });
     }
     if (removeBtn) {
@@ -529,7 +529,7 @@ function initBookingPage() {
     `;
     customBtn.addEventListener('click', () => {
       saveBookingDraft();
-      window.location.href = '/custom-frame';
+      window.location.href = (window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.resolveUrl) ? window.PORTAPIC_CONFIG.resolveUrl('/custom-frame') : '/custom-frame';
     });
     frameGrid.appendChild(customBtn);
   }
@@ -1026,7 +1026,7 @@ function initBookingPage() {
       await new Promise((r) => setTimeout(r, 220));
     }
 
-    window.location.href = '/confirmation';
+    window.location.href = (window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.resolveUrl) ? window.PORTAPIC_CONFIG.resolveUrl('/confirmation') : '/confirmation';
   });
 
   // Restore in-progress booking draft when returning from custom-frame.html

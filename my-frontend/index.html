@@ -238,9 +238,41 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="css/home-loader.css" />
 </head>
 
 <body class="bg-[#2E4365] text-porta-blue-deep font-body antialiased overflow-x-hidden transition-colors duration-500">
+  <!-- Concept 3: Y2K Soda-Label Wave & Floating Sticker Homepage Loader -->
+  <div id="home-fizz-loader" role="status" aria-live="polite" aria-label="Memuat Porta Pic">
+    <canvas id="home-fizz-canvas" aria-hidden="true"></canvas>
+
+    <!-- Buoyant Floating Porta Pic Sticker Badge -->
+    <div id="home-fizz-sticker">
+      <div class="fizz-sticker-badge">
+        <span class="w-10 h-10 rounded-full bg-[#2E4365] overflow-hidden flex items-center justify-center shrink-0 border-2 border-[#2E4365]">
+          <img src="assets/images/logo.png" alt="Porta Pic" class="w-10 h-10 object-cover" />
+        </span>
+        <span class="font-display font-black uppercase text-xl sm:text-2xl tracking-wide text-[#2E4365] leading-none">
+          PORTA PIC
+        </span>
+      </div>
+    </div>
+
+    <!-- Bottom Pill Progress Bar -->
+    <div class="absolute bottom-10 left-1/2 -translate-x-1/2 z-20 w-[min(320px,calc(100vw-48px))] flex flex-col items-center gap-2">
+      <span id="home-fizz-label"
+        class="font-display font-extrabold uppercase text-sm sm:text-base tracking-widest text-[#FFF1C1] [text-shadow:2px_2px_0px_#2E4365]">
+        LOADING 0%
+      </span>
+      <div class="w-full h-4 rounded-full bg-[#FFF1C1] border-2 border-[#2E4365] shadow-[4px_4px_0px_#2E4365] overflow-hidden p-0.5">
+        <div id="home-fizz-bar" class="h-full rounded-full bg-[#E87F00]" style="width: 0%;"></div>
+      </div>
+    </div>
+
+    <!-- Soft Camera-Flash Exit Pulse -->
+    <div id="home-fizz-flash" aria-hidden="true"></div>
+  </div>
+
   <!-- Fixed WebGL Watercolor Background Canvas -->
   <canvas id="bg-canvas" aria-hidden="true" class="fixed inset-0 -z-10 w-full h-full pointer-events-none"></canvas>
 
@@ -1412,6 +1444,7 @@
   <div id="booking-modal-root" aria-hidden="true"></div>
 
   <!-- Scripts -->
+  <script src="js/home-loader.js"></script>
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>

@@ -1035,7 +1035,9 @@ function initBookingLinks() {
         params.set('model', model);
       }
       const qs = params.toString();
-      window.location.href = qs ? `/booking?${qs}` : '/booking';
+      const target = qs ? `/booking?${qs}` : '/booking';
+      const resolve = window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.resolveUrl;
+      window.location.href = resolve ? resolve(target) : target;
     });
   });
 }
@@ -1087,7 +1089,9 @@ function initHomePartnershipSlider() {
     if (grossEl) grossEl.textContent = formatIdr(gross);
     if (shareEl) shareEl.textContent = formatIdr(share);
     if (sessionsLabel) sessionsLabel.textContent = String(val);
-    if (bookBtn) bookBtn.href = `/booking?model=profit_sharing&sessions=${val}`;
+    const bookTarget = `/booking?model=profit_sharing&sessions=${val}`;
+    const resolve = window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.resolveUrl;
+    if (bookBtn) bookBtn.href = resolve ? resolve(bookTarget) : bookTarget;
   }
 
   slider.addEventListener('input', () => sync('slider'));
