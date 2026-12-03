@@ -1128,7 +1128,10 @@ function initWaBubbleCycle() {
   if (!bubble) return;
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const messages = ['Hubungi Kami', 'Bingung?'];
+  const messages = [
+    { text: 'Hubungi Kami', duration: 12000 },
+    { text: 'Bingung?', duration: 4000 },
+  ];
   let idx = 0;
   let paused = false;
   const parent = bubble.closest('a');
@@ -1137,15 +1140,23 @@ function initWaBubbleCycle() {
     parent.addEventListener('mouseleave', () => { paused = false; });
   }
 
-  setInterval(() => {
-    if (paused) return;
-    bubble.classList.add('is-hidden');
+  function scheduleNext() {
     setTimeout(() => {
-      idx = (idx + 1) % messages.length;
-      bubble.textContent = messages[idx];
-      requestAnimationFrame(() => {
-        bubble.classList.remove('is-hidden');
-      });
-    }, 360);
-  }, 4000);
+      if (paused) {
+        scheduleNext();
+        return;
+      }
+      bubble.classList.add('is-hidden');
+      setTimeout(() => {
+        idx = (idx + 1) % messages.length;
+        bubble.textContent = messages[idx].text;
+        requestAnimationFrame(() => {
+          bubble.classList.remove('is-hidden');
+        });
+        scheduleNext();
+      }, 360);
+    }, messages[idx].duration);
+  }
+
+  scheduleNext();
 }
