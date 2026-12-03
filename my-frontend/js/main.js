@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initEventCalendar();
   initFaqAccordion();
   initBookingLinks();
+  initWaBubbleCycle();
 });
 
 function initHeaderNavigation() {
@@ -1120,4 +1121,31 @@ function initHomePartnershipSlider() {
   }
 
   sync('slider');
+}
+
+function initWaBubbleCycle() {
+  const bubble = document.getElementById('wa-chat-bubble');
+  if (!bubble) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const messages = ['Hubungi Kami', 'Bingung?'];
+  let idx = 0;
+  let paused = false;
+  const parent = bubble.closest('a');
+  if (parent) {
+    parent.addEventListener('mouseenter', () => { paused = true; });
+    parent.addEventListener('mouseleave', () => { paused = false; });
+  }
+
+  setInterval(() => {
+    if (paused) return;
+    bubble.classList.add('is-hidden');
+    setTimeout(() => {
+      idx = (idx + 1) % messages.length;
+      bubble.textContent = messages[idx];
+      requestAnimationFrame(() => {
+        bubble.classList.remove('is-hidden');
+      });
+    }, 360);
+  }, 4000);
 }

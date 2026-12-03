@@ -217,6 +217,24 @@
       cursor: grab;
       transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
     }
+
+    .wa-bubble-pop {
+      transform-origin: right center;
+      transition: transform 480ms cubic-bezier(0.34, 1.35, 0.64, 1), opacity 360ms ease, background-color 200ms ease;
+      will-change: transform, opacity;
+    }
+
+    .wa-bubble-pop.is-hidden {
+      opacity: 0;
+      transform: translateX(16px) scale(0.18);
+      transition: transform 320ms cubic-bezier(0.4, 0, 0.2, 1), opacity 260ms ease, background-color 200ms ease;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .wa-bubble-pop {
+        transition: none;
+      }
+    }
   </style>
 </head>
 
@@ -276,29 +294,10 @@
           class="font-body uppercase text-[#2E4365] text-xs tracking-wide px-3.5 py-2 md:py-1.5 rounded-md text-center transition-all duration-150 bg-transparent border-2 border-transparent hover:bg-[#F2D595]/50">
           FAQ
         </a>
-        <!-- Mobile WhatsApp Button (inside hamburger drawer, bottom centered, circular icon left + text right) -->
-        <a href="https://wa.me/6282233094437?text=Halo%20tim%20Porta%20Pic!%20%F0%9F%91%8B%F0%9F%93%B8%0ASaya%20ingin%20bertanya%20lebih%20lanjut%20mengenai%20booking%20photobooth%20yang%20anda%20tawarkan!" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"
-          class="flex md:hidden items-center justify-center gap-2 mt-1 font-body uppercase text-[#2E4365] text-xs tracking-wide py-2 rounded-md hover:bg-[#F2D595]/50 transition-all">
-          <span class="w-7 h-7 rounded-full bg-[#25D366] text-white inline-flex items-center justify-center shrink-0">
-            <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.33-1.66a11.84 11.84 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42ZM12.07 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.84 9.84 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.9 7c0 5.46-4.44 9.89-9.89 9.89Zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z" />
-            </svg>
-          </span>
-          <span>WhatsApp</span>
-        </a>
       </nav>
 
-      <!-- Right: WhatsApp (Desktop) + CTA Button + Mobile Hamburger -->
+      <!-- Right: CTA Button + Mobile Hamburger -->
       <div data-header-pill class="flex items-center gap-2.5 shrink-0 rounded-full p-1.5 transition-all duration-200">
-        <a href="https://wa.me/6282233094437?text=Halo%20tim%20Porta%20Pic!%20%F0%9F%91%8B%F0%9F%93%B8%0ASaya%20ingin%20bertanya%20lebih%20lanjut%20mengenai%20booking%20photobooth%20yang%20anda%20tawarkan!" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"
-          class="hidden md:inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] text-white shadow-[3px_3px_0px_#2E4365] active:translate-y-[2px] active:shadow-[1px_1px_0px_#2E4365] transition-all cursor-pointer">
-          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.33-1.66a11.84 11.84 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42ZM12.07 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.84 9.84 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.9 7c0 5.46-4.44 9.89-9.89 9.89Zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z" />
-          </svg>
-        </a>
-
         <button type="button" data-open-booking
           class="rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body uppercase text-xs md:text-sm tracking-wider px-4 py-2 md:px-6 md:py-2.5 shadow-[3px_3px_0px_#8A3B08] active:translate-y-[2px] active:shadow-[1px_1px_0px_#8A3B08] transition-all cursor-pointer">
           BOOK NOW
@@ -1350,8 +1349,8 @@
           <h3 class="font-body text-xs md:text-sm text-[#FFF1C1] mb-4">Kontak &amp; Media Sosial</h3>
           <ul class="space-y-3 font-body text-xs md:text-sm text-[#FFF1C1]">
             <li>
-              <a href="https://wa.me/6282233094437?text=Halo%20tim%20Porta%20Pic!%20%F0%9F%91%8B%F0%9F%93%B8%0ASaya%20ingin%20bertanya%20lebih%20lanjut%20mengenai%20booking%20photobooth%20yang%20anda%20tawarkan!" target="_blank" rel="noopener noreferrer"
-                class="hover:opacity-80 transition-opacity">
+              <a href="https://wa.me/6282233094437?text=Halo%20tim%20Porta%20Pic!%20%F0%9F%91%8B%F0%9F%93%B8%0ASaya%20ingin%20bertanya%20lebih%20lanjut%20mengenai%20booking%20photobooth%20yang%20anda%20tawarkan!"
+                target="_blank" rel="noopener noreferrer" class="hover:opacity-80 transition-opacity">
                 WhatsApp +62 822-3309-4437
               </a>
             </li>
@@ -1389,6 +1388,23 @@
       </div>
     </div>
   </footer>
+
+  <!-- Floating Bottom-Right WhatsApp Help Center Button -->
+  <a href="https://wa.me/6282233094437?text=Halo%20tim%20Porta%20Pic!%20%F0%9F%91%8B%F0%9F%93%B8%0ASaya%20ingin%20bertanya%20lebih%20lanjut%20mengenai%20booking%20photobooth%20yang%20anda%20tawarkan!"
+    target="_blank" rel="noopener noreferrer" aria-label="Hubungi Kami via WhatsApp"
+    class="fixed bottom-[60px] right-[30px] z-50 inline-flex items-center gap-3 group cursor-pointer">
+    <span id="wa-chat-bubble"
+      class="wa-bubble-pop relative bg-[#FFFBEF] group-hover:bg-[#FFF1C1] text-[#2E4365] font-body text-xs tracking-wide px-4 py-2 rounded-2xl rounded-br-sm shadow-md whitespace-nowrap">
+      Hubungi Kami
+    </span>
+    <span
+      class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-[#25D366] group-hover:bg-[#1ebe5d] text-white shadow-md group-active:translate-y-[1px] transition-all shrink-0">
+      <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.33-1.66a11.84 11.84 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42ZM12.07 21.8h-.01a9.86 9.86 0 0 1-5.03-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.84 9.84 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.13 1.03 7 2.9a9.83 9.83 0 0 1 2.9 7c0 5.46-4.44 9.89-9.89 9.89Zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.21 5.09 4.5.71.31 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35Z" />
+      </svg>
+    </span>
+  </a>
 
   <!-- Booking Modal Container -->
   <div id="booking-modal-root" aria-hidden="true"></div>
