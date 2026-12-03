@@ -6,7 +6,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function initCustomFrameBuilder() {
   const previewFrame = document.getElementById('preview-frame');
-  const configScroll = document.getElementById('cf-config-scroll');
   if (!previewFrame) return;
 
   const SAMPLE_PHOTOS = [
@@ -77,7 +76,6 @@ function initCustomFrameBuilder() {
   const elUploadToast = document.getElementById('cf-upload-toast');
   const elLayoutWrap = document.getElementById('cf-layout-wrap');
   const elLayoutOptions = document.getElementById('cf-layout-options');
-  const elGapWrap = document.getElementById('cf-gap-wrap');
 
   const badgeFormat = document.getElementById('badge-format');
   const badgeOrient = document.getElementById('badge-orient');
@@ -97,12 +95,6 @@ function initCustomFrameBuilder() {
     if (state.font === 'playful') return '"Phudu", sans-serif';
     if (state.font === 'bold') return '"Archivo Black", sans-serif';
     return '"Space Mono", monospace';
-  }
-
-  function syncGapVisibility() {
-    if (elGapWrap) {
-      elGapWrap.classList.toggle('hidden', state.style === 'merged');
-    }
   }
 
   function renderLayoutOptions() {
@@ -333,7 +325,6 @@ function initCustomFrameBuilder() {
     }
     syncRefPreview();
     syncPreviewModeToggle();
-    syncGapVisibility();
     renderLayoutOptions();
     renderPreview();
   }
@@ -373,19 +364,6 @@ function initCustomFrameBuilder() {
       state.mode = btn.dataset.previewMode;
       syncPreviewModeToggle();
       renderPreview();
-    });
-  });
-
-  // Jump tabs
-  document.querySelectorAll('[data-jump-target]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const target = document.getElementById(btn.dataset.jumpTarget);
-      if (!target) return;
-      if (window.innerWidth >= 1024 && configScroll) {
-        configScroll.scrollTo({ top: target.offsetTop - 52, behavior: 'smooth' });
-      } else {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
     });
   });
 
@@ -445,7 +423,6 @@ function initCustomFrameBuilder() {
     btn.addEventListener('click', () => {
       state.style = btn.dataset.cfStyle;
       syncButtonGroup('[data-cf-style]', 'cfStyle', state.style);
-      syncGapVisibility();
       renderPreview();
     });
   });

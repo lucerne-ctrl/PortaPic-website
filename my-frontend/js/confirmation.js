@@ -270,13 +270,33 @@ function initConfirmationBackground() {
   window.addEventListener('resize', syncCanvasSize);
 
   const clock = new THREE.Clock();
+  let bgRafId = null;
+
   function renderBg() {
+    if (document.hidden) {
+      bgRafId = null;
+      return;
+    }
     syncCanvasSize();
     uniforms.uTime.value = prefersReducedMotion ? 0.0 : clock.getElapsedTime();
     renderer.render(scene, camera);
-    requestAnimationFrame(renderBg);
+    if (!prefersReducedMotion) {
+      bgRafId = requestAnimationFrame(renderBg);
+    }
   }
-  requestAnimationFrame(renderBg);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (bgRafId) {
+        cancelAnimationFrame(bgRafId);
+        bgRafId = null;
+      }
+    } else if (!bgRafId && !prefersReducedMotion) {
+      bgRafId = requestAnimationFrame(renderBg);
+    }
+  });
+
+  renderBg();
 }
 
 function initTopGrainOverlay() {
@@ -331,13 +351,31 @@ function initTopGrainOverlay() {
   drawFrame();
   if (prefersReducedMotion) return;
 
+  let grainRafId = null;
+
   function loop(now) {
+    if (document.hidden) {
+      grainRafId = null;
+      return;
+    }
     if (now - lastDraw >= FRAME_INTERVAL) {
       lastDraw = now;
       frameIndex = (frameIndex + 1) % FRAME_COUNT;
       drawFrame();
     }
-    requestAnimationFrame(loop);
+    grainRafId = requestAnimationFrame(loop);
   }
-  requestAnimationFrame(loop);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (grainRafId) {
+        cancelAnimationFrame(grainRafId);
+        grainRafId = null;
+      }
+    } else if (!grainRafId) {
+      grainRafId = requestAnimationFrame(loop);
+    }
+  });
+
+  grainRafId = requestAnimationFrame(loop);
 }

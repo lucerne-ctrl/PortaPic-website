@@ -5,7 +5,6 @@
   const sticker = document.getElementById('home-fizz-sticker');
   const labelEl = document.getElementById('home-fizz-label');
   const barEl = document.getElementById('home-fizz-bar');
-  const flashEl = document.getElementById('home-fizz-flash');
 
   if (!loader || !canvas) return;
 
@@ -298,6 +297,7 @@
   let exitStartTime = null;
   const exitDuration = seen ? 320 : 900;
   let finished = false;
+  let rafId = null;
   const progressWrap = labelEl ? labelEl.parentElement : null;
 
   function renderFrame(now) {
@@ -519,9 +519,10 @@
     if (barEl) barEl.style.width = `${pct}%`;
 
     if (!isExiting || exitEased < 1) {
-      requestAnimationFrame(renderFrame);
+      rafId = requestAnimationFrame(renderFrame);
     } else {
       finished = true;
+      if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
       window.removeEventListener('wheel', preventScroll);
       window.removeEventListener('touchmove', preventScroll);
@@ -530,5 +531,5 @@
     }
   }
 
-  requestAnimationFrame(renderFrame);
+  rafId = requestAnimationFrame(renderFrame);
 })();

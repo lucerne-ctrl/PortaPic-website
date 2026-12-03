@@ -1,4 +1,4 @@
-/* Concept 3: Y2K Soda-Label Wave & Floating Sticker Homepage Loader */
+/* Homepage Y2K Soda-Label Wave & Floating Sticker Loader */
 
 #home-fizz-loader {
   position: fixed;
@@ -13,14 +13,6 @@
     radial-gradient(circle at 20% 15%, rgba(232, 127, 0, 0.1) 0%, transparent 45%);
   background-size: 7px 7px, 100% 100%;
   user-select: none;
-  transition: opacity 340ms ease, transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: opacity, transform;
-}
-
-#home-fizz-loader.is-exiting {
-  opacity: 0;
-  transform: scale(1.03);
-  pointer-events: none;
 }
 
 #home-fizz-canvas {
@@ -52,20 +44,6 @@
     5px 5px 0px #2E4365;
   border-radius: 9999px;
   padding: 0.65rem 1.35rem 0.65rem 0.85rem;
-}
-
-#home-fizz-flash {
-  position: absolute;
-  inset: 0;
-  z-index: 30;
-  background-color: #FFFBEF;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 180ms ease-out;
-}
-
-#home-fizz-flash.is-flashing {
-  opacity: 0.92;
 }
 
 @media (prefers-reduced-motion: reduce) {

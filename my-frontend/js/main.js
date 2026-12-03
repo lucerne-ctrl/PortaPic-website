@@ -261,10 +261,48 @@ function initGalleryCarousel() {
       card.style.transform = `translateY(${yOffset.toFixed(1)}px) scale(${scale.toFixed(4)}) rotate(${phys.angle.toFixed(2)}deg)`;
     });
 
-    requestAnimationFrame(animate);
+    if (!galleryVisible || document.hidden) {
+      galleryRafId = null;
+      return;
+    }
+    galleryRafId = requestAnimationFrame(animate);
   }
 
-  requestAnimationFrame(animate);
+  let galleryVisible = true;
+  let galleryRafId = null;
+
+  function startGalleryLoop() {
+    if (!galleryRafId && galleryVisible && !document.hidden) {
+      galleryRafId = requestAnimationFrame(animate);
+    }
+  }
+
+  function stopGalleryLoop() {
+    if (galleryRafId) {
+      cancelAnimationFrame(galleryRafId);
+      galleryRafId = null;
+    }
+  }
+
+  if (typeof IntersectionObserver !== 'undefined') {
+    const section = track.closest('section') || track;
+    const io = new IntersectionObserver(
+      (entries) => {
+        galleryVisible = Boolean(entries[0] && entries[0].isIntersecting);
+        if (galleryVisible) startGalleryLoop();
+        else stopGalleryLoop();
+      },
+      { rootMargin: '120px 0px' }
+    );
+    io.observe(section);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopGalleryLoop();
+    else startGalleryLoop();
+  });
+
+  startGalleryLoop();
 }
 
 function initEventCalendar() {
@@ -820,9 +858,25 @@ function initWatercolorBackground() {
     }
 
     renderer.render(scene, camera);
-    requestAnimationFrame(renderBg);
+    if (!document.hidden) {
+      bgRafId = requestAnimationFrame(renderBg);
+    } else {
+      bgRafId = null;
+    }
   }
-  requestAnimationFrame(renderBg);
+
+  let bgRafId = null;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (bgRafId) {
+        cancelAnimationFrame(bgRafId);
+        bgRafId = null;
+      }
+    } else if (!bgRafId) {
+      bgRafId = requestAnimationFrame(renderBg);
+    }
+  });
+  bgRafId = requestAnimationFrame(renderBg);
 }
 
 function initTopGrainOverlay() {
@@ -881,16 +935,33 @@ function initTopGrainOverlay() {
   drawFrame();
   if (prefersReducedMotion) return;
 
+  let grainRafId = null;
+
   function loop(now) {
+    if (document.hidden) {
+      grainRafId = null;
+      return;
+    }
     if (now - lastDraw >= FRAME_INTERVAL) {
       lastDraw = now;
       frameIndex = (frameIndex + 1) % FRAME_COUNT;
       drawFrame();
     }
-    requestAnimationFrame(loop);
+    grainRafId = requestAnimationFrame(loop);
   }
 
-  requestAnimationFrame(loop);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (grainRafId) {
+        cancelAnimationFrame(grainRafId);
+        grainRafId = null;
+      }
+    } else if (!grainRafId) {
+      grainRafId = requestAnimationFrame(loop);
+    }
+  });
+
+  grainRafId = requestAnimationFrame(loop);
 }
 
 function initSmoothScroll() {

@@ -90,7 +90,6 @@ function initBookingPage() {
   const inputEndTime = document.getElementById('input-end-time');
   const inputGuests = document.getElementById('input-guests');
   const inputPic = document.getElementById('input-pic');
-  const inputCustomFrame = document.getElementById('input-custom-frame');
   const inputPsSessions = document.getElementById('input-ps-sessions');
   const inputPsSessionsNum = document.getElementById('input-ps-sessions-num');
   const psTooltip = document.getElementById('ps-slider-tooltip');
@@ -502,7 +501,7 @@ function initBookingPage() {
 
       card.className = `bg-[#FFFBEF] border-2 ${selected ? 'border-[#E87F00] ring-2 ring-[#E87F00]' : 'border-[#2E4365]'} rounded-md p-1.5 flex flex-col justify-between text-left transition-all cursor-pointer`;
       card.innerHTML = `
-        <img src="${tpl.img}" alt="${tpl.code}" class="w-full h-24 object-cover rounded-sm block" />
+        <img src="${tpl.img}" alt="${tpl.code}" loading="lazy" decoding="async" class="w-full h-24 object-cover rounded-sm block" />
         <div class="flex items-center justify-between mt-1.5 px-0.5">
           <span class="font-mono text-[10px] font-bold text-[#2E4365]">${tpl.code}</span>
           <span class="w-4 h-4 rounded-sm border border-[#2E4365] flex items-center justify-center font-mono text-[10px] font-bold ${selected ? 'bg-[#2E4365] text-[#FFF1C1]' : 'bg-[#FFFBEF] text-transparent'}">&#10003;</span>
@@ -569,13 +568,11 @@ function initBookingPage() {
 
   function updateSummaryAndProgress() {
     const completion = getStepCompletion();
-    let completedCount = 0;
     const firstIncompleteIdx = completion.findIndex((done) => !done);
 
     stepBtns.forEach((btn, idx) => {
       const circle = btn.querySelector('[data-step-circle]');
       const done = completion[idx];
-      if (done) completedCount += 1;
       if (idx === firstIncompleteIdx) {
         btn.setAttribute('aria-current', 'step');
       } else {
