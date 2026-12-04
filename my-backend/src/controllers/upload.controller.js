@@ -10,7 +10,6 @@ const IMAGE_MIME_TYPES = new Set([
   'image/png',
   'image/jpeg',
   'image/webp',
-  'image/svg+xml',
 ]);
 
 const ALLOWED_MIME_TYPES = new Set([
@@ -22,9 +21,36 @@ const EXT_BY_MIME = {
   'image/png': '.png',
   'image/jpeg': '.jpg',
   'image/webp': '.webp',
-  'image/svg+xml': '.svg',
   'application/pdf': '.pdf',
 };
+
+// Magic-byte signature verification (prevents spoofed Content-Type / renamed executables or HTML/SVG)
+function detectMagicMime(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 12) return null;
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 &&
+    buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  // JPEG: FF D8 FF
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  // WEBP: RIFF....WEBP
+  if (
+    buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46 &&
+    buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
+  // PDF: %PDF
+  if (buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46) {
+    return 'application/pdf';
+  }
+  return null;
+}
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -77,14 +103,15 @@ async function handleUpload(req, res) {
     }
 
     const kind = String((req.body && req.body.kind) || req.query.kind || 'reference').toLowerCase();
-    if (kind === 'logo' && !IMAGE_MIME_TYPES.has(uploadedFile.mimetype)) {
-      throw new HttpError(400, 'Logo hanya mendukung format PNG, JPG, WEBP, atau SVG.');
+    const detectedMime = detectMagicMime(uploadedFile.buffer);
+    if (!detectedMime || !ALLOWED_MIME_TYPES.has(detectedMime)) {
+      throw new HttpError(400, 'Isi file tidak valid. Hanya file PNG, JPG, WEBP, atau PDF asli yang diizinkan.');
+    }
+    if (kind === 'logo' && !IMAGE_MIME_TYPES.has(detectedMime)) {
+      throw new HttpError(400, 'Logo hanya mendukung format PNG, JPG, atau WEBP.');
     }
 
-    const ext =
-      EXT_BY_MIME[uploadedFile.mimetype] ||
-      path.extname(uploadedFile.originalname || '').toLowerCase() ||
-      '';
+    const ext = EXT_BY_MIME[detectedMime] || '';
     const safeName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`;
     const token = process.env.BLOB_READ_WRITE_TOKEN;
 
@@ -110,7 +137,7 @@ async function handleUpload(req, res) {
 
     const blob = await put(pathname, uploadedFile.buffer, {
       access: 'public',
-      contentType: uploadedFile.mimetype,
+      contentType: detectedMime,
       token,
     });
 

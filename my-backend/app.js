@@ -57,11 +57,53 @@ app.use(
     const origin = req.header('Origin');
     callback(null, {
       origin: isOriginAllowed(origin, req),
-      allowedHeaders: ['Content-Type', 'x-admin-key'],
+      credentials: true,
+      allowedHeaders: ['Content-Type', 'x-admin-key', 'X-Requested-With'],
+      exposedHeaders: ['Retry-After'],
     });
   })
 );
 app.use(express.json({ limit: '100kb' }));
+
+// Enforce application/json on JSON write endpoints & block prototype-pollution keys
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+function hasForbiddenKeys(obj) {
+  if (!obj || typeof obj !== 'object') return false;
+  for (const key of Object.keys(obj)) {
+    if (FORBIDDEN_KEYS.has(key)) return true;
+    if (hasForbiddenKeys(obj[key])) return true;
+  }
+  return false;
+}
+
+app.use('/api', (req, res, next) => {
+  const method = req.method.toUpperCase();
+  const isWrite = method === 'POST' || method === 'PUT' || method === 'PATCH';
+  const isMultipartRoute = req.path === '/upload';
+  const isEmptyLogout = req.path === '/admin/logout';
+
+  if (isWrite && !isMultipartRoute && !isEmptyLogout) {
+    const contentLength = Number(req.get('content-length') || 0);
+    if (contentLength > 0 && !req.is('application/json')) {
+      return res.status(415).json({
+        status: 'error',
+        error: 'Content-Type harus application/json.',
+        message: 'Content-Type harus application/json.',
+      });
+    }
+  }
+
+  if (hasForbiddenKeys(req.body) || hasForbiddenKeys(req.query)) {
+    return res.status(400).json({
+      status: 'error',
+      error: 'Permintaan mengandung field yang tidak diizinkan.',
+      message: 'Permintaan mengandung field yang tidak diizinkan.',
+    });
+  }
+
+  return next();
+});
+
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 app.get('/', (req, res) => {

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Portal — Porta Pic</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="icon" type="image/png" href="assets/images/logo.png" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Phudu:wght@700;800;900&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+
+<body class="admin-paper-bg">
+  <!-- Admin Login Gate (6-State Retro Card) -->
+  <main id="admin-login-gate" aria-label="Porta Pic Admin Login">
+    <section id="admin-login-card" class="admin-login-card">
+      <div class="admin-emblem">
+        <img src="assets/images/logo.png" alt="Porta Pic" data-emblem-img />
+        <span class="admin-emblem-fallback">PP</span>
+      </div>
+
+      <h1 class="admin-title">ADMIN PORTAL</h1>
+      <p class="admin-subtitle">Everywhere is a Studio</p>
+
+      <form id="admin-login-form" novalidate>
+        <label for="admin-password" class="admin-field-label">PASSWORD</label>
+
+        <div id="admin-input-wrap" class="admin-input-wrap">
+          <input
+            type="password"
+            id="admin-password"
+            name="password"
+            class="admin-password-input"
+            placeholder="Masukkan password admin"
+            autocomplete="current-password"
+            maxlength="128"
+            required />
+          <button
+            type="button"
+            id="admin-eye-toggle"
+            class="admin-eye-btn"
+            aria-label="Toggle password visibility"
+            aria-pressed="false">
+            <svg id="icon-eye-open" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+              aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <svg id="icon-eye-closed" class="is-hidden" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+              aria-hidden="true">
+              <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+              <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+              <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+              <path d="m2 2 20 20" />
+            </svg>
+          </button>
+        </div>
+
+        <button type="submit" id="admin-submit-btn" class="admin-submit-btn">
+          Masuk Dashboard
+        </button>
+
+        <div id="admin-status-banner" class="admin-status-banner" role="alert" aria-live="polite">
+          <span id="admin-status-icon" class="admin-status-icon" aria-hidden="true">!</span>
+          <span id="admin-status-text"></span>
+        </div>
+      </form>
+
+      <p class="admin-card-footer">Akses terbatas untuk tim internal Porta Pic</p>
+    </section>
+  </main>
+
+  <!-- Authenticated Admin Dashboard View -->
+  <section id="admin-dashboard-view" class="is-hidden" aria-label="Porta Pic Admin Dashboard">
+    <div class="admin-dash-shell">
+      <header class="admin-dash-header">
+        <div class="admin-dash-brand">
+          <div class="admin-emblem">
+            <img src="assets/images/logo.png" alt="Porta Pic" data-emblem-img />
+            <span class="admin-emblem-fallback">PP</span>
+          </div>
+          <div>
+            <h2 class="admin-dash-title">PORTA PIC ADMIN</h2>
+            <p class="admin-dash-subtitle">Sesi aktif terverifikasi</p>
+          </div>
+        </div>
+        <button type="button" id="admin-logout-btn" class="admin-logout-btn">Keluar</button>
+      </header>
+
+      <div class="admin-dash-placeholder">
+        <h3 class="admin-dash-placeholder-title">Dashboard Siap Digunakan</h3>
+        <p class="admin-dash-placeholder-desc">
+          Anda telah berhasil masuk ke Admin Portal Porta Pic.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/config.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+
+</html>

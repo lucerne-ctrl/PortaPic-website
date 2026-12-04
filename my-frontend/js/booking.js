@@ -49,11 +49,13 @@ function initBookingPage() {
     state.customFrame = null;
   }
 
-  // Pre-fill from URL query parameters or localStorage
+  // Pre-fill from URL query parameters or localStorage (strictly allowlisted)
   const params = new URLSearchParams(window.location.search);
   const preDate = params.get('date') || localStorage.getItem('portapic_selected_date') || '';
-  const preModel = params.get('model') || '';
-  const prePkg = params.get('paket') || '';
+  const rawModel = (params.get('model') || '').toLowerCase();
+  const ALLOWED_MODELS = new Set(['reguler', 'rental', 'partnership', 'profit_sharing']);
+  const preModel = ALLOWED_MODELS.has(rawModel) ? rawModel : '';
+  const prePkg = (params.get('paket') || '').slice(0, 60);
   const preSessions = Number(params.get('sessions') || '');
 
   const now = new Date();
@@ -470,40 +472,55 @@ function initBookingPage() {
 
   function renderCustomFrameStatus() {
     if (!customFrameStatus) return;
+    customFrameStatus.textContent = '';
+
     if (!state.customFrame) {
-      customFrameStatus.innerHTML = `
-        <span class="inline-block bg-[#FFFBEF] border-2 border-[#2E4365] rounded-full px-3.5 py-1 font-mono text-[11px] text-[#2E4365]">
-          Belum ada custom frame
-        </span>
-      `;
+      const emptyPill = document.createElement('span');
+      emptyPill.className = 'inline-block bg-[#FFFBEF] border-2 border-[#2E4365] rounded-full px-3.5 py-1 font-mono text-[11px] text-[#2E4365]';
+      emptyPill.textContent = 'Belum ada custom frame';
+      customFrameStatus.appendChild(emptyPill);
       return;
     }
 
-    const summary = state.customFrame.summary || state.customFrame.theme || 'Custom Frame Tersimpan';
-    customFrameStatus.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-2 bg-[#FFF1C1] border-2 border-[#2E4365] rounded-md px-3.5 py-2 font-mono text-[11px] text-[#2E4365]">
-        <span><strong>Custom Frame:</strong> ${summary}</span>
-        <div class="inline-flex items-center gap-2">
-          <button type="button" id="btn-edit-cf" class="underline font-bold cursor-pointer">Edit</button>
-          <button type="button" id="btn-remove-cf" class="underline text-[#970A12] font-bold cursor-pointer">Hapus</button>
-        </div>
-      </div>
-    `;
-    const editBtn = document.getElementById('btn-edit-cf');
-    const removeBtn = document.getElementById('btn-remove-cf');
-    if (editBtn) {
-      editBtn.addEventListener('click', goToCustomFrame);
-    }
-    if (removeBtn) {
-      removeBtn.addEventListener('click', () => {
-        state.customFrame = null;
-        sessionStorage.removeItem('portapic_custom_frame');
-        localStorage.removeItem('portapic_custom_frame');
-        renderFrameGrid();
-        renderCustomFrameStatus();
-        updateSummaryAndProgress();
-      });
-    }
+    const summary = String(state.customFrame.summary || state.customFrame.theme || 'Custom Frame Tersimpan');
+    const wrap = document.createElement('div');
+    wrap.className = 'flex flex-wrap items-center justify-between gap-2 bg-[#FFF1C1] border-2 border-[#2E4365] rounded-md px-3.5 py-2 font-mono text-[11px] text-[#2E4365]';
+
+    const labelSpan = document.createElement('span');
+    const strong = document.createElement('strong');
+    strong.textContent = 'Custom Frame: ';
+    labelSpan.appendChild(strong);
+    labelSpan.appendChild(document.createTextNode(summary));
+
+    const actions = document.createElement('div');
+    actions.className = 'inline-flex items-center gap-2';
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.id = 'btn-edit-cf';
+    editBtn.className = 'underline font-bold cursor-pointer';
+    editBtn.textContent = 'Edit';
+    editBtn.addEventListener('click', goToCustomFrame);
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.id = 'btn-remove-cf';
+    removeBtn.className = 'underline text-[#970A12] font-bold cursor-pointer';
+    removeBtn.textContent = 'Hapus';
+    removeBtn.addEventListener('click', () => {
+      state.customFrame = null;
+      sessionStorage.removeItem('portapic_custom_frame');
+      localStorage.removeItem('portapic_custom_frame');
+      renderFrameGrid();
+      renderCustomFrameStatus();
+      updateSummaryAndProgress();
+    });
+
+    actions.appendChild(editBtn);
+    actions.appendChild(removeBtn);
+    wrap.appendChild(labelSpan);
+    wrap.appendChild(actions);
+    customFrameStatus.appendChild(wrap);
   }
 
   function renderFrameGrid() {

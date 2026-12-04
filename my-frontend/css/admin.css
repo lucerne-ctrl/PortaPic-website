@@ -1,0 +1,454 @@
+/* Porta Pic Admin Portal — 6-State Retro Login Gate & Dashboard Shell */
+
+:root {
+  --pp-blue-deep: #2E4365;
+  --pp-blue-light: #A9CEE7;
+  --pp-orange: #E87F00;
+  --pp-orange-hover: #C05700;
+  --pp-cream: #FFF1C1;
+  --pp-paper: #FFFBEF;
+  --pp-red: #970A12;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100dvh;
+  background-color: var(--pp-cream);
+  color: var(--pp-blue-deep);
+  font-family: 'Space Mono', monospace;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Warm Cream paper-grain backdrop */
+.admin-paper-bg {
+  background-color: var(--pp-cream);
+  background-image:
+    radial-gradient(rgba(46, 67, 101, 0.1) 0.75px, transparent 0.75px),
+    radial-gradient(circle at 18% 12%, rgba(232, 127, 0, 0.08) 0%, transparent 48%),
+    radial-gradient(circle at 84% 88%, rgba(46, 67, 101, 0.06) 0%, transparent 45%);
+  background-size: 7px 7px, 100% 100%, 100% 100%;
+}
+
+/* Full-viewport centered gate */
+#admin-login-gate {
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  transition: opacity 260ms ease, transform 260ms ease;
+}
+
+#admin-login-gate.is-exiting {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+#admin-login-gate.is-hidden {
+  display: none;
+}
+
+/* Centered Retro Card */
+.admin-login-card {
+  width: 100%;
+  max-width: 400px;
+  background-color: var(--pp-paper);
+  border: 2px solid var(--pp-blue-deep);
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--pp-blue-deep);
+  padding: 2rem 1.75rem 1.75rem;
+  transition: transform 180ms ease;
+}
+
+/* State 4: Subtle horizontal shake on invalid password */
+@keyframes admin-card-shake {
+  0%, 100% { transform: translateX(0); }
+  18% { transform: translateX(-7px); }
+  36% { transform: translateX(6px); }
+  54% { transform: translateX(-4px); }
+  72% { transform: translateX(3px); }
+  88% { transform: translateX(-1px); }
+}
+
+.admin-login-card.is-shaking {
+  animation: admin-card-shake 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Header Emblem & Titles */
+.admin-emblem {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 0.95rem;
+  border-radius: 8px;
+  background-color: var(--pp-blue-deep);
+  border: 2px solid var(--pp-blue-deep);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-emblem img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+.admin-emblem-fallback {
+  display: none;
+  font-family: 'Phudu', 'Archivo Black', sans-serif;
+  font-weight: 900;
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  color: #FFFFFF;
+}
+
+.admin-emblem-fallback.is-visible {
+  display: inline;
+}
+
+.admin-title {
+  margin: 0;
+  text-align: center;
+  font-family: 'Phudu', 'Archivo Black', sans-serif;
+  font-weight: 900;
+  font-size: 1.65rem;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: var(--pp-blue-deep);
+  text-transform: uppercase;
+}
+
+.admin-subtitle {
+  margin: 0.35rem 0 1.6rem;
+  text-align: center;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  color: rgba(46, 67, 101, 0.72);
+}
+
+/* Form Controls */
+.admin-field-label {
+  display: block;
+  margin-bottom: 0.45rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pp-blue-deep);
+}
+
+.admin-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  background-color: #FFFFFF;
+  border: 1.5px solid rgba(46, 67, 101, 0.35);
+  border-radius: 10px;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+/* State 2: Focused Input */
+.admin-input-wrap:focus-within {
+  border: 2px solid var(--pp-blue-deep);
+  box-shadow: 3px 3px 0 rgba(46, 67, 101, 0.24);
+}
+
+/* State 4: Error highlight on input */
+.admin-input-wrap.is-error {
+  border: 2px solid var(--pp-red);
+  box-shadow: 3px 3px 0 rgba(151, 10, 18, 0.18);
+}
+
+/* State 5: Disabled / Locked input */
+.admin-input-wrap.is-locked {
+  background-color: #ECE8DC;
+  border-color: rgba(46, 67, 101, 0.25);
+  box-shadow: none;
+}
+
+.admin-password-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 2.75rem 0 0.9rem;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.875rem;
+  color: var(--pp-blue-deep);
+}
+
+.admin-password-input::placeholder {
+  color: rgba(46, 67, 101, 0.42);
+}
+
+.admin-password-input:disabled {
+  cursor: not-allowed;
+  color: rgba(46, 67, 101, 0.48);
+}
+
+.admin-eye-btn {
+  position: absolute;
+  right: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(46, 67, 101, 0.72);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.admin-eye-btn:hover:not(:disabled) {
+  color: var(--pp-blue-deep);
+  background-color: rgba(46, 67, 101, 0.08);
+}
+
+.admin-eye-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Submit CTA Button */
+.admin-submit-btn {
+  margin-top: 1.1rem;
+  width: 100%;
+  height: 46px;
+  border-radius: 9999px;
+  border: 2px solid var(--pp-blue-deep);
+  background-color: var(--pp-orange);
+  color: var(--pp-blue-deep);
+  font-family: 'Archivo Black', 'Phudu', sans-serif;
+  font-size: 0.875rem;
+  letter-spacing: 0.03em;
+  box-shadow: 3px 3px 0 var(--pp-blue-deep);
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 120ms ease, box-shadow 120ms ease, color 150ms ease;
+}
+
+.admin-submit-btn:hover:not(:disabled) {
+  background-color: var(--pp-orange-hover);
+  color: #FFFBEF;
+}
+
+.admin-submit-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--pp-blue-deep);
+}
+
+/* State 6: Authenticating button */
+.admin-submit-btn.is-loading {
+  opacity: 0.88;
+  cursor: wait;
+}
+
+/* State 5: Rate-limited disabled slate-blue button */
+.admin-submit-btn.is-locked,
+.admin-submit-btn:disabled.is-locked {
+  background-color: #9BB8D3;
+  border-color: rgba(46, 67, 101, 0.55);
+  color: rgba(46, 67, 101, 0.72);
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+
+/* Status Banners (States 4, 5, 6) */
+.admin-status-banner {
+  margin-top: 1rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  display: none;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.admin-status-banner.is-visible {
+  display: flex;
+}
+
+.admin-status-icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  margin-top: 1px;
+}
+
+/* State 4: Invalid Password Error */
+.admin-status-banner.is-error {
+  background-color: #FDECEC;
+  border-color: #E28A8E;
+  color: #8E1B22;
+}
+
+.admin-status-banner.is-error .admin-status-icon {
+  background-color: #C82333;
+  color: #FFFFFF;
+}
+
+/* State 5: Rate-Limited Lockout */
+.admin-status-banner.is-warning {
+  background-color: #FFF4DC;
+  border-color: #E5A93C;
+  color: #7A4B00;
+}
+
+.admin-status-banner.is-warning .admin-status-icon {
+  background-color: #D97706;
+  color: #FFFFFF;
+}
+
+/* State 6: Success */
+.admin-status-banner.is-success {
+  background-color: #E6F8EE;
+  border-color: #6CC798;
+  color: #165B3A;
+}
+
+.admin-status-banner.is-success .admin-status-icon {
+  background-color: #1D8A56;
+  color: #FFFFFF;
+}
+
+.admin-card-footer {
+  margin-top: 1.25rem;
+  text-align: center;
+  font-size: 10px;
+  color: rgba(46, 67, 101, 0.56);
+}
+
+/* Authenticated Dashboard Shell */
+#admin-dashboard-view {
+  min-height: 100dvh;
+  padding: 1.5rem;
+}
+
+#admin-dashboard-view.is-hidden {
+  display: none;
+}
+
+.admin-dash-shell {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.admin-dash-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background-color: var(--pp-paper);
+  border: 2px solid var(--pp-blue-deep);
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--pp-blue-deep);
+  padding: 1rem 1.25rem;
+}
+
+.admin-dash-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-dash-brand .admin-emblem {
+  margin: 0;
+  width: 38px;
+  height: 38px;
+}
+
+.admin-logout-btn {
+  padding: 0.5rem 1.1rem;
+  border-radius: 9999px;
+  border: 2px solid var(--pp-blue-deep);
+  background-color: var(--pp-cream);
+  color: var(--pp-blue-deep);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 var(--pp-blue-deep);
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 120ms ease, box-shadow 120ms ease;
+}
+
+.admin-logout-btn:hover {
+  background-color: var(--pp-orange);
+}
+
+.admin-logout-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--pp-blue-deep);
+}
+
+.admin-dash-placeholder {
+  margin-top: 1.5rem;
+  background-color: var(--pp-paper);
+  border: 2px solid var(--pp-blue-deep);
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--pp-blue-deep);
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+
+.admin-dash-title {
+  margin: 0;
+  font-family: 'Phudu', 'Archivo Black', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.admin-dash-subtitle {
+  margin: 0;
+  font-size: 0.7rem;
+  opacity: 0.72;
+}
+
+.admin-dash-placeholder-title {
+  margin: 0 0 0.5rem;
+  font-family: 'Phudu', 'Archivo Black', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.admin-dash-placeholder-desc {
+  margin: 0;
+  font-size: 0.8rem;
+  opacity: 0.78;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-login-card.is-shaking {
+    animation: none;
+  }
+}

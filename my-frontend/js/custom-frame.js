@@ -576,46 +576,91 @@ function initCustomFrameBuilder() {
     const files = Array.isArray(state.refFiles) ? state.refFiles : [];
     syncReferenceFileUrl();
 
+    function isSafeImageSrc(src) {
+      if (!src || typeof src !== 'string') return false;
+      if (/^data:image\/(png|jpeg|webp);base64,/i.test(src)) return true;
+      if (/^\/?assets\//i.test(src)) return true;
+      try {
+        const u = new URL(src, window.location.origin);
+        if (u.protocol === 'https:' && u.hostname.endsWith('.public.blob.vercel-storage.com')) return true;
+        if (
+          window.PORTAPIC_CONFIG &&
+          window.PORTAPIC_CONFIG.isLocal &&
+          (u.hostname === 'localhost' || u.hostname === '127.0.0.1') &&
+          u.pathname.startsWith('/uploads/')
+        ) {
+          return true;
+        }
+      } catch (_) {
+        return false;
+      }
+      return false;
+    }
+
     if (files.length === 0) {
       elRefPreviewList.classList.add('hidden');
-      elRefPreviewList.innerHTML = '';
-      if (elRefFilename) elRefFilename.textContent = 'PNG, JPG, WEBP, SVG, atau PDF — maks. 5 MB (opsional)';
+      elRefPreviewList.textContent = '';
+      if (elRefFilename) elRefFilename.textContent = 'PNG, JPG, WEBP, atau PDF — maks. 4 MB (opsional)';
       return;
     }
 
     elRefPreviewList.classList.remove('hidden');
     if (elRefFilename) elRefFilename.textContent = `${files.length} file dipilih — klik untuk tambah lagi`;
-    elRefPreviewList.innerHTML = '';
+    elRefPreviewList.textContent = '';
 
     files.forEach((item, idx) => {
       const row = document.createElement('div');
       row.className = 'flex items-center justify-between gap-3 bg-[#FFF1C1]/60 border border-[#2E4365]/40 rounded-md p-2';
+
+      const left = document.createElement('div');
+      left.className = 'flex items-center gap-2.5 min-w-0';
+
       const previewSrc = item.dataUrl || (item.url && !item.url.toLowerCase().endsWith('.pdf') ? item.url : '');
-      const isImg = Boolean(previewSrc && (previewSrc.startsWith('data:image/') || previewSrc.startsWith('https://')));
-      const thumb = isImg
-        ? `<img src="${previewSrc}" alt="${item.name}" class="w-12 h-12 object-cover rounded border border-[#2E4365] shrink-0 bg-white" />`
-        : `<span class="w-12 h-12 rounded border border-[#2E4365] bg-[#2E4365] text-[#FFF1C1] font-mono text-[10px] font-bold inline-flex items-center justify-center shrink-0">PDF</span>`;
+      if (isSafeImageSrc(previewSrc)) {
+        const img = document.createElement('img');
+        img.src = previewSrc;
+        img.alt = String(item.name || 'Referensi');
+        img.className = 'w-12 h-12 object-cover rounded border border-[#2E4365] shrink-0 bg-white';
+        left.appendChild(img);
+      } else {
+        const pdfBadge = document.createElement('span');
+        pdfBadge.className = 'w-12 h-12 rounded border border-[#2E4365] bg-[#2E4365] text-[#FFF1C1] font-mono text-[10px] font-bold inline-flex items-center justify-center shrink-0';
+        pdfBadge.textContent = 'PDF';
+        left.appendChild(pdfBadge);
+      }
 
-      const statusBadge = item.uploading
-        ? '<span class="block font-mono text-[9px] text-[#E87F00]">Mengunggah...</span>'
-        : item.url
-          ? '<span class="block font-mono text-[9px] text-[#2E4365]/75">Tersimpan di cloud ✓</span>'
-          : '<span class="block font-mono text-[9px] text-[#970A12]">Preview lokal</span>';
+      const meta = document.createElement('div');
+      meta.className = 'min-w-0';
+      const nameEl = document.createElement('span');
+      nameEl.className = 'block font-mono text-[11px] text-[#2E4365] truncate';
+      nameEl.textContent = String(item.name || 'File');
+      meta.appendChild(nameEl);
 
-      row.innerHTML = `
-        <div class="flex items-center gap-2.5 min-w-0">
-          ${thumb}
-          <div class="min-w-0">
-            <span class="block font-mono text-[11px] text-[#2E4365] truncate">${item.name}</span>
-            ${statusBadge}
-          </div>
-        </div>
-        <button type="button" class="shrink-0 font-mono text-[10px] font-bold text-[#970A12] hover:underline cursor-pointer">Hapus</button>
-      `;
-      row.querySelector('button').addEventListener('click', () => {
+      const statusEl = document.createElement('span');
+      if (item.uploading) {
+        statusEl.className = 'block font-mono text-[9px] text-[#E87F00]';
+        statusEl.textContent = 'Mengunggah...';
+      } else if (item.url) {
+        statusEl.className = 'block font-mono text-[9px] text-[#2E4365]/75';
+        statusEl.textContent = 'Tersimpan di cloud ✓';
+      } else {
+        statusEl.className = 'block font-mono text-[9px] text-[#970A12]';
+        statusEl.textContent = 'Preview lokal';
+      }
+      meta.appendChild(statusEl);
+      left.appendChild(meta);
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'shrink-0 font-mono text-[10px] font-bold text-[#970A12] hover:underline cursor-pointer';
+      removeBtn.textContent = 'Hapus';
+      removeBtn.addEventListener('click', () => {
         state.refFiles.splice(idx, 1);
         syncRefPreview();
       });
+
+      row.appendChild(left);
+      row.appendChild(removeBtn);
       elRefPreviewList.appendChild(row);
     });
   }

@@ -45,6 +45,8 @@ function errorHandler(err, req, res, next) {
 
   if (status >= 500) {
     console.error(`API error (${req.method} ${req.originalUrl}):`, err);
+    message = 'Terjadi kesalahan pada server.';
+    details = undefined;
   }
 
   const body = { status: 'error', error: message, message };

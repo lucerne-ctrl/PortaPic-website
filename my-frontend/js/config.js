@@ -18,6 +18,7 @@
     '/custom-frame': 'custom-frame.html',
     '/simulasi': 'simulasi.html',
     '/confirmation': 'confirmation.html',
+    '/admin': 'admin.html',
   };
 
   function resolveUrl(cleanPath) {
