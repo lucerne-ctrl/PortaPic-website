@@ -38,32 +38,44 @@
     {
       "src": "^/index\\.html$",
       "status": 301,
-      "headers": { "Location": "/" }
+      "headers": {
+        "Location": "/"
+      }
     },
     {
       "src": "^/booking\\.html$",
       "status": 301,
-      "headers": { "Location": "/booking" }
+      "headers": {
+        "Location": "/booking"
+      }
     },
     {
       "src": "^/custom-frame\\.html$",
       "status": 301,
-      "headers": { "Location": "/custom-frame" }
+      "headers": {
+        "Location": "/custom-frame"
+      }
     },
     {
       "src": "^/simulasi\\.html$",
       "status": 301,
-      "headers": { "Location": "/simulasi" }
+      "headers": {
+        "Location": "/simulasi"
+      }
     },
     {
       "src": "^/confirmation\\.html$",
       "status": 301,
-      "headers": { "Location": "/confirmation" }
+      "headers": {
+        "Location": "/confirmation"
+      }
     },
     {
       "src": "^/admin\\.html$",
       "status": 301,
-      "headers": { "Location": "/admin" }
+      "headers": {
+        "Location": "/admin"
+      }
     },
     {
       "src": "^/booking/?$",
