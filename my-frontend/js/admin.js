@@ -47,6 +47,10 @@ function initAdminPortal() {
   const statusFilterBtns = Array.from(document.querySelectorAll('[data-status-filter]'));
   const packageFilterBtns = Array.from(document.querySelectorAll('[data-package-filter]'));
   const searchInput = document.getElementById('admin-search-input');
+  const sortDropdown = document.getElementById('sort-dropdown');
+  const sortBtn = document.getElementById('admin-sort-btn');
+  const sortMenu = document.getElementById('admin-sort-menu');
+  const sortOptionBtns = Array.from(document.querySelectorAll('[data-sort-option]'));
   const tableBody = document.getElementById('booking-table-body');
   const paginationInfo = document.getElementById('pagination-info');
   const paginationControls = document.getElementById('pagination-controls');
@@ -54,8 +58,14 @@ function initAdminPortal() {
   // DOM: Calendar & Block Date
   const calPrevBtn = document.getElementById('cal-prev-btn');
   const calNextBtn = document.getElementById('cal-next-btn');
-  const calMonthSelect = document.getElementById('cal-month-select');
-  const calYearSelect = document.getElementById('cal-year-select');
+  const calMonthDropdown = document.getElementById('cal-month-dropdown');
+  const calMonthBtn = document.getElementById('cal-month-btn');
+  const calMonthBtnText = document.getElementById('cal-month-btn-text');
+  const calMonthMenu = document.getElementById('cal-month-menu');
+  const calYearDropdown = document.getElementById('cal-year-dropdown');
+  const calYearBtn = document.getElementById('cal-year-btn');
+  const calYearBtnText = document.getElementById('cal-year-btn-text');
+  const calYearMenu = document.getElementById('cal-year-menu');
   const calGrid = document.getElementById('admin-cal-grid');
   const blockForm = document.getElementById('block-date-form');
   const blockDateInput = document.getElementById('block-date-input');
@@ -94,6 +104,7 @@ function initAdminPortal() {
     view: 'dashboard', // 'dashboard' | 'detail'
     statusFilter: 'all',
     packageFilter: 'all',
+    sortBy: 'status_priority',
     search: '',
     page: 1,
     limit: 10,
@@ -347,30 +358,66 @@ function initAdminPortal() {
     applyClientFiltersAndRender();
   }
 
+  const STATUS_PRIORITY = {
+    pending: 0,
+    confirmed: 1,
+    completed: 2,
+    rejected: 3,
+  };
+
+  function compareBookings(a, b) {
+    const dateA = String(a.event_date || '');
+    const dateB = String(b.event_date || '');
+    const createdA = a.created_at ? new Date(a.created_at).getTime() : 0;
+    const createdB = b.created_at ? new Date(b.created_at).getTime() : 0;
+
+    if (state.sortBy === 'event_asc') {
+      if (dateA !== dateB) return dateA.localeCompare(dateB);
+      return createdB - createdA;
+    }
+    if (state.sortBy === 'event_desc') {
+      if (dateA !== dateB) return dateB.localeCompare(dateA);
+      return createdB - createdA;
+    }
+    if (state.sortBy === 'newest') {
+      if (createdB !== createdA) return createdB - createdA;
+      return (b.id || 0) - (a.id || 0);
+    }
+
+    // Default: strict status priority (pending > confirmed > completed > rejected), then upcoming event_date
+    const prioA = Object.prototype.hasOwnProperty.call(STATUS_PRIORITY, a.status) ? STATUS_PRIORITY[a.status] : 99;
+    const prioB = Object.prototype.hasOwnProperty.call(STATUS_PRIORITY, b.status) ? STATUS_PRIORITY[b.status] : 99;
+    if (prioA !== prioB) return prioA - prioB;
+    if (dateA !== dateB) return dateA.localeCompare(dateB);
+    return createdB - createdA;
+  }
+
   function applyClientFiltersAndRender() {
     const statusTarget = state.statusFilter;
     const pkgTarget = state.packageFilter;
     const query = state.search.toLowerCase();
 
-    const filtered = state.allBookings.filter((b) => {
-      if (statusTarget !== 'all' && b.status !== statusTarget) return false;
-      if (pkgTarget !== 'all' && b.service_type !== pkgTarget) return false;
-      if (query) {
-        const haystack = [
-          b.booking_code,
-          b.customer_name,
-          b.whatsapp_number,
-          b.event_location,
-          b.event_name,
-          b.package_name,
-        ]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        if (!haystack.includes(query)) return false;
-      }
-      return true;
-    });
+    const filtered = state.allBookings
+      .filter((b) => {
+        if (statusTarget !== 'all' && b.status !== statusTarget) return false;
+        if (pkgTarget !== 'all' && b.service_type !== pkgTarget) return false;
+        if (query) {
+          const haystack = [
+            b.booking_code,
+            b.customer_name,
+            b.whatsapp_number,
+            b.event_location,
+            b.event_name,
+            b.package_name,
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          if (!haystack.includes(query)) return false;
+        }
+        return true;
+      })
+      .sort(compareBookings);
 
     const total = filtered.length;
     const totalPages = Math.max(1, Math.ceil(total / state.limit));
@@ -461,16 +508,20 @@ function initAdminPortal() {
       stEl.textContent = String(b.status || '').toUpperCase();
       td4.appendChild(stEl);
 
-      // Col 5: Quick Actions
+      // Col 5: Flat, locked-position Quick Actions with vertical divider
       const td5 = document.createElement('td');
       const wrap = document.createElement('div');
       wrap.className = 'quick-actions';
 
+      const leftSlot = document.createElement('div');
+      leftSlot.className = 'quick-actions-left';
+
       if (b.status === 'pending') {
         const approveBtn = document.createElement('button');
         approveBtn.type = 'button';
-        approveBtn.className = 'action-icon-btn is-approve';
+        approveBtn.className = 'action-flat-btn is-approve';
         approveBtn.title = 'Konfirmasi Booking';
+        approveBtn.setAttribute('aria-label', 'Konfirmasi Booking');
         approveBtn.textContent = '✓';
         approveBtn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -479,37 +530,47 @@ function initAdminPortal() {
 
         const rejectBtn = document.createElement('button');
         rejectBtn.type = 'button';
-        rejectBtn.className = 'action-icon-btn is-reject';
+        rejectBtn.className = 'action-flat-btn is-reject';
         rejectBtn.title = 'Tolak Booking';
-        rejectBtn.textContent = '✕';
+        rejectBtn.setAttribute('aria-label', 'Tolak Booking');
+        rejectBtn.textContent = 'x';
         rejectBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           openConfirmModal('rejected', b);
         });
-        wrap.append(approveBtn, rejectBtn);
+        leftSlot.append(approveBtn, rejectBtn);
       } else if (b.status === 'confirmed') {
         const completeBtn = document.createElement('button');
         completeBtn.type = 'button';
-        completeBtn.className = 'action-icon-btn';
+        completeBtn.className = 'action-flat-btn is-complete';
         completeBtn.textContent = 'Complete';
         completeBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           openConfirmModal('completed', b);
         });
-        wrap.appendChild(completeBtn);
+        leftSlot.appendChild(completeBtn);
       }
+
+      const divider = document.createElement('span');
+      divider.className = 'quick-actions-divider';
+      divider.setAttribute('aria-hidden', 'true');
+
+      const rightSlot = document.createElement('div');
+      rightSlot.className = 'quick-actions-right';
 
       const detailBtn = document.createElement('button');
       detailBtn.type = 'button';
-      detailBtn.className = 'action-icon-btn';
+      detailBtn.className = 'action-flat-btn is-detail';
       detailBtn.title = 'Lihat Detail';
+      detailBtn.setAttribute('aria-label', 'Lihat Detail Booking');
       detailBtn.textContent = '>';
       detailBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         openBookingDetail(b.booking_code);
       });
-      wrap.appendChild(detailBtn);
+      rightSlot.appendChild(detailBtn);
 
+      wrap.append(leftSlot, divider, rightSlot);
       td5.appendChild(wrap);
       tr.append(td1, td2, td3, td4, td5);
       tableBody.appendChild(tr);
@@ -558,756 +619,840 @@ function initAdminPortal() {
     paginationControls.appendChild(nextBtn);
   }
 
-  // ---- Calendar & Block Dates (0ms Client-Side Cache) ----
+  // ---- Custom Downward Dropdowns & Calendar (0ms Client-Side Cache) ----
+  function closeAllDropdowns() {
+    [
+      [sortBtn, sortMenu],
+      [calMonthBtn, calMonthMenu],
+      [calYearBtn, calYearMenu],
+    ].forEach(([trigger, menu]) => {
+      if (menu) menu.classList.add('is-hidden');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  function toggleDropdown(trigger, menu) {
+    if (!trigger || !menu) return;
+    const willOpen = menu.classList.contains('is-hidden');
+    closeAllDropdowns();
+    if (willOpen) {
+      menu.classList.remove('is-hidden');
+      trigger.setAttribute('aria-expanded', 'true');
+    }
+  }
+
   function getTodayLocalStr() {
     const t = new Date();
     return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
   }
 
-  function initCalendarSelectors() {
-    if (calMonthSelect) {
-      calMonthSelect.textContent = '';
-      MONTHS_ID.forEach((name, idx) => {
-        const opt = document.createElement('option');
-        opt.value = String(idx + 1);
-        opt.textContent = name;
-        calMonthSelect.appendChild(opt);
-      });
-    }
-    if (calYearSelect) {
-      calYearSelect.textContent = '';
-      const baseYear = now.getFullYear();
-      for (let y = baseYear - 1; y <= baseYear + 3; y += 1) {
-        const opt = document.createElement('option');
-        opt.value = String(y);
-        opt.textContent = String(y);
-        calYearSelect.appendChild(opt);
-      }
-    }
-    if (blockDateInput) {
-      blockDateInput.min = getTodayLocalStr();
-    }
-    syncCalendarSelectors();
-  }
-
-  function syncCalendarSelectors() {
-    if (calMonthSelect) {
-      calMonthSelect.value = String(state.calMonth);
-    }
-    if (calYearSelect) {
-      const targetYear = String(state.calYear);
-      const hasOpt = Array.from(calYearSelect.options).some((o) => o.value === targetYear);
-      if (!hasOpt) {
-        const opt = document.createElement('option');
-        opt.value = targetYear;
-        opt.textContent = targetYear;
-        calYearSelect.appendChild(opt);
-      }
-      calYearSelect.value = targetYear;
-    }
-  }
-
-  async function loadAdminSchedule() {
-    const { ok, data } = await apiFetch('/admin/schedule?all=true');
-    if (!ok) return;
-
-    const map = new Map();
-    const counts = data.bookingCounts && typeof data.bookingCounts === 'object' ? data.bookingCounts : {};
-    Object.keys(counts).forEach((dateStr) => {
-      map.set(dateStr, { confirmedCount: Number(counts[dateStr] || 0), blockedReason: null });
-    });
-
-    const blockedList = Array.isArray(data.allBlockedDates) ? data.allBlockedDates : [];
-    blockedList.forEach((item) => {
-      const existing = map.get(item.date) || { confirmedCount: 0, blockedReason: null };
-      map.set(item.date, { ...existing, blockedReason: item.reason || 'Diblokir' });
-    });
-
-    state.scheduleMap = map;
-    state.maxBookingsPerDay = Number(data.maxBookingsPerDay) || 2;
-    state.allBlockedDates = blockedList;
-    renderCalendar();
-    renderBlockedDatesList();
-  }
-
-  function renderCalendar() {
-    syncCalendarSelectors();
-    calGrid.textContent = '';
-
-    const firstDayJs = new Date(state.calYear, state.calMonth - 1, 1).getDay();
-    const startOffset = (firstDayJs + 6) % 7;
-    const daysInMonth = new Date(state.calYear, state.calMonth, 0).getDate();
-    const todayStr = getTodayLocalStr();
-
-    for (let i = 0; i < startOffset; i += 1) {
-      calGrid.appendChild(document.createElement('div'));
-    }
-
-    for (let d = 1; d <= daysInMonth; d += 1) {
-      const dateStr = `${state.calYear}-${String(state.calMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      const isPast = dateStr < todayStr;
-      const info = state.scheduleMap.get(dateStr) || { confirmedCount: 0, blockedReason: null };
-      const confirmedCnt = info.confirmedCount;
-
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'cal-day';
-      btn.textContent = String(d);
-
-      if (isPast) {
-        btn.classList.add('cal-day--past');
-        btn.disabled = true;
-        btn.setAttribute('aria-disabled', 'true');
-        btn.title = 'Tanggal sudah lewat';
-      } else {
-        if (info.blockedReason) {
-          btn.classList.add('is-blocked');
-          btn.title = `Diblokir: ${info.blockedReason}`;
-        } else if (confirmedCnt >= state.maxBookingsPerDay) {
-          btn.classList.add('is-booked');
-          btn.title = `Penuh (${confirmedCnt}/${state.maxBookingsPerDay} booking terkonfirmasi)`;
-        } else if (confirmedCnt > 0) {
-          btn.title = `${confirmedCnt}/${state.maxBookingsPerDay} slot terisi (masih tersedia ${state.maxBookingsPerDay - confirmedCnt} slot)`;
+      function renderCalendarDropdownOptions() {
+        if (calMonthMenu) {
+          calMonthMenu.textContent = '';
+          MONTHS_ID.forEach((name, idx) => {
+            const mNum = idx + 1;
+            const opt = document.createElement('button');
+            opt.type = 'button';
+            opt.role = 'option';
+            opt.className = `retro-dropdown-option${mNum === state.calMonth ? ' is-active' : ''}`;
+            opt.setAttribute('aria-selected', String(mNum === state.calMonth));
+            opt.textContent = name;
+            opt.addEventListener('click', (e) => {
+              e.stopPropagation();
+              state.calMonth = mNum;
+              closeAllDropdowns();
+              renderCalendar();
+            });
+            calMonthMenu.appendChild(opt);
+          });
         }
 
-        if (dateStr === state.selectedCalDate || (!state.selectedCalDate && dateStr === todayStr)) {
-          btn.classList.add('is-selected');
-        }
-
-        btn.addEventListener('click', () => {
-          state.selectedCalDate = dateStr;
-          if (blockDateInput) blockDateInput.value = dateStr;
-          renderCalendar();
-        });
-      }
-
-      calGrid.appendChild(btn);
-    }
-  }
-
-  initCalendarSelectors();
-
-  function renderBlockedDatesList() {
-    blockedDatesList.textContent = '';
-    if (!state.allBlockedDates.length) {
-      const empty = document.createElement('p');
-      empty.className = 'kpi-sub';
-      empty.textContent = 'Belum ada tanggal yang diblokir.';
-      blockedDatesList.appendChild(empty);
-      return;
-    }
-
-    state.allBlockedDates.forEach((item) => {
-      const card = document.createElement('div');
-      card.className = 'blocked-item';
-
-      const info = document.createElement('div');
-      const dt = document.createElement('span');
-      dt.className = 'cell-primary';
-      dt.textContent = formatDateShort(item.date);
-      const rs = document.createElement('span');
-      rs.className = 'cell-sub';
-      rs.textContent = item.reason;
-      info.append(dt, rs);
-
-      const unblockBtn = document.createElement('button');
-      unblockBtn.type = 'button';
-      unblockBtn.className = 'unblock-btn';
-      unblockBtn.textContent = 'Buka Blokir';
-      unblockBtn.addEventListener('click', async () => {
-        const { ok } = await apiFetch(`/admin/schedule/block/${encodeURIComponent(item.date)}`, {
-          method: 'DELETE',
-        });
-        if (ok) loadAdminSchedule();
-      });
-
-      card.append(info, unblockBtn);
-      blockedDatesList.appendChild(card);
-    });
-  }
-
-  // ---- Booking Detail Rendering (Zero innerHTML) ----
-  function renderBookingDetail(b) {
-    setText('detail-code', b.booking_code);
-    setText('detail-package-badge', b.service_type === 'partnership' ? 'Partnership' : 'Paket Reguler');
-    setText('detail-status-badge', String(b.status || '').toUpperCase());
-    setText('detail-meta-line', `Acara ${formatDateLong(b.event_date)} • ${b.start_time || '-'}–${b.end_time || '-'} WIB`);
-
-    setText('det-customer-name', b.customer_name);
-    setText('det-customer-email', 'Tidak diberikan');
-    setText('det-customer-wa', b.whatsapp_number);
-
-    const waHref = buildWhatsAppUrl(b.whatsapp_number, b.booking_code, b.customer_name);
-    const detWaLink = document.getElementById('det-wa-link');
-    if (detWaLink) detWaLink.href = waHref;
-
-    setText('det-event-date', formatDateLong(b.event_date));
-    setText('det-event-time', `${b.start_time || '-'} – ${b.end_time || '-'} WIB`);
-    setText('det-event-name', b.event_name);
-    setText('det-event-type', b.event_type || '-');
-    setText('det-event-location', b.event_location);
-    setText('det-event-guests', b.estimated_guests ? `${b.estimated_guests} orang` : '-');
-    setText('det-event-pic', b.pic_contact || '-');
-
-    const callout = document.getElementById('det-schedule-callout');
-    const sc = b.schedule_check || { available: true, confirmedCount: 0, maxBookingsPerDay: 2, blockedReason: null };
-    const maxSlots = Number(sc.maxBookingsPerDay) || 2;
-    const usedSlots = Number(sc.confirmedCount || 0);
-    if (callout) {
-      callout.classList.toggle('is-conflict', !sc.available);
-      setText('det-schedule-title', sc.available ? 'JADWAL TERSEDIA' : 'KUOTA PENUH / DIBLOKIR');
-      setText(
-        'det-schedule-desc',
-        sc.available
-          ? `Slot terisi ${usedSlots}/${maxSlots} pada tanggal ini.`
-          : sc.blockedReason
-            ? `Tanggal diblokir: ${sc.blockedReason}`
-            : `Kuota tanggal ini sudah penuh (${usedSlots}/${maxSlots} booking terkonfirmasi).`
-      );
-    }
-
-    setText('det-service-type', b.service_type === 'partnership' ? 'Partnership / Sharing Profit' : 'Paket Reguler');
-    setText('det-package-name', b.package_name || '-');
-    setText('det-package-category', b.package_category ? b.package_category.toUpperCase() : '-');
-
-    // Selected Frame Templates
-    const tplWrap = document.getElementById('det-frame-templates');
-    if (tplWrap) {
-      tplWrap.textContent = '';
-      if (!b.selected_frames || !b.selected_frames.length) {
-        const p = document.createElement('p');
-        p.className = 'kpi-sub';
-        p.textContent = 'Tidak ada template frame yang dipilih.';
-        tplWrap.appendChild(p);
-      } else {
-        b.selected_frames.forEach((code) => {
-          const chip = document.createElement('span');
-          chip.className = 'template-chip';
-          chip.textContent = String(code);
-          tplWrap.appendChild(chip);
-        });
-      }
-    }
-
-    // Status Card & Contextual Actions
-    const statusDescriptions = {
-      pending: ['MENUNGGU KONFIRMASI', 'Booking baru menunggu konfirmasi admin.'],
-      confirmed: ['BOOKING TERKONFIRMASI', 'Booking diterima. Jadwal dikunci untuk pelanggan.'],
-      completed: ['BOOKING SELESAI', 'Acara telah selesai. Seluruh informasi disimpan sebagai arsip.'],
-      rejected: ['BOOKING DITOLAK', 'Booking telah ditolak dan jadwal telah dilepas kembali.'],
-    };
-    const [stTitle, stDesc] = statusDescriptions[b.status] || ['STATUS', '-'];
-    setText('det-status-heading', stTitle);
-    setText('det-status-desc', stDesc);
-
-    const actionsWrap = document.getElementById('det-status-actions');
-    if (actionsWrap) {
-      actionsWrap.textContent = '';
-      if (b.status === 'pending') {
-        const btnConfirm = document.createElement('button');
-        btnConfirm.type = 'button';
-        btnConfirm.className = 'btn-primary-orange';
-        btnConfirm.textContent = 'Konfirmasi Booking';
-        btnConfirm.addEventListener('click', () => openConfirmModal('confirmed', b));
-
-        const btnReject = document.createElement('button');
-        btnReject.type = 'button';
-        btnReject.className = 'btn-danger-red';
-        btnReject.textContent = 'Tolak Booking';
-        btnReject.addEventListener('click', () => openConfirmModal('rejected', b));
-
-        const waBtn = document.createElement('a');
-        waBtn.href = waHref;
-        waBtn.target = '_blank';
-        waBtn.rel = 'noopener noreferrer';
-        waBtn.className = 'btn-secondary-cream';
-        waBtn.textContent = 'Hubungi via WhatsApp ↗';
-        actionsWrap.append(btnConfirm, btnReject, waBtn);
-      } else if (b.status === 'confirmed') {
-        const btnComplete = document.createElement('button');
-        btnComplete.type = 'button';
-        btnComplete.className = 'btn-primary-orange';
-        btnComplete.textContent = 'Tandai Selesai';
-        btnComplete.addEventListener('click', () => openConfirmModal('completed', b));
-
-        const waBtn = document.createElement('a');
-        waBtn.href = waHref;
-        waBtn.target = '_blank';
-        waBtn.rel = 'noopener noreferrer';
-        waBtn.className = 'btn-secondary-cream';
-        waBtn.textContent = 'Hubungi via WhatsApp ↗';
-        actionsWrap.append(btnComplete, waBtn);
-      }
-    }
-
-    // Price Estimate
-    const priceLabel = b.service_type === 'partnership' ? 'Bagi Hasil (Rp0)' : formatIdr(b.estimated_price);
-    setText('det-price-label', b.package_name || 'Paket');
-    setText('det-price-base', priceLabel);
-    setText('det-price-total', priceLabel);
-
-    // Summary KV
-    const sumWrap = document.getElementById('det-summary-kv');
-    if (sumWrap) {
-      sumWrap.textContent = '';
-      const pairs = [
-        ['Kode booking', b.booking_code],
-        ['Pelanggan', b.customer_name],
-        ['Tanggal & jam', `${formatDateShort(b.event_date)} • ${b.start_time || '-'}–${b.end_time || '-'}`],
-        ['Lokasi', b.event_location],
-        ['Layanan & paket', `${b.service_type === 'partnership' ? 'Partnership' : 'Paket Reguler'} — ${b.package_name || '-'}`],
-        ['Template frame', b.selected_frames.length ? b.selected_frames.join(', ') : 'Tidak ada'],
-        ['Custom frame', b.custom_frame ? 'Ya — 1 desain custom' : 'Tidak ada'],
-        ['Estimasi total', priceLabel],
-        ['Status', String(b.status || '').toUpperCase()],
-      ];
-      pairs.forEach(([k, v]) => {
-        const row = document.createElement('div');
-        row.className = 'summary-kv-row';
-        const kEl = document.createElement('span');
-        kEl.textContent = k;
-        const vEl = document.createElement('strong');
-        vEl.textContent = String(v);
-        row.append(kEl, vEl);
-        sumWrap.appendChild(row);
-      });
-    }
-
-    // Custom Frame Design Section
-    const cfBody = document.getElementById('det-custom-frame-body');
-    if (cfBody) {
-      cfBody.textContent = '';
-      if (!b.custom_frame) {
-        const p = document.createElement('p');
-        p.className = 'kpi-sub';
-        p.textContent = 'Tidak ada custom frame pada booking ini.';
-        cfBody.appendChild(p);
-      } else {
-        const cf = b.custom_frame;
-        const specsGrid = document.createElement('div');
-        specsGrid.className = 'cf-specs-grid';
-        const specs = [
-          ['Tema', cf.theme_name],
-          ['Format Cetak', cf.print_format],
-          ['Orientasi', cf.orientation],
-          ['Jumlah Foto', cf.photo_count ? `${cf.photo_count} foto` : null],
-          ['Rasio Foto', cf.photo_ratio],
-          ['Warna Latar', cf.background_color],
-          ['Teks Utama', cf.primary_text],
-          ['Teks Sekunder', cf.secondary_text],
-          ['Catatan Desain', cf.design_notes],
-        ].filter(([, val]) => val);
-
-        specs.forEach(([label, val]) => {
-          const pill = document.createElement('div');
-          pill.className = 'cf-spec-pill';
-          const lEl = document.createElement('span');
-          lEl.className = 'info-item-label';
-          lEl.textContent = label;
-          const vEl = document.createElement('span');
-          vEl.className = 'info-item-value';
-          vEl.textContent = String(val);
-          pill.append(lEl, vEl);
-          specsGrid.appendChild(pill);
-        });
-        cfBody.appendChild(specsGrid);
-
-        // Uploaded Blob Files (strictly validated domain)
-        const files = [];
-        if (cf.logo_url && isSafeAssetOrBlobUrl(cf.logo_url)) {
-          files.push({ label: 'Logo', url: cf.logo_url });
-        }
-        if (cf.reference_file_url && isSafeAssetOrBlobUrl(cf.reference_file_url)) {
-          files.push({ label: 'Referensi', url: cf.reference_file_url });
-        }
-
-        function detectFileExt(url, mimeType = '') {
-          try {
-            const pathname = new URL(url, window.location.origin).pathname.toLowerCase();
-            const match = /\.(png|jpe?g|webp|pdf)$/i.exec(pathname);
-            if (match) return match[1] === 'jpeg' ? '.jpg' : `.${match[1]}`;
-          } catch (_) {
-            // Ignore URL parse error
-          }
-          const mimeMap = {
-            'image/png': '.png',
-            'image/jpeg': '.jpg',
-            'image/webp': '.webp',
-            'application/pdf': '.pdf',
-          };
-          return mimeMap[String(mimeType || '').toLowerCase()] || '';
-        }
-
-        if (files.length) {
-          const safeCode = String(b.booking_code || 'PP').replace(/[^A-Za-z0-9-]/g, '');
-          const filesGrid = document.createElement('div');
-          filesGrid.className = 'cf-files-grid';
-          files.forEach((f) => {
-            const card = document.createElement('div');
-            card.className = 'cf-file-card';
-
-            const extFromUrl = detectFileExt(f.url);
-            if (extFromUrl !== '.pdf') {
-              const img = document.createElement('img');
-              img.src = f.url;
-              img.alt = f.label;
-              img.className = 'cf-file-thumb';
-              card.appendChild(img);
-            } else {
-              const pdfBox = document.createElement('div');
-              pdfBox.className = 'cf-file-thumb';
-              pdfBox.textContent = 'PDF';
-              card.appendChild(pdfBox);
-            }
-
-            const name = document.createElement('span');
-            name.className = 'cell-primary';
-            name.textContent = f.label;
-            card.appendChild(name);
-
-            const act = document.createElement('div');
-            act.className = 'cf-file-actions';
-
-            const prevLink = document.createElement('a');
-            prevLink.href = f.url;
-            prevLink.target = '_blank';
-            prevLink.rel = 'noopener noreferrer';
-            prevLink.className = 'btn-secondary-cream';
-            prevLink.textContent = 'Preview ↗';
-
-            const dlBtn = document.createElement('button');
-            dlBtn.type = 'button';
-            dlBtn.className = 'btn-secondary-cream';
-            dlBtn.textContent = 'Unduh ↓';
-            dlBtn.addEventListener('click', async () => {
-              dlBtn.disabled = true;
-              try {
-                const res = await fetch(f.url);
-                if (!res.ok) throw new Error('Download failed');
-                const blob = await res.blob();
-                const ext = extFromUrl || detectFileExt(f.url, blob.type);
-                const fileName = `${f.label}-${safeCode}${ext}`;
-                const objUrl = URL.createObjectURL(blob);
-                const tmp = document.createElement('a');
-                tmp.href = objUrl;
-                tmp.download = fileName;
-                document.body.appendChild(tmp);
-                tmp.click();
-                tmp.remove();
-                setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
-              } catch (_) {
-                window.open(f.url, '_blank', 'noopener,noreferrer');
-              } finally {
-                dlBtn.disabled = false;
+          if (calYearMenu) {
+            calYearMenu.textContent = '';
+            const baseYear = now.getFullYear();
+              const minY = Math.min(baseYear - 1, state.calYear);
+              const maxY = Math.max(baseYear + 3, state.calYear);
+              for (let y = minY; y <= maxY; y += 1) {
+                const opt = document.createElement('button');
+                opt.type = 'button';
+                opt.role = 'option';
+                opt.className = `retro-dropdown-option${y === state.calYear ? ' is-active' : ''}`;
+                opt.setAttribute('aria-selected', String(y === state.calYear));
+                opt.textContent = String(y);
+                opt.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  state.calYear = y;
+                  closeAllDropdowns();
+                  renderCalendar();
+                });
+                calYearMenu.appendChild(opt);
               }
+            }
+          }
+
+          function initCalendarSelectors() {
+            if (blockDateInput) {
+              blockDateInput.min = getTodayLocalStr();
+            }
+            syncCalendarSelectors();
+          }
+
+          function syncCalendarSelectors() {
+            if (calMonthBtnText) calMonthBtnText.textContent = MONTHS_ID[state.calMonth - 1] || '-';
+            if (calYearBtnText) calYearBtnText.textContent = String(state.calYear);
+            renderCalendarDropdownOptions();
+          }
+
+          async function loadAdminSchedule() {
+            const { ok, data } = await apiFetch('/admin/schedule?all=true');
+            if (!ok) return;
+
+            const map = new Map();
+            const counts = data.bookingCounts && typeof data.bookingCounts === 'object' ? data.bookingCounts : {};
+            Object.keys(counts).forEach((dateStr) => {
+              map.set(dateStr, { confirmedCount: Number(counts[dateStr] || 0), blockedReason: null });
             });
 
-            act.append(prevLink, dlBtn);
-            card.appendChild(act);
-            filesGrid.appendChild(card);
+            const blockedList = Array.isArray(data.allBlockedDates) ? data.allBlockedDates : [];
+            blockedList.forEach((item) => {
+              const existing = map.get(item.date) || { confirmedCount: 0, blockedReason: null };
+              map.set(item.date, { ...existing, blockedReason: item.reason || 'Diblokir' });
+            });
+
+            state.scheduleMap = map;
+            state.maxBookingsPerDay = Number(data.maxBookingsPerDay) || 2;
+            state.allBlockedDates = blockedList;
+            renderCalendar();
+            renderBlockedDatesList();
+          }
+
+          function renderCalendar() {
+            syncCalendarSelectors();
+            calGrid.textContent = '';
+
+            const firstDayJs = new Date(state.calYear, state.calMonth - 1, 1).getDay();
+            const startOffset = (firstDayJs + 6) % 7;
+            const daysInMonth = new Date(state.calYear, state.calMonth, 0).getDate();
+            const todayStr = getTodayLocalStr();
+
+            for (let i = 0; i < startOffset; i += 1) {
+              calGrid.appendChild(document.createElement('div'));
+            }
+
+            for (let d = 1; d <= daysInMonth; d += 1) {
+              const dateStr = `${state.calYear}-${String(state.calMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+              const isPast = dateStr < todayStr;
+              const info = state.scheduleMap.get(dateStr) || { confirmedCount: 0, blockedReason: null };
+              const confirmedCnt = info.confirmedCount;
+
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'cal-day';
+              btn.textContent = String(d);
+
+              if (isPast) {
+                btn.classList.add('cal-day--past');
+                btn.disabled = true;
+                btn.setAttribute('aria-disabled', 'true');
+                btn.title = 'Tanggal sudah lewat';
+              } else {
+                if (info.blockedReason) {
+                  btn.classList.add('is-blocked');
+                  btn.title = `Diblokir: ${info.blockedReason}`;
+                } else if (confirmedCnt >= state.maxBookingsPerDay) {
+                  btn.classList.add('is-booked');
+                  btn.title = `Penuh (${confirmedCnt}/${state.maxBookingsPerDay} booking terkonfirmasi)`;
+                } else if (confirmedCnt > 0) {
+                  btn.title = `${confirmedCnt}/${state.maxBookingsPerDay} slot terisi (masih tersedia ${state.maxBookingsPerDay - confirmedCnt} slot)`;
+                }
+
+                if (dateStr === state.selectedCalDate || (!state.selectedCalDate && dateStr === todayStr)) {
+                  btn.classList.add('is-selected');
+                }
+
+                btn.addEventListener('click', () => {
+                  state.selectedCalDate = dateStr;
+                  if (blockDateInput) blockDateInput.value = dateStr;
+                  renderCalendar();
+                });
+              }
+
+              calGrid.appendChild(btn);
+            }
+          }
+
+          initCalendarSelectors();
+
+          function renderBlockedDatesList() {
+            blockedDatesList.textContent = '';
+            if (!state.allBlockedDates.length) {
+              const empty = document.createElement('p');
+              empty.className = 'kpi-sub';
+              empty.textContent = 'Belum ada tanggal yang diblokir.';
+              blockedDatesList.appendChild(empty);
+              return;
+            }
+
+            state.allBlockedDates.forEach((item) => {
+              const card = document.createElement('div');
+              card.className = 'blocked-item';
+
+              const info = document.createElement('div');
+              const dt = document.createElement('span');
+              dt.className = 'cell-primary';
+              dt.textContent = formatDateShort(item.date);
+              const rs = document.createElement('span');
+              rs.className = 'cell-sub';
+              rs.textContent = item.reason;
+              info.append(dt, rs);
+
+              const unblockBtn = document.createElement('button');
+              unblockBtn.type = 'button';
+              unblockBtn.className = 'unblock-btn';
+              unblockBtn.textContent = 'Buka Blokir';
+              unblockBtn.addEventListener('click', async () => {
+                const { ok } = await apiFetch(`/admin/schedule/block/${encodeURIComponent(item.date)}`, {
+                  method: 'DELETE',
+                });
+                if (ok) loadAdminSchedule();
+              });
+
+              card.append(info, unblockBtn);
+              blockedDatesList.appendChild(card);
+            });
+          }
+
+          // ---- Booking Detail Rendering (Zero innerHTML) ----
+          function renderBookingDetail(b) {
+            setText('detail-code', b.booking_code);
+            setText('detail-package-badge', b.service_type === 'partnership' ? 'Partnership' : 'Paket Reguler');
+            setText('detail-status-badge', String(b.status || '').toUpperCase());
+            setText('detail-meta-line', `Acara ${formatDateLong(b.event_date)} • ${b.start_time || '-'}–${b.end_time || '-'} WIB`);
+
+            setText('det-customer-name', b.customer_name);
+            setText('det-customer-email', 'Tidak diberikan');
+            setText('det-customer-wa', b.whatsapp_number);
+
+            const waHref = buildWhatsAppUrl(b.whatsapp_number, b.booking_code, b.customer_name);
+            const detWaLink = document.getElementById('det-wa-link');
+            if (detWaLink) detWaLink.href = waHref;
+
+            setText('det-event-date', formatDateLong(b.event_date));
+            setText('det-event-time', `${b.start_time || '-'} – ${b.end_time || '-'} WIB`);
+            setText('det-event-name', b.event_name);
+            setText('det-event-type', b.event_type || '-');
+            setText('det-event-location', b.event_location);
+            setText('det-event-guests', b.estimated_guests ? `${b.estimated_guests} orang` : '-');
+            setText('det-event-pic', b.pic_contact || '-');
+
+            const callout = document.getElementById('det-schedule-callout');
+            const sc = b.schedule_check || { available: true, confirmedCount: 0, maxBookingsPerDay: 2, blockedReason: null };
+            const maxSlots = Number(sc.maxBookingsPerDay) || 2;
+            const usedSlots = Number(sc.confirmedCount || 0);
+            if (callout) {
+              callout.classList.toggle('is-conflict', !sc.available);
+              setText('det-schedule-title', sc.available ? 'JADWAL TERSEDIA' : 'KUOTA PENUH / DIBLOKIR');
+              setText(
+                'det-schedule-desc',
+                sc.available
+                  ? `Slot terisi ${usedSlots}/${maxSlots} pada tanggal ini.`
+                  : sc.blockedReason
+                    ? `Tanggal diblokir: ${sc.blockedReason}`
+                    : `Kuota tanggal ini sudah penuh (${usedSlots}/${maxSlots} booking terkonfirmasi).`
+              );
+            }
+
+            setText('det-service-type', b.service_type === 'partnership' ? 'Partnership / Sharing Profit' : 'Paket Reguler');
+            setText('det-package-name', b.package_name || '-');
+            setText('det-package-category', b.package_category ? b.package_category.toUpperCase() : '-');
+
+            // Selected Frame Templates
+            const tplWrap = document.getElementById('det-frame-templates');
+            if (tplWrap) {
+              tplWrap.textContent = '';
+              if (!b.selected_frames || !b.selected_frames.length) {
+                const p = document.createElement('p');
+                p.className = 'kpi-sub';
+                p.textContent = 'Tidak ada template frame yang dipilih.';
+                tplWrap.appendChild(p);
+              } else {
+                b.selected_frames.forEach((code) => {
+                  const chip = document.createElement('span');
+                  chip.className = 'template-chip';
+                  chip.textContent = String(code);
+                  tplWrap.appendChild(chip);
+                });
+              }
+            }
+
+            // Status Card & Contextual Actions
+            const statusDescriptions = {
+              pending: ['MENUNGGU KONFIRMASI', 'Booking baru menunggu konfirmasi admin.'],
+              confirmed: ['BOOKING TERKONFIRMASI', 'Booking diterima. Jadwal dikunci untuk pelanggan.'],
+              completed: ['BOOKING SELESAI', 'Acara telah selesai. Seluruh informasi disimpan sebagai arsip.'],
+              rejected: ['BOOKING DITOLAK', 'Booking telah ditolak dan jadwal telah dilepas kembali.'],
+            };
+            const [stTitle, stDesc] = statusDescriptions[b.status] || ['STATUS', '-'];
+            setText('det-status-heading', stTitle);
+            setText('det-status-desc', stDesc);
+
+            const actionsWrap = document.getElementById('det-status-actions');
+            if (actionsWrap) {
+              actionsWrap.textContent = '';
+              if (b.status === 'pending') {
+                const btnConfirm = document.createElement('button');
+                btnConfirm.type = 'button';
+                btnConfirm.className = 'btn-primary-orange';
+                btnConfirm.textContent = 'Konfirmasi Booking';
+                btnConfirm.addEventListener('click', () => openConfirmModal('confirmed', b));
+
+                const btnReject = document.createElement('button');
+                btnReject.type = 'button';
+                btnReject.className = 'btn-danger-red';
+                btnReject.textContent = 'Tolak Booking';
+                btnReject.addEventListener('click', () => openConfirmModal('rejected', b));
+
+                const waBtn = document.createElement('a');
+                waBtn.href = waHref;
+                waBtn.target = '_blank';
+                waBtn.rel = 'noopener noreferrer';
+                waBtn.className = 'btn-secondary-cream';
+                waBtn.textContent = 'Hubungi via WhatsApp ↗';
+                actionsWrap.append(btnConfirm, btnReject, waBtn);
+              } else if (b.status === 'confirmed') {
+                const btnComplete = document.createElement('button');
+                btnComplete.type = 'button';
+                btnComplete.className = 'btn-primary-orange';
+                btnComplete.textContent = 'Tandai Selesai';
+                btnComplete.addEventListener('click', () => openConfirmModal('completed', b));
+
+                const waBtn = document.createElement('a');
+                waBtn.href = waHref;
+                waBtn.target = '_blank';
+                waBtn.rel = 'noopener noreferrer';
+                waBtn.className = 'btn-secondary-cream';
+                waBtn.textContent = 'Hubungi via WhatsApp ↗';
+                actionsWrap.append(btnComplete, waBtn);
+              } else if (b.status === 'rejected') {
+                const btnUndoReject = document.createElement('button');
+                btnUndoReject.type = 'button';
+                btnUndoReject.className = 'btn-secondary-cream';
+                btnUndoReject.textContent = 'Batalkan Penolakan';
+                btnUndoReject.addEventListener('click', () => openConfirmModal('pending', b));
+                actionsWrap.appendChild(btnUndoReject);
+              }
+            }
+
+            // Price Estimate
+            const priceLabel = b.service_type === 'partnership' ? 'Bagi Hasil (Rp0)' : formatIdr(b.estimated_price);
+            setText('det-price-label', b.package_name || 'Paket');
+            setText('det-price-base', priceLabel);
+            setText('det-price-total', priceLabel);
+
+            // Summary KV
+            const sumWrap = document.getElementById('det-summary-kv');
+            if (sumWrap) {
+              sumWrap.textContent = '';
+              const pairs = [
+                ['Kode booking', b.booking_code],
+                ['Pelanggan', b.customer_name],
+                ['Tanggal & jam', `${formatDateShort(b.event_date)} • ${b.start_time || '-'}–${b.end_time || '-'}`],
+                ['Lokasi', b.event_location],
+                ['Layanan & paket', `${b.service_type === 'partnership' ? 'Partnership' : 'Paket Reguler'} — ${b.package_name || '-'}`],
+                ['Template frame', b.selected_frames.length ? b.selected_frames.join(', ') : 'Tidak ada'],
+                ['Custom frame', b.custom_frame ? 'Ya — 1 desain custom' : 'Tidak ada'],
+                ['Estimasi total', priceLabel],
+                ['Status', String(b.status || '').toUpperCase()],
+              ];
+              pairs.forEach(([k, v]) => {
+                const row = document.createElement('div');
+                row.className = 'summary-kv-row';
+                const kEl = document.createElement('span');
+                kEl.textContent = k;
+                const vEl = document.createElement('strong');
+                vEl.textContent = String(v);
+                row.append(kEl, vEl);
+                sumWrap.appendChild(row);
+              });
+            }
+
+            // Custom Frame Design Section
+            const cfBody = document.getElementById('det-custom-frame-body');
+            if (cfBody) {
+              cfBody.textContent = '';
+              if (!b.custom_frame) {
+                const p = document.createElement('p');
+                p.className = 'kpi-sub';
+                p.textContent = 'Tidak ada custom frame pada booking ini.';
+                cfBody.appendChild(p);
+              } else {
+                const cf = b.custom_frame;
+                const specsGrid = document.createElement('div');
+                specsGrid.className = 'cf-specs-grid';
+                const specs = [
+                  ['Tema', cf.theme_name],
+                  ['Format Cetak', cf.print_format],
+                  ['Orientasi', cf.orientation],
+                  ['Jumlah Foto', cf.photo_count ? `${cf.photo_count} foto` : null],
+                  ['Rasio Foto', cf.photo_ratio],
+                  ['Warna Latar', cf.background_color],
+                  ['Teks Utama', cf.primary_text],
+                  ['Teks Sekunder', cf.secondary_text],
+                  ['Catatan Desain', cf.design_notes],
+                ].filter(([, val]) => val);
+
+                specs.forEach(([label, val]) => {
+                  const pill = document.createElement('div');
+                  pill.className = 'cf-spec-pill';
+                  const lEl = document.createElement('span');
+                  lEl.className = 'info-item-label';
+                  lEl.textContent = label;
+                  const vEl = document.createElement('span');
+                  vEl.className = 'info-item-value';
+                  vEl.textContent = String(val);
+                  pill.append(lEl, vEl);
+                  specsGrid.appendChild(pill);
+                });
+                cfBody.appendChild(specsGrid);
+
+                // Uploaded Blob Files (strictly validated domain)
+                const files = [];
+                if (cf.logo_url && isSafeAssetOrBlobUrl(cf.logo_url)) {
+                  files.push({ label: 'Logo', url: cf.logo_url });
+                }
+                if (cf.reference_file_url && isSafeAssetOrBlobUrl(cf.reference_file_url)) {
+                  files.push({ label: 'Referensi', url: cf.reference_file_url });
+                }
+
+                function detectFileExt(url, mimeType = '') {
+                  try {
+                    const pathname = new URL(url, window.location.origin).pathname.toLowerCase();
+                    const match = /\.(png|jpe?g|webp|pdf)$/i.exec(pathname);
+                    if (match) return match[1] === 'jpeg' ? '.jpg' : `.${match[1]}`;
+                  } catch (_) {
+                    // Ignore URL parse error
+                  }
+                  const mimeMap = {
+                    'image/png': '.png',
+                    'image/jpeg': '.jpg',
+                    'image/webp': '.webp',
+                    'application/pdf': '.pdf',
+                  };
+                  return mimeMap[String(mimeType || '').toLowerCase()] || '';
+                }
+
+                if (files.length) {
+                  const safeCode = String(b.booking_code || 'PP').replace(/[^A-Za-z0-9-]/g, '');
+                  const filesGrid = document.createElement('div');
+                  filesGrid.className = 'cf-files-grid';
+                  files.forEach((f) => {
+                    const card = document.createElement('div');
+                    card.className = 'cf-file-card';
+
+                    const extFromUrl = detectFileExt(f.url);
+                    if (extFromUrl !== '.pdf') {
+                      const img = document.createElement('img');
+                      img.src = f.url;
+                      img.alt = f.label;
+                      img.className = 'cf-file-thumb';
+                      card.appendChild(img);
+                    } else {
+                      const pdfBox = document.createElement('div');
+                      pdfBox.className = 'cf-file-thumb';
+                      pdfBox.textContent = 'PDF';
+                      card.appendChild(pdfBox);
+                    }
+
+                    const name = document.createElement('span');
+                    name.className = 'cell-primary';
+                    name.textContent = f.label;
+                    card.appendChild(name);
+
+                    const act = document.createElement('div');
+                    act.className = 'cf-file-actions';
+
+                    const prevLink = document.createElement('a');
+                    prevLink.href = f.url;
+                    prevLink.target = '_blank';
+                    prevLink.rel = 'noopener noreferrer';
+                    prevLink.className = 'btn-secondary-cream';
+                    prevLink.textContent = 'Preview ↗';
+
+                    const dlBtn = document.createElement('button');
+                    dlBtn.type = 'button';
+                    dlBtn.className = 'btn-secondary-cream';
+                    dlBtn.textContent = 'Unduh ↓';
+                    dlBtn.addEventListener('click', async () => {
+                      dlBtn.disabled = true;
+                      try {
+                        const res = await fetch(f.url);
+                        if (!res.ok) throw new Error('Download failed');
+                        const blob = await res.blob();
+                        const ext = extFromUrl || detectFileExt(f.url, blob.type);
+                        const fileName = `${f.label}-${safeCode}${ext}`;
+                        const objUrl = URL.createObjectURL(blob);
+                        const tmp = document.createElement('a');
+                        tmp.href = objUrl;
+                        tmp.download = fileName;
+                        document.body.appendChild(tmp);
+                        tmp.click();
+                        tmp.remove();
+                        setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
+                      } catch (_) {
+                        window.open(f.url, '_blank', 'noopener,noreferrer');
+                      } finally {
+                        dlBtn.disabled = false;
+                      }
+                    });
+
+                    act.append(prevLink, dlBtn);
+                    card.appendChild(act);
+                    filesGrid.appendChild(card);
+                  });
+                  cfBody.appendChild(filesGrid);
+                }
+              }
+            }
+          }
+
+          // ---- 3-Variant Confirmation Modal ----
+          const MODAL_CONFIG = {
+            confirmed: {
+              title: 'Konfirmasi Booking?',
+              desc: 'Booking akan diterima. Tanggal dan jam acara akan dikunci untuk pelanggan.',
+              confirmLabel: 'Ya, Konfirmasi',
+              confirmClass: 'btn-primary-orange',
+            },
+            rejected: {
+              title: 'Tolak Booking?',
+              desc: 'Booking akan ditolak. Jadwal yang sebelumnya dicadangkan akan dilepas.',
+              confirmLabel: 'Ya, Tolak',
+              confirmClass: 'btn-danger-red',
+            },
+            completed: {
+              title: 'Selesaikan Booking?',
+              desc: 'Pastikan acara telah selesai. Booking akan ditandai selesai dan disimpan sebagai arsip.',
+              confirmLabel: 'Ya, Selesaikan',
+              confirmClass: 'btn-primary-orange',
+            },
+            pending: {
+              title: 'Batalkan Penolakan?',
+              desc: 'Booking akan dikembalikan ke status Pending untuk ditinjau ulang.',
+              confirmLabel: 'Ya, Kembalikan',
+              confirmClass: 'btn-primary-orange',
+            },
+          };
+
+          function openConfirmModal(nextStatus, booking) {
+            const m = MODAL_CONFIG[nextStatus];
+            if (!m || !confirmModal) return;
+            state.pendingModalAction = { nextStatus, booking };
+            modalTitle.textContent = m.title;
+            modalDesc.textContent = m.desc;
+            modalTarget.textContent = `${booking.booking_code} · ${booking.customer_name}`;
+            modalConfirmBtn.textContent = m.confirmLabel;
+            modalConfirmBtn.className = m.confirmClass;
+            modalConfirmBtn.disabled = false;
+            confirmModal.classList.remove('is-hidden');
+          }
+
+          function closeConfirmModal() {
+            state.pendingModalAction = null;
+            if (confirmModal) confirmModal.classList.add('is-hidden');
+          }
+
+          if (modalCancelBtn) modalCancelBtn.addEventListener('click', closeConfirmModal);
+          if (confirmModal) {
+            confirmModal.addEventListener('click', (e) => {
+              if (e.target === confirmModal) closeConfirmModal();
+            });
+          }
+          if (modalConfirmBtn) {
+            modalConfirmBtn.addEventListener('click', async () => {
+              if (!state.pendingModalAction) return;
+              const { nextStatus, booking } = state.pendingModalAction;
+              modalConfirmBtn.disabled = true;
+              const { ok, data } = await apiFetch(`/admin/bookings/${encodeURIComponent(String(booking.id))}/status`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: nextStatus }),
+              });
+              if (!ok) {
+                modalDesc.textContent = (data && data.message) || 'Gagal memperbarui status booking.';
+                modalConfirmBtn.disabled = false;
+                return;
+              }
+              closeConfirmModal();
+              loadAdminSchedule();
+              loadBookings();
+              if (state.view === 'detail' && state.activeDetail) {
+                openBookingDetail(state.activeDetail.booking_code);
+              }
+            });
+          }
+
+          // ---- Event Listeners ----
+          if (eyeToggle) {
+            eyeToggle.addEventListener('click', () => {
+              const reveal = passwordInput.type === 'password';
+              passwordInput.type = reveal ? 'text' : 'password';
+              eyeToggle.setAttribute('aria-pressed', String(reveal));
+              if (iconEyeOpen && iconEyeClosed) {
+                iconEyeOpen.classList.toggle('is-hidden', reveal);
+                iconEyeClosed.classList.toggle('is-hidden', !reveal);
+              }
+              passwordInput.focus();
+            });
+          }
+
+          passwordInput.addEventListener('input', () => {
+            if (inputWrap && inputWrap.classList.contains('is-error')) {
+              inputWrap.classList.remove('is-error');
+              setStatus(null, '');
+            }
           });
-          cfBody.appendChild(filesGrid);
-        }
-      }
-    }
-  }
 
-  // ---- 3-Variant Confirmation Modal ----
-  const MODAL_CONFIG = {
-    confirmed: {
-      title: 'Konfirmasi Booking?',
-      desc: 'Booking akan diterima. Tanggal dan jam acara akan dikunci untuk pelanggan.',
-      confirmLabel: 'Ya, Konfirmasi',
-      confirmClass: 'btn-primary-orange',
-    },
-    rejected: {
-      title: 'Tolak Booking?',
-      desc: 'Booking akan ditolak. Jadwal yang sebelumnya dicadangkan akan dilepas.',
-      confirmLabel: 'Ya, Tolak',
-      confirmClass: 'btn-danger-red',
-    },
-    completed: {
-      title: 'Selesaikan Booking?',
-      desc: 'Pastikan acara telah selesai. Booking akan ditandai selesai dan disimpan sebagai arsip.',
-      confirmLabel: 'Ya, Selesaikan',
-      confirmClass: 'btn-primary-orange',
-    },
-  };
+          loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (isSubmitting || Date.now() < lockoutUntil) return;
 
-  function openConfirmModal(nextStatus, booking) {
-    const m = MODAL_CONFIG[nextStatus];
-    if (!m || !confirmModal) return;
-    state.pendingModalAction = { nextStatus, booking };
-    modalTitle.textContent = m.title;
-    modalDesc.textContent = m.desc;
-    modalTarget.textContent = `${booking.booking_code} · ${booking.customer_name}`;
-    modalConfirmBtn.textContent = m.confirmLabel;
-    modalConfirmBtn.className = m.confirmClass;
-    modalConfirmBtn.disabled = false;
-    confirmModal.classList.remove('is-hidden');
-  }
+            if (!passwordInput.value) {
+              if (inputWrap) inputWrap.classList.add('is-error');
+              setStatus('error', 'Masukkan password terlebih dahulu.');
+              triggerShake();
+              passwordInput.focus();
+              return;
+            }
 
-  function closeConfirmModal() {
-    state.pendingModalAction = null;
-    if (confirmModal) confirmModal.classList.add('is-hidden');
-  }
+            isSubmitting = true;
+            if (inputWrap) inputWrap.classList.remove('is-error');
+            setStatus(null, '');
+            submitBtn.disabled = true;
+            submitBtn.classList.add('is-loading');
+            submitBtn.textContent = 'Memverifikasi...';
 
-  if (modalCancelBtn) modalCancelBtn.addEventListener('click', closeConfirmModal);
-  if (confirmModal) {
-    confirmModal.addEventListener('click', (e) => {
-      if (e.target === confirmModal) closeConfirmModal();
-    });
-  }
-  if (modalConfirmBtn) {
-    modalConfirmBtn.addEventListener('click', async () => {
-      if (!state.pendingModalAction) return;
-      const { nextStatus, booking } = state.pendingModalAction;
-      modalConfirmBtn.disabled = true;
-      const { ok, data } = await apiFetch(`/admin/bookings/${encodeURIComponent(String(booking.id))}/status`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: nextStatus }),
-      });
-      if (!ok) {
-        modalDesc.textContent = (data && data.message) || 'Gagal memperbarui status booking.';
-        modalConfirmBtn.disabled = false;
-        return;
-      }
-      closeConfirmModal();
-      loadAdminSchedule();
-      loadBookings();
-      if (state.view === 'detail' && state.activeDetail) {
-        openBookingDetail(state.activeDetail.booking_code);
-      }
-    });
-  }
+            try {
+              const { status, headers, data } = await apiFetch('/admin/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  password: passwordInput.value,
+                  website: honeypotInput ? honeypotInput.value : '',
+                }),
+              });
 
-  // ---- Event Listeners ----
-  if (eyeToggle) {
-    eyeToggle.addEventListener('click', () => {
-      const reveal = passwordInput.type === 'password';
-      passwordInput.type = reveal ? 'text' : 'password';
-      eyeToggle.setAttribute('aria-pressed', String(reveal));
-      if (iconEyeOpen && iconEyeClosed) {
-        iconEyeOpen.classList.toggle('is-hidden', reveal);
-        iconEyeClosed.classList.toggle('is-hidden', !reveal);
-      }
-      passwordInput.focus();
-    });
-  }
+              if (status === 200) {
+                passwordInput.value = '';
+                setStatus('success', data.message || 'Login berhasil! Membuka dashboard...');
+                submitBtn.textContent = 'Berhasil ✓';
+                setTimeout(() => enterAuthenticatedApp(false), 550);
+                return;
+              }
 
-  passwordInput.addEventListener('input', () => {
-    if (inputWrap && inputWrap.classList.contains('is-error')) {
-      inputWrap.classList.remove('is-error');
-      setStatus(null, '');
-    }
-  });
+              if (status === 429) {
+                const retryHeader = Number(headers.get('Retry-After') || 0);
+                startLockout(retryHeader || Number(data.retryAfter || 0) || 60);
+                return;
+              }
 
-  loginForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (isSubmitting || Date.now() < lockoutUntil) return;
+              passwordInput.value = '';
+              if (inputWrap) inputWrap.classList.add('is-error');
+              setStatus('error', data.message || 'Password salah. Silakan periksa kembali.');
+              triggerShake();
+              submitBtn.disabled = false;
+              submitBtn.classList.remove('is-loading');
+              submitBtn.textContent = 'Masuk Dashboard';
+              passwordInput.focus();
+            } catch (_) {
+              setStatus('error', 'Tidak dapat terhubung ke server. Coba lagi beberapa saat.');
+              triggerShake();
+              submitBtn.disabled = false;
+              submitBtn.classList.remove('is-loading');
+              submitBtn.textContent = 'Masuk Dashboard';
+              passwordInput.focus();
+            } finally {
+              isSubmitting = false;
+            }
+          });
 
-    if (!passwordInput.value) {
-      if (inputWrap) inputWrap.classList.add('is-error');
-      setStatus('error', 'Masukkan password terlebih dahulu.');
-      triggerShake();
-      passwordInput.focus();
-      return;
-    }
+          if (logoutBtn) {
+            logoutBtn.addEventListener('click', async () => {
+              try {
+                await apiFetch('/admin/logout', { method: 'POST' });
+              } catch (_) {
+                // Ignore network errors on logout
+              }
+              showLoginGate();
+            });
+          }
 
-    isSubmitting = true;
-    if (inputWrap) inputWrap.classList.remove('is-error');
-    setStatus(null, '');
-    submitBtn.disabled = true;
-    submitBtn.classList.add('is-loading');
-    submitBtn.textContent = 'Memverifikasi...';
+          if (navHomeBtn) navHomeBtn.addEventListener('click', () => showDashboardView(false));
+          if (backDashboardBtn) backDashboardBtn.addEventListener('click', () => showDashboardView(false));
+          if (refreshBtn) {
+            refreshBtn.addEventListener('click', () => {
+              loadAdminSchedule();
+              loadBookings();
+              if (state.view === 'detail' && state.activeDetail) openBookingDetail(state.activeDetail.booking_code);
+            });
+          }
 
-    try {
-      const { status, headers, data } = await apiFetch('/admin/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          password: passwordInput.value,
-          website: honeypotInput ? honeypotInput.value : '',
-        }),
-      });
+          statusFilterBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+              statusFilterBtns.forEach((b) => b.classList.remove('is-active'));
+              btn.classList.add('is-active');
+              state.statusFilter = btn.dataset.statusFilter || 'all';
+              state.page = 1;
+              applyClientFiltersAndRender();
+            });
+          });
 
-      if (status === 200) {
-        passwordInput.value = '';
-        setStatus('success', data.message || 'Login berhasil! Membuka dashboard...');
-        submitBtn.textContent = 'Berhasil ✓';
-        setTimeout(() => enterAuthenticatedApp(false), 550);
-        return;
-      }
+          packageFilterBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+              packageFilterBtns.forEach((b) => b.classList.remove('is-active'));
+              btn.classList.add('is-active');
+              state.packageFilter = btn.dataset.packageFilter || 'all';
+              state.page = 1;
+              applyClientFiltersAndRender();
+            });
+          });
 
-      if (status === 429) {
-        const retryHeader = Number(headers.get('Retry-After') || 0);
-        startLockout(retryHeader || Number(data.retryAfter || 0) || 60);
-        return;
-      }
+          if (searchInput) {
+            searchInput.addEventListener('input', () => {
+              state.search = searchInput.value.trim();
+              state.page = 1;
+              applyClientFiltersAndRender();
+            });
+          }
 
-      passwordInput.value = '';
-      if (inputWrap) inputWrap.classList.add('is-error');
-      setStatus('error', data.message || 'Password salah. Silakan periksa kembali.');
-      triggerShake();
-      submitBtn.disabled = false;
-      submitBtn.classList.remove('is-loading');
-      submitBtn.textContent = 'Masuk Dashboard';
-      passwordInput.focus();
-    } catch (_) {
-      setStatus('error', 'Tidak dapat terhubung ke server. Coba lagi beberapa saat.');
-      triggerShake();
-      submitBtn.disabled = false;
-      submitBtn.classList.remove('is-loading');
-      submitBtn.textContent = 'Masuk Dashboard';
-      passwordInput.focus();
-    } finally {
-      isSubmitting = false;
-    }
-  });
+          if (sortBtn && sortMenu) {
+            sortBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              toggleDropdown(sortBtn, sortMenu);
+            });
+          }
 
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', async () => {
-      try {
-        await apiFetch('/admin/logout', { method: 'POST' });
-      } catch (_) {
-        // Ignore network errors on logout
-      }
-      showLoginGate();
-    });
-  }
+          sortOptionBtns.forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              const mode = btn.dataset.sortOption || 'status_priority';
+              state.sortBy = mode;
+              state.page = 1;
+              sortOptionBtns.forEach((opt) => {
+                const active = opt === btn;
+                opt.classList.toggle('is-active', active);
+                opt.setAttribute('aria-selected', String(active));
+              });
+              if (sortBtn) sortBtn.classList.toggle('is-filtered', mode !== 'status_priority');
+              closeAllDropdowns();
+              applyClientFiltersAndRender();
+            });
+          });
 
-  if (navHomeBtn) navHomeBtn.addEventListener('click', () => showDashboardView(false));
-  if (backDashboardBtn) backDashboardBtn.addEventListener('click', () => showDashboardView(false));
-  if (refreshBtn) {
-    refreshBtn.addEventListener('click', () => {
-      loadAdminSchedule();
-      loadBookings();
-      if (state.view === 'detail' && state.activeDetail) openBookingDetail(state.activeDetail.booking_code);
-    });
-  }
+          if (calPrevBtn) {
+            calPrevBtn.addEventListener('click', () => {
+              state.calMonth -= 1;
+              if (state.calMonth < 1) { state.calMonth = 12; state.calYear -= 1; }
+              closeAllDropdowns();
+              renderCalendar();
+            });
+          }
 
-  statusFilterBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      statusFilterBtns.forEach((b) => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
-      state.statusFilter = btn.dataset.statusFilter || 'all';
-      state.page = 1;
-      applyClientFiltersAndRender();
-    });
-  });
+          if (calNextBtn) {
+            calNextBtn.addEventListener('click', () => {
+              state.calMonth += 1;
+              if (state.calMonth > 12) { state.calMonth = 1; state.calYear += 1; }
+              closeAllDropdowns();
+              renderCalendar();
+            });
+          }
 
-  packageFilterBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      packageFilterBtns.forEach((b) => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
-      state.packageFilter = btn.dataset.packageFilter || 'all';
-      state.page = 1;
-      applyClientFiltersAndRender();
-    });
-  });
+              if (calMonthBtn && calMonthMenu) {
+                calMonthBtn.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  toggleDropdown(calMonthBtn, calMonthMenu);
+                });
+              }
 
-  if (searchInput) {
-    searchInput.addEventListener('input', () => {
-      state.search = searchInput.value.trim();
-      state.page = 1;
-      applyClientFiltersAndRender();
-    });
-  }
+                  if (calYearBtn && calYearMenu) {
+                    calYearBtn.addEventListener('click', (e) => {
+                      e.stopPropagation();
+                      toggleDropdown(calYearBtn, calYearMenu);
+                    });
+                  }
 
-  if (calPrevBtn) {
-    calPrevBtn.addEventListener('click', () => {
-      state.calMonth -= 1;
-      if (state.calMonth < 1) { state.calMonth = 12; state.calYear -= 1; }
-      renderCalendar();
-    });
-  }
+                  document.addEventListener('click', (e) => {
+                    const insideSort = sortDropdown && sortDropdown.contains(e.target);
+                    const insideMonth = calMonthDropdown && calMonthDropdown.contains(e.target);
+                    const insideYear = calYearDropdown && calYearDropdown.contains(e.target);
+                    if (!insideSort && !insideMonth && !insideYear) {
+                      closeAllDropdowns();
+                    }
+                  });
 
-  if (calNextBtn) {
-    calNextBtn.addEventListener('click', () => {
-      state.calMonth += 1;
-      if (state.calMonth > 12) { state.calMonth = 1; state.calYear += 1; }
-      renderCalendar();
-    });
-  }
+                  document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                      closeAllDropdowns();
+                      closeConfirmModal();
+                    }
+                  });
 
-  if (calMonthSelect) {
-    calMonthSelect.addEventListener('change', () => {
-      const m = Number(calMonthSelect.value);
-      if (m >= 1 && m <= 12) {
-        state.calMonth = m;
-        renderCalendar();
-      }
-    });
-  }
+                  if (blockForm) {
+                    blockForm.addEventListener('submit', async (e) => {
+                      e.preventDefault();
+                      const dateVal = blockDateInput ? blockDateInput.value : '';
+                      const reasonVal = blockReasonInput ? blockReasonInput.value.trim() : '';
+                      if (!dateVal) return;
+                      const { ok } = await apiFetch('/admin/schedule/block', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ date: dateVal, reason: reasonVal || 'Acara internal / offline' }),
+                      });
+                      if (ok) {
+                        if (blockReasonInput) blockReasonInput.value = '';
+                        loadAdminSchedule();
+                      }
+                    });
+                  }
 
-  if (calYearSelect) {
-    calYearSelect.addEventListener('change', () => {
-      const y = Number(calYearSelect.value);
-      if (y >= 2020 && y <= 2100) {
-        state.calYear = y;
-        renderCalendar();
-      }
-    });
-  }
+                  function flashCopyIcon(btn) {
+                    const defSvg = btn.querySelector('.copy-svg-default');
+                    const doneSvg = btn.querySelector('.copy-svg-done');
+                    if (defSvg) defSvg.classList.add('is-hidden');
+                    if (doneSvg) doneSvg.classList.remove('is-hidden');
+                    btn.classList.add('is-copied');
+                    if (btn._copyTimer) clearTimeout(btn._copyTimer);
+                    btn._copyTimer = setTimeout(() => {
+                      if (defSvg) defSvg.classList.remove('is-hidden');
+                      if (doneSvg) doneSvg.classList.add('is-hidden');
+                      btn.classList.remove('is-copied');
+                    }, 1500);
+                  }
 
-  if (blockForm) {
-    blockForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const dateVal = blockDateInput ? blockDateInput.value : '';
-      const reasonVal = blockReasonInput ? blockReasonInput.value.trim() : '';
-      if (!dateVal) return;
-      const { ok } = await apiFetch('/admin/schedule/block', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ date: dateVal, reason: reasonVal || 'Acara internal / offline' }),
-      });
-      if (ok) {
-        if (blockReasonInput) blockReasonInput.value = '';
-        loadAdminSchedule();
-      }
-    });
-  }
+                  if (copyCodeBtn) {
+                    copyCodeBtn.addEventListener('click', () => {
+                      if (!state.activeDetail || !navigator.clipboard) return;
+                      navigator.clipboard.writeText(state.activeDetail.booking_code).then(() => {
+                        flashCopyIcon(copyCodeBtn);
+                      }).catch(() => { });
+                    });
+                  }
 
-  function flashCopyIcon(btn) {
-    const defSvg = btn.querySelector('.copy-svg-default');
-    const doneSvg = btn.querySelector('.copy-svg-done');
-    if (defSvg) defSvg.classList.add('is-hidden');
-    if (doneSvg) doneSvg.classList.remove('is-hidden');
-    btn.classList.add('is-copied');
-    if (btn._copyTimer) clearTimeout(btn._copyTimer);
-    btn._copyTimer = setTimeout(() => {
-      if (defSvg) defSvg.classList.remove('is-hidden');
-      if (doneSvg) doneSvg.classList.add('is-hidden');
-      btn.classList.remove('is-copied');
-    }, 1500);
-  }
+                  if (copyWaBtn) {
+                    copyWaBtn.addEventListener('click', () => {
+                      if (!state.activeDetail || !navigator.clipboard) return;
+                      navigator.clipboard.writeText(state.activeDetail.whatsapp_number).then(() => {
+                        flashCopyIcon(copyWaBtn);
+                      }).catch(() => { });
+                    });
+                  }
 
-  if (copyCodeBtn) {
-    copyCodeBtn.addEventListener('click', () => {
-      if (!state.activeDetail || !navigator.clipboard) return;
-      navigator.clipboard.writeText(state.activeDetail.booking_code).then(() => {
-        flashCopyIcon(copyCodeBtn);
-      }).catch(() => { });
-    });
-  }
-
-  if (copyWaBtn) {
-    copyWaBtn.addEventListener('click', () => {
-      if (!state.activeDetail || !navigator.clipboard) return;
-      navigator.clipboard.writeText(state.activeDetail.whatsapp_number).then(() => {
-        flashCopyIcon(copyWaBtn);
-      }).catch(() => { });
-    });
-  }
-
-  // Initial session check
-  (async function checkSession() {
-    try {
-      const { ok } = await apiFetch('/admin/me', { method: 'GET' });
-      if (ok) enterAuthenticatedApp(true);
-    } catch (_) {
-      // Stay on login gate
-    }
-  })();
-}
+                  // Initial session check
+                  (async function checkSession() {
+                    try {
+                      const { ok } = await apiFetch('/admin/me', { method: 'GET' });
+                      if (ok) enterAuthenticatedApp(true);
+                    } catch (_) {
+                      // Stay on login gate
+                    }
+                  })();
+                }

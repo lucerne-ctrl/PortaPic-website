@@ -246,8 +246,8 @@ async function updateBookingStatus(req, res) {
   const isNumeric = /^\d+$/.test(idOrCode);
   const nextStatus = req.body && typeof req.body.status === 'string' ? req.body.status.toLowerCase().trim() : '';
 
-  if (!['confirmed', 'rejected', 'completed'].includes(nextStatus)) {
-    throw new HttpError(400, 'Status harus salah satu dari: confirmed, rejected, completed.');
+  if (!['pending', 'confirmed', 'rejected', 'completed'].includes(nextStatus)) {
+    throw new HttpError(400, 'Status harus salah satu dari: pending, confirmed, rejected, completed.');
   }
 
   const client = await pool.connect();
@@ -267,6 +267,10 @@ async function updateBookingStatus(req, res) {
     }
 
     const booking = existing[0];
+
+    if (nextStatus === 'pending' && booking.status !== 'rejected') {
+      throw new HttpError(400, 'Hanya booking berstatus rejected yang dapat dikembalikan ke pending.');
+    }
 
     if (nextStatus === 'confirmed' && booking.status !== 'confirmed') {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [booking.event_date_str]);
