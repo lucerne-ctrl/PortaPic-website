@@ -158,8 +158,12 @@ function initGalleryCarousel() {
   const beforeFrag = document.createDocumentFragment();
   const afterFrag = document.createDocumentFragment();
   originalItems.forEach((item) => {
-    beforeFrag.appendChild(item.cloneNode(true));
-    afterFrag.appendChild(item.cloneNode(true));
+    const img = item.querySelector('img');
+    if (img) img.removeAttribute('loading');
+    const c1 = item.cloneNode(true);
+    const c2 = item.cloneNode(true);
+    beforeFrag.appendChild(c1);
+    afterFrag.appendChild(c2);
   });
   track.insertBefore(beforeFrag, track.firstChild);
   track.appendChild(afterFrag);
@@ -630,25 +634,57 @@ function initWatercolorBackground() {
 
   function setupCssFallback() {
     if (canvas) canvas.classList.add('hidden');
+    document.body.style.transition = prefersReducedMotion ? 'none' : 'background-color 450ms ease';
     document.body.style.backgroundColor = initialColor;
-    if (!hasGsap) return;
 
-    transitions.forEach(({ trigger, from, to }) => {
-      window.ScrollTrigger.create({
-        trigger,
-        start: 'top 60%',
-        onEnter: () => {
-          document.body.style.backgroundColor = to;
-          activeHeaderColor = to;
-          syncHeaderTint();
-        },
-        onEnterBack: () => {
-          document.body.style.backgroundColor = from;
-          activeHeaderColor = from;
-          syncHeaderTint();
-        },
+    function resolveSectionColor() {
+      const vh = Math.max(window.innerHeight, 1);
+      const midY = vh * 0.55;
+      let nextColor = initialColor;
+      for (let i = 0; i < transitions.length; i += 1) {
+        const rect = transitions[i].trigger.getBoundingClientRect();
+        if (rect.top <= midY) nextColor = transitions[i].to;
+      }
+      if (nextColor !== activeHeaderColor) {
+        activeHeaderColor = nextColor;
+        document.body.style.backgroundColor = nextColor;
+        syncHeaderTint();
+      }
+    }
+
+    if (hasGsap) {
+      transitions.forEach(({ trigger, from, to }) => {
+        window.ScrollTrigger.create({
+          trigger,
+          start: 'top 60%',
+          onEnter: () => {
+            document.body.style.backgroundColor = to;
+            activeHeaderColor = to;
+            syncHeaderTint();
+          },
+          onEnterBack: () => {
+            document.body.style.backgroundColor = from;
+            activeHeaderColor = from;
+            syncHeaderTint();
+          },
+        });
       });
-    });
+    } else {
+      let ticking = false;
+      window.addEventListener(
+        'scroll',
+        () => {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(() => {
+            ticking = false;
+            resolveSectionColor();
+          });
+        },
+        { passive: true }
+      );
+      resolveSectionColor();
+    }
   }
 
   if (prefersReducedMotion || !canvas || typeof window.THREE === 'undefined') {
@@ -1044,14 +1080,26 @@ function initSmoothScroll() {
     }
   }
 
-  // Limit vertical wheel scroll speed (horizontal swipes on #gallery-track pass through natively)
+  // Limit vertical wheel scroll speed while allowing horizontal swipes & page boundaries to pass natively
   window.addEventListener(
     'wheel',
     (e) => {
       if (e.ctrlKey || e.metaKey) return;
       if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
 
+      const maxScroll = getMaxScroll();
+      const scrollY = window.scrollY;
+      const atTop = scrollY <= 1.5;
+      const atBottom = scrollY >= maxScroll - 1.5;
+      if ((atTop && e.deltaY < 0) || (atBottom && e.deltaY > 0)) {
+        return;
+      }
+
       e.preventDefault();
+      if (!isAnimating) {
+        currentY = scrollY;
+        targetY = scrollY;
+      }
       const clamped = Math.max(-MAX_WHEEL_DELTA, Math.min(MAX_WHEEL_DELTA, e.deltaY));
       startScrollTo(targetY + clamped);
     },

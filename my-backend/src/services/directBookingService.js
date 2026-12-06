@@ -173,18 +173,40 @@ async function createDirectBooking(body) {
     };
   }
 
+  const MAX_BOOKINGS_PER_DAY = 2;
+
   return withTransaction(async (client) => {
-    const conflict = await client.query(
-      `SELECT id, booking_code
+    // Advisory lock per event_date prevents race conditions on concurrent bookings
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [eventDate]);
+
+    // Check manual admin block first (if blocked_dates table exists)
+    try {
+      const blocked = await client.query(
+        'SELECT 1 FROM blocked_dates WHERE blocked_date = $1::date LIMIT 1',
+        [eventDate]
+      );
+      if (blocked.rows.length > 0) {
+        throw new HttpError(409, 'Tanggal acara tersebut sedang diblokir. Silakan pilih tanggal lain.');
+      }
+    } catch (err) {
+      if (err instanceof HttpError) throw err;
+      // Ignore if blocked_dates table is not created yet
+    }
+
+    const confirmedCountRes = await client.query(
+      `SELECT COUNT(*)::int AS cnt
        FROM bookings
        WHERE event_date = $1::date
-         AND status IN ('pending', 'confirmed')
-       LIMIT 1`,
+         AND status = 'confirmed'`,
       [eventDate]
     );
 
-    if (conflict.rows.length > 0) {
-      throw new HttpError(409, 'Tanggal acara tersebut sudah dibooking. Silakan pilih tanggal lain.');
+    const confirmedCount = confirmedCountRes.rows[0] ? confirmedCountRes.rows[0].cnt : 0;
+    if (confirmedCount >= MAX_BOOKINGS_PER_DAY) {
+      throw new HttpError(
+        409,
+        `Kuota tanggal acara tersebut sudah penuh (maksimal ${MAX_BOOKINGS_PER_DAY} booking per hari). Silakan pilih tanggal lain.`
+      );
     }
 
     let bookingCode = generateBookingCode(eventDate);

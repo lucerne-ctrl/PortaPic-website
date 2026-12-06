@@ -17,14 +17,14 @@ function initBookingPage() {
   // 10 non-logo photostrip templates from assets/images/
   const FRAME_TEMPLATES = [
     { id: 1, code: 'Frame 01', img: 'assets/images/Apophysis.png' },
-    { id: 2, code: 'Frame 02', img: 'assets/images/Craft%20Fest.png' },
+    { id: 2, code: 'Frame 02', img: 'assets/images/Craft-Fest.png' },
     { id: 3, code: 'Frame 03', img: 'assets/images/Dentastic.png' },
     { id: 4, code: 'Frame 04', img: 'assets/images/Digifest.png' },
     { id: 5, code: 'Frame 05', img: 'assets/images/Gignovus.png' },
     { id: 6, code: 'Frame 06', img: 'assets/images/M-Awards.png' },
-    { id: 7, code: 'Frame 07', img: 'assets/images/Mapres%20Psikologi.png' },
+    { id: 7, code: 'Frame 07', img: 'assets/images/Mapres-Psikologi.png' },
     { id: 8, code: 'Frame 08', img: 'assets/images/Olimpiade.png' },
-    { id: 9, code: 'Frame 09', img: 'assets/images/SPECTRA%202.0.png' },
+    { id: 9, code: 'Frame 09', img: 'assets/images/SPECTRA-2.0.png' },
     { id: 10, code: 'Frame 10', img: 'assets/images/Wonderia.png' },
   ];
 

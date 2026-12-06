@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const pool = require('../config/db');
 const {
   isProduction,
   ADMIN_COOKIE_NAME,
@@ -11,11 +12,41 @@ const {
   getAdminCookie,
 } = require('../utils/adminJwt');
 
-// Global consecutive-failure lockout (blocks distributed multi-IP brute-force)
-const GLOBAL_MAX_FAILURES = 10;
-const GLOBAL_LOCK_MS = 60 * 1000;
-let globalConsecutiveFailures = 0;
-let globalLockUntil = 0;
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_WINDOW_MINUTES = 15;
+const LOCKOUT_WINDOW_MS = LOCKOUT_WINDOW_MINUTES * 60 * 1000;
+const ALLOWED_LOGIN_KEYS = new Set(['password', 'website']);
+
+let attemptsTableEnsured = false;
+
+async function ensureAttemptsTable() {
+  if (attemptsTableEnsured) return;
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS admin_login_attempts (
+      id BIGSERIAL PRIMARY KEY,
+      ip_hash TEXT NOT NULL,
+      attempted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      success BOOLEAN NOT NULL DEFAULT FALSE
+    )
+  `);
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS idx_admin_login_attempts_ip_time
+      ON admin_login_attempts (ip_hash, attempted_at DESC)
+  `);
+  attemptsTableEnsured = true;
+}
+
+function extractClientIp(req) {
+  const forwarded = req.headers && req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim();
+  }
+  return String(req.ip || (req.socket && req.socket.remoteAddress) || 'unknown');
+}
+
+function hashClientIp(ip, secret) {
+  return crypto.createHmac('sha256', secret).update(ip, 'utf8').digest('hex');
+}
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -33,36 +64,81 @@ function getCookieOptions() {
 
 async function login(req, res) {
   // Startup / environment guard: refuse login if JWT_SECRET is missing or weak
-  if (!getValidatedJwtSecret()) {
+  const jwtSecret = getValidatedJwtSecret();
+  if (!jwtSecret) {
     return res.status(503).json({
       status: 'error',
+      error: 'Autentikasi admin belum dikonfigurasi dengan aman di server.',
       message: 'Autentikasi admin belum dikonfigurasi dengan aman di server.',
     });
   }
 
-  // Global distributed brute-force cooldown check
-  if (Date.now() < globalLockUntil) {
-    const retryAfter = Math.max(1, Math.ceil((globalLockUntil - Date.now()) / 1000));
-    res.set('Retry-After', String(retryAfter));
-    return res.status(429).json({
-      status: 'error',
-      message: `Terlalu banyak percobaan. Coba lagi dalam ${retryAfter} detik.`,
-      retryAfter,
-    });
-  }
-
-  // Strict request body validation (reject unexpected fields or invalid length)
+  // Strict request body validation (only password + optional website honeypot)
   const body = req.body;
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return res.status(400).json({ status: 'error', message: 'Permintaan tidak valid.' });
   }
   const keys = Object.keys(body);
-  if (keys.length !== 1 || keys[0] !== 'password') {
+  if (keys.length === 0 || keys.length > 2 || !keys.every((k) => ALLOWED_LOGIN_KEYS.has(k))) {
     return res.status(400).json({ status: 'error', message: 'Field permintaan tidak valid.' });
   }
   const provided = body.password;
+  const honeypot = body.website;
   if (typeof provided !== 'string' || provided.length < 1 || provided.length > 128) {
     return res.status(400).json({ status: 'error', message: 'Format password tidak valid.' });
+  }
+  if (honeypot !== undefined && (typeof honeypot !== 'string' || honeypot.length > 256)) {
+    return res.status(400).json({ status: 'error', message: 'Permintaan tidak valid.' });
+  }
+
+  await ensureAttemptsTable();
+
+  const clientIp = extractClientIp(req);
+  const ipHash = hashClientIp(clientIp, jwtSecret);
+
+  // Opportunistically prune rows older than 24 hours so table stays tiny
+  pool
+    .query(`DELETE FROM admin_login_attempts WHERE attempted_at < NOW() - INTERVAL '24 hours'`)
+    .catch(() => {});
+
+  // Persistent per-IP lockout check (last 15 minutes, no global self-DoS)
+  const { rows: attemptRows } = await pool.query(
+    `SELECT
+       COUNT(*)::int AS fail_count,
+       MIN(attempted_at) AS oldest_attempt
+     FROM admin_login_attempts
+     WHERE ip_hash = $1
+       AND success = FALSE
+       AND attempted_at >= NOW() - INTERVAL '15 minutes'`,
+    [ipHash]
+  );
+
+  const failCount = attemptRows[0] ? attemptRows[0].fail_count : 0;
+  const oldestAttempt = attemptRows[0] ? attemptRows[0].oldest_attempt : null;
+
+  if (failCount >= MAX_FAILED_ATTEMPTS && oldestAttempt) {
+    const windowEndsAt = new Date(oldestAttempt).getTime() + LOCKOUT_WINDOW_MS;
+    const retryAfter = Math.max(1, Math.ceil((windowEndsAt - Date.now()) / 1000));
+    res.set('Retry-After', String(retryAfter));
+    return res.status(429).json({
+      status: 'error',
+      error: 'Terlalu banyak percobaan login. Coba lagi nanti.',
+      message: `Terlalu banyak percobaan. Coba lagi dalam ${retryAfter} detik.`,
+      retryAfter,
+    });
+  }
+
+  // Honeypot trap: if bot populated hidden decoy field, log failure and return generic 401
+  if (typeof honeypot === 'string' && honeypot.trim().length > 0) {
+    await pool.query(
+      `INSERT INTO admin_login_attempts (ip_hash, success) VALUES ($1, FALSE)`,
+      [ipHash]
+    );
+    await sleep(40 + crypto.randomInt(0, 71));
+    return res.status(401).json({
+      status: 'error',
+      message: 'Password salah. Silakan periksa kembali.',
+    });
   }
 
   const matched = verifyPasswordConstantTime(provided);
@@ -74,11 +150,10 @@ async function login(req, res) {
   }
 
   if (!matched) {
-    globalConsecutiveFailures += 1;
-    if (globalConsecutiveFailures >= GLOBAL_MAX_FAILURES) {
-      globalLockUntil = Date.now() + GLOBAL_LOCK_MS;
-      globalConsecutiveFailures = 0;
-    }
+    await pool.query(
+      `INSERT INTO admin_login_attempts (ip_hash, success) VALUES ($1, FALSE)`,
+      [ipHash]
+    );
     // Randomized 40ms-110ms jitter to mask processing timing variance
     await sleep(40 + crypto.randomInt(0, 71));
     return res.status(401).json({
@@ -87,8 +162,15 @@ async function login(req, res) {
     });
   }
 
-  globalConsecutiveFailures = 0;
-  globalLockUntil = 0;
+  // Clear recent failed attempts for this IP and record successful login
+  await pool.query(
+    `DELETE FROM admin_login_attempts WHERE ip_hash = $1 AND success = FALSE`,
+    [ipHash]
+  );
+  await pool.query(
+    `INSERT INTO admin_login_attempts (ip_hash, success) VALUES ($1, TRUE)`,
+    [ipHash]
+  );
 
   const token = signAdminJwt({ role: 'admin' });
   res.cookie(ADMIN_COOKIE_NAME, token, getCookieOptions());

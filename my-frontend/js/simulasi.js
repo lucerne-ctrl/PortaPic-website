@@ -35,7 +35,7 @@ function initPhotoboothSimulation() {
       border: '#2E4365',
       subtitle: 'Deep Blue Retro',
       photos: [
-        'assets/images/Craft%20Fest.png',
+        'assets/images/Craft-Fest.png',
         'assets/images/Dentastic.png',
         'assets/images/Olimpiade.png',
       ],
@@ -48,7 +48,7 @@ function initPhotoboothSimulation() {
       photos: [
         'assets/images/Gignovus.png',
         'assets/images/M-Awards.png',
-        'assets/images/SPECTRA%202.0.png',
+        'assets/images/SPECTRA-2.0.png',
       ],
     },
     'Frame 04': {
@@ -57,9 +57,9 @@ function initPhotoboothSimulation() {
       border: '#2E4365',
       subtitle: 'Midnight Mono',
       photos: [
-        'assets/images/Mapres%20Psikologi.png',
+        'assets/images/Mapres-Psikologi.png',
         'assets/images/Apophysis.png',
-        'assets/images/Craft%20Fest.png',
+        'assets/images/Craft-Fest.png',
       ],
     },
     'Frame 05': {

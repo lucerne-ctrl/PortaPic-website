@@ -20,7 +20,7 @@
 </head>
 
 <body class="admin-paper-bg">
-  <!-- Admin Login Gate (6-State Retro Card) -->
+  <!-- ================= LOGIN GATE ================= -->
   <main id="admin-login-gate" aria-label="Porta Pic Admin Login">
     <section id="admin-login-card" class="admin-login-card">
       <div class="admin-emblem">
@@ -32,23 +32,17 @@
       <p class="admin-subtitle">Everywhere is a Studio</p>
 
       <form id="admin-login-form" novalidate>
+        <div class="hp-field" aria-hidden="true">
+          <label for="admin-company-url">Website</label>
+          <input type="text" id="admin-company-url" name="website" tabindex="-1" autocomplete="off" />
+        </div>
+
         <label for="admin-password" class="admin-field-label">PASSWORD</label>
 
         <div id="admin-input-wrap" class="admin-input-wrap">
-          <input
-            type="password"
-            id="admin-password"
-            name="password"
-            class="admin-password-input"
-            placeholder="Masukkan password admin"
-            autocomplete="current-password"
-            maxlength="128"
-            required />
-          <button
-            type="button"
-            id="admin-eye-toggle"
-            class="admin-eye-btn"
-            aria-label="Toggle password visibility"
+          <input type="password" id="admin-password" name="password" class="admin-password-input"
+            placeholder="Masukkan password admin" autocomplete="current-password" maxlength="128" required />
+          <button type="button" id="admin-eye-toggle" class="admin-eye-btn" aria-label="Toggle password visibility"
             aria-pressed="false">
             <svg id="icon-eye-open" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
               fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
@@ -56,10 +50,11 @@
               <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
               <circle cx="12" cy="12" r="3" />
             </svg>
-            <svg id="icon-eye-closed" class="is-hidden" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
-              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-              aria-hidden="true">
-              <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+            <svg id="icon-eye-closed" class="is-hidden" xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" aria-hidden="true">
+              <path
+                d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
               <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
               <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
               <path d="m2 2 20 20" />
@@ -81,31 +76,343 @@
     </section>
   </main>
 
-  <!-- Authenticated Admin Dashboard View -->
-  <section id="admin-dashboard-view" class="is-hidden" aria-label="Porta Pic Admin Dashboard">
-    <div class="admin-dash-shell">
-      <header class="admin-dash-header">
-        <div class="admin-dash-brand">
-          <div class="admin-emblem">
+  <!-- ================= AUTHENTICATED APP SHELL ================= -->
+  <div id="admin-app-shell" class="is-hidden">
+    <!-- Sticky Top Navbar -->
+    <header class="admin-navbar">
+      <div class="admin-navbar-inner">
+        <button type="button" id="nav-home-btn" class="admin-nav-brand">
+          <span class="admin-emblem">
             <img src="assets/images/logo.png" alt="Porta Pic" data-emblem-img />
             <span class="admin-emblem-fallback">PP</span>
+          </span>
+          <span class="admin-nav-brand-name">Porta Pic</span>
+          <span class="admin-nav-brand-tag">ADMIN DASHBOARD</span>
+        </button>
+
+        <div class="admin-nav-actions">
+          <button type="button" id="btn-admin-refresh" class="admin-nav-link">↻ Refresh</button>
+          <a href="/" target="_blank" rel="noopener noreferrer" class="admin-nav-link">Lihat Website ↗</a>
+          <button type="button" id="admin-logout-btn" class="admin-logout-btn">Logout ⏻</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===== VIEW 1: DASHBOARD MANAJEMEN BOOKING ===== -->
+    <main id="admin-dashboard-view" class="admin-container" aria-label="Dashboard Manajemen Booking">
+      <h1 class="admin-page-heading">DASHBOARD</h1>
+
+      <!-- 4 KPI Cards -->
+      <section class="kpi-grid" aria-label="Ringkasan KPI Booking">
+        <article class="retro-card kpi-card">
+          <span class="kpi-label">MENUNGGU</span>
+          <p id="kpi-pending" class="kpi-value">0</p>
+          <p class="kpi-sub">Booking baru yang perlu follow-up WhatsApp.</p>
+        </article>
+        <article class="retro-card kpi-card">
+          <span class="kpi-label">JADWAL TERKONFIRMASI</span>
+          <p id="kpi-confirmed" class="kpi-value">0</p>
+          <p id="kpi-confirmed-sub" class="kpi-sub">Belum ada jadwal terdekat.</p>
+        </article>
+        <article class="retro-card kpi-card">
+          <span class="kpi-label">CUSTOM FRAME</span>
+          <p id="kpi-custom-frame" class="kpi-value">0</p>
+          <p class="kpi-sub">Booking dengan custom frame.</p>
+        </article>
+        <article class="retro-card kpi-card">
+          <span class="kpi-label">BOOKING BULAN INI</span>
+          <p id="kpi-this-month" class="kpi-value">0</p>
+          <p id="kpi-month-sub" class="kpi-sub">Total booking pada bulan berjalan.</p>
+        </article>
+      </section>
+
+      <!-- Filter & Search Toolbar -->
+      <section class="retro-card filter-card" aria-label="Filter dan Pencarian Booking">
+        <div class="filter-top-row">
+          <div class="filter-group" id="status-filter-group">
+            <span class="filter-group-label">STATUS</span>
+            <button type="button" class="filter-pill is-active" data-status-filter="all">Semua</button>
+            <button type="button" class="filter-pill" data-status-filter="pending">Pending</button>
+            <button type="button" class="filter-pill" data-status-filter="confirmed">Confirmed</button>
+            <button type="button" class="filter-pill" data-status-filter="completed">Completed</button>
+            <button type="button" class="filter-pill" data-status-filter="rejected">Rejected</button>
           </div>
-          <div>
-            <h2 class="admin-dash-title">PORTA PIC ADMIN</h2>
-            <p class="admin-dash-subtitle">Sesi aktif terverifikasi</p>
+          <div class="filter-group" id="package-filter-group">
+            <span class="filter-group-label">PAKET</span>
+            <button type="button" class="filter-pill is-active" data-package-filter="all">Semua Paket</button>
+            <button type="button" class="filter-pill" data-package-filter="reguler">Paket Reguler</button>
+            <button type="button" class="filter-pill" data-package-filter="partnership">Partnership</button>
           </div>
         </div>
-        <button type="button" id="admin-logout-btn" class="admin-logout-btn">Keluar</button>
-      </header>
+        <input type="search" id="admin-search-input" class="search-input"
+          placeholder="Cari kode booking, nama pelanggan, WhatsApp, atau lokasi acara..." aria-label="Cari booking" />
+      </section>
 
-      <div class="admin-dash-placeholder">
-        <h3 class="admin-dash-placeholder-title">Dashboard Siap Digunakan</h3>
-        <p class="admin-dash-placeholder-desc">
-          Anda telah berhasil masuk ke Admin Portal Porta Pic.
-        </p>
+      <!-- 2-Column Workspace -->
+      <div class="dashboard-workspace">
+        <!-- Left: Booking Table -->
+        <section class="retro-card table-card" aria-label="Daftar Manajemen Booking">
+          <div class="table-card-header">
+            <h2 class="card-title">MANAJEMEN BOOKING</h2>
+          </div>
+          <div class="table-scroll">
+            <table class="booking-table">
+              <thead>
+                <tr>
+                  <th>KODE &amp; TANGGAL ACARA</th>
+                  <th>PELANGGAN &amp; KONTAK</th>
+                  <th>PAKET &amp; LOKASI</th>
+                  <th>STATUS</th>
+                  <th>AKSI CEPAT</th>
+                </tr>
+              </thead>
+              <tbody id="booking-table-body"></tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span id="pagination-info">Menampilkan 0 booking</span>
+            <div id="pagination-controls" class="pagination-controls"></div>
+          </div>
+        </section>
+
+        <!-- Right: Calendar & Block Date -->
+        <aside class="sidebar-stack">
+          <section class="retro-card side-card" aria-label="Kalender Jadwal">
+            <h2 class="card-title">JADWAL</h2>
+            <div class="cal-header">
+              <button type="button" id="cal-prev-btn" class="cal-nav-btn" aria-label="Bulan sebelumnya">&lt;</button>
+              <div class="cal-select-group">
+                <select id="cal-month-select" class="cal-select" aria-label="Pilih bulan"></select>
+                <select id="cal-year-select" class="cal-select cal-select--year" aria-label="Pilih tahun"></select>
+              </div>
+              <button type="button" id="cal-next-btn" class="cal-nav-btn" aria-label="Bulan berikutnya">&gt;</button>
+            </div>
+            <div class="cal-weekdays">
+              <span>SEN</span><span>SEL</span><span>RAB</span><span>KAM</span><span>JUM</span><span>SAB</span><span>MIN</span>
+            </div>
+            <div id="admin-cal-grid" class="cal-grid"></div>
+            <div class="cal-legend">
+              <span class="cal-legend-item"><span class="cal-swatch"></span> Tersedia</span>
+              <span class="cal-legend-item"><span class="cal-swatch is-booked"></span> Booked</span>
+              <span class="cal-legend-item"><span class="cal-swatch is-blocked"></span> Blocked</span>
+            </div>
+          </section>
+
+          <section class="retro-card side-card" aria-label="Blokir Tanggal">
+            <h2 class="card-title">BLOKIR TANGGAL</h2>
+            <form id="block-date-form" class="block-form">
+              <div>
+                <label for="block-date-input" class="admin-field-label">Tanggal</label>
+                <input type="date" id="block-date-input" class="block-input" required />
+              </div>
+              <div>
+                <label for="block-reason-input" class="admin-field-label">Alasan pemblokiran</label>
+                <textarea id="block-reason-input" class="block-textarea" maxlength="255"
+                  placeholder="Contoh: Event Kampus Offline"></textarea>
+              </div>
+              <button type="submit" id="btn-block-date" class="btn-primary-orange">Blokir Tanggal</button>
+            </form>
+            <p class="blocked-list-heading">TANGGAL DIBLOKIR</p>
+            <div id="blocked-dates-list" class="blocked-list"></div>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <!-- ===== VIEW 2: BOOKING DETAIL ===== -->
+    <main id="admin-detail-view" class="admin-container is-hidden" aria-label="Booking Detail">
+      <div class="detail-topbar">
+        <span class="detail-breadcrumb">Admin Dashboard / Manajemen Booking / Booking Detail</span>
+        <button type="button" id="btn-back-dashboard" class="btn-secondary-cream">← Kembali ke Dashboard</button>
+      </div>
+
+      <div class="detail-hero">
+        <div>
+          <div class="detail-code-row">
+            <h1 id="detail-code" class="detail-code">PP-2026-0000</h1>
+            <button type="button" id="btn-copy-code" class="copy-icon-btn copy-icon-btn--cream"
+              aria-label="Salin kode booking" title="Salin kode booking">
+              <svg class="copy-svg-default" xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <rect x="7" y="2.5" width="14.5" height="14.5" rx="3" ry="3" />
+                <path d="M5.5 7H5A2.5 2.5 0 0 0 2.5 9.5V19A2.5 2.5 0 0 0 5 21.5h9.5A2.5 2.5 0 0 0 17 19v-.5" />
+              </svg>
+              <svg class="copy-svg-done is-hidden" xmlns="http://www.w3.org/2000/svg" width="20" height="20"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </button>
+          </div>
+          <div class="detail-badges">
+            <span id="detail-package-badge" class="detail-badge">-</span>
+            <span id="detail-status-badge" class="detail-badge">-</span>
+          </div>
+          <p id="detail-meta-line" class="detail-meta-line">-</p>
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <!-- Left Column -->
+        <div class="detail-col">
+          <section class="retro-card detail-card">
+            <h2 class="card-title">INFORMASI PELANGGAN</h2>
+            <div class="info-grid">
+              <div>
+                <span class="info-item-label">Nama lengkap</span>
+                <span id="det-customer-name" class="info-item-value">-</span>
+              </div>
+              <div>
+                <span class="info-item-label">Email (opsional)</span>
+                <span id="det-customer-email" class="info-item-value">Tidak diberikan</span>
+              </div>
+              <div>
+                <span class="info-item-label">Nomor WhatsApp</span>
+                <div class="info-value-inline">
+                  <span id="det-customer-wa" class="info-item-value">-</span>
+                  <button type="button" id="btn-copy-wa" class="copy-icon-btn copy-icon-btn--navy"
+                    aria-label="Salin nomor WhatsApp" title="Salin nomor WhatsApp">
+                    <svg class="copy-svg-default" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                      viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                      stroke-linejoin="round" aria-hidden="true">
+                      <rect x="7" y="2.5" width="14.5" height="14.5" rx="3" ry="3" />
+                      <path d="M5.5 7H5A2.5 2.5 0 0 0 2.5 9.5V19A2.5 2.5 0 0 0 5 21.5h9.5A2.5 2.5 0 0 0 17 19v-.5" />
+                    </svg>
+                    <svg class="copy-svg-done is-hidden" xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+                      viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+                      stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <a id="det-wa-link" href="#" target="_blank" rel="noopener noreferrer"
+              class="btn-secondary-cream btn-full-mt">
+              Hubungi via WhatsApp ↗
+            </a>
+          </section>
+
+          <section class="retro-card detail-card">
+            <h2 class="card-title">INFORMASI ACARA</h2>
+            <div class="info-grid">
+              <div>
+                <span class="info-item-label">Tanggal acara</span>
+                <span id="det-event-date" class="info-item-value">-</span>
+              </div>
+              <div>
+                <span class="info-item-label">Jam operasional WIB</span>
+                <span id="det-event-time" class="info-item-value">-</span>
+              </div>
+              <div>
+                <span class="info-item-label">Nama acara</span>
+                <span id="det-event-name" class="info-item-value">-</span>
+              </div>
+              <div>
+                <span class="info-item-label">Jenis acara</span>
+                <span id="det-event-type" class="info-item-value">-</span>
+              </div>
+              <div>
+                <span class="info-item-label">Lokasi acara</span>
+                <span id="det-event-location" class="info-item-value">-</span>
+              </div>
+              <div>
+                <span class="info-item-label">Perkiraan pengunjung</span>
+                <span id="det-event-guests" class="info-item-value">-</span>
+              </div>
+              <div>
+                <span class="info-item-label">PIC / Kontak person</span>
+                <span id="det-event-pic" class="info-item-value">-</span>
+              </div>
+            </div>
+            <div id="det-schedule-callout" class="callout-box">
+              <strong id="det-schedule-title">JADWAL TERSEDIA</strong>
+              <p id="det-schedule-desc" class="kpi-sub">Tidak ada konflik jadwal pada tanggal ini.</p>
+            </div>
+          </section>
+
+          <section class="retro-card detail-card">
+            <h2 class="card-title">DETAIL LAYANAN &amp; PAKET</h2>
+            <div class="info-grid">
+              <div>
+                <span class="info-item-label">Jenis layanan</span>
+                <span id="det-service-type" class="info-item-value">-</span>
+              </div>
+              <div>
+                <span class="info-item-label">Paket dipilih</span>
+                <span id="det-package-name" class="info-item-value">-</span>
+              </div>
+              <div>
+                <span class="info-item-label">Kategori paket</span>
+                <span id="det-package-category" class="info-item-value">-</span>
+              </div>
+              <div>
+                <span class="info-item-label">Tambahan waktu operasional</span>
+                <span class="info-item-value">Sesuai konfirmasi admin</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="retro-card detail-card">
+            <h2 class="card-title">FRAME TEMPLATE YANG DIPILIH</h2>
+            <div id="det-frame-templates" class="template-chips"></div>
+          </section>
+        </div>
+
+        <!-- Right Column -->
+        <aside class="detail-col">
+          <section class="retro-card detail-card">
+            <h2 class="card-title">STATUS BOOKING</h2>
+            <p id="det-status-heading" class="info-item-value">-</p>
+            <p id="det-status-desc" class="kpi-sub">-</p>
+            <div id="det-status-actions" class="block-form"></div>
+          </section>
+
+          <section class="retro-card detail-card">
+            <h2 class="card-title">ESTIMASI BIAYA</h2>
+            <div class="summary-kv">
+              <div class="summary-kv-row">
+                <span id="det-price-label">Paket</span>
+                <strong id="det-price-base">Rp0</strong>
+              </div>
+              <div class="summary-kv-row">
+                <span>Tambahan operasional</span>
+                <span>Rp0</span>
+              </div>
+            </div>
+            <p class="blocked-list-heading">ESTIMASI TOTAL</p>
+            <p id="det-price-total" class="price-total">Rp0</p>
+          </section>
+
+          <section class="retro-card detail-card">
+            <h2 class="card-title">RINGKASAN PEMESANAN</h2>
+            <div id="det-summary-kv" class="summary-kv"></div>
+          </section>
+        </aside>
+      </div>
+
+      <!-- Full-Width Custom Frame Design Section -->
+      <section class="retro-card detail-card cf-full-section">
+        <h2 class="card-title">CUSTOM FRAME DESIGN</h2>
+        <div id="det-custom-frame-body"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= CONFIRMATION MODAL (3 VARIANTS) ================= -->
+  <div id="admin-confirm-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true"
+    aria-labelledby="modal-title">
+    <div class="modal-card">
+      <h2 id="modal-title" class="modal-title">Konfirmasi Booking?</h2>
+      <p id="modal-desc" class="modal-desc">-</p>
+      <p id="modal-target" class="modal-target">-</p>
+      <div class="modal-actions">
+        <button type="button" id="modal-cancel-btn" class="btn-secondary-cream">Batal</button>
+        <button type="button" id="modal-confirm-btn" class="btn-primary-orange">Ya, Konfirmasi</button>
       </div>
     </div>
-  </section>
+  </div>
 
   <script src="js/config.js"></script>
   <script src="js/admin.js"></script>
