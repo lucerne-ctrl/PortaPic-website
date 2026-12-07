@@ -91,28 +91,41 @@ async function login(req, res) {
     return res.status(400).json({ status: 'error', message: 'Permintaan tidak valid.' });
   }
 
-  await ensureAttemptsTable();
-
   const clientIp = extractClientIp(req);
   const ipHash = hashClientIp(clientIp, jwtSecret);
 
-  // Opportunistically prune rows older than 24 hours so table stays tiny
-  pool
-    .query(`DELETE FROM admin_login_attempts WHERE attempted_at < NOW() - INTERVAL '24 hours'`)
-    .catch(() => {});
+  const countSql = `
+    SELECT
+      COUNT(*)::int AS fail_count,
+      MIN(attempted_at) AS oldest_attempt
+    FROM admin_login_attempts
+    WHERE ip_hash = $1
+      AND success = FALSE
+      AND attempted_at >= NOW() - INTERVAL '15 minutes'
+  `;
 
-  // Persistent per-IP lockout check (last 15 minutes, no global self-DoS)
-  const { rows: attemptRows } = await pool.query(
-    `SELECT
-       COUNT(*)::int AS fail_count,
-       MIN(attempted_at) AS oldest_attempt
-     FROM admin_login_attempts
-     WHERE ip_hash = $1
-       AND success = FALSE
-       AND attempted_at >= NOW() - INTERVAL '15 minutes'`,
-    [ipHash]
-  );
+  // Run single indexed SELECT directly; only run DDL table creation if table doesn't exist yet (42P01)
+  let attemptRes;
+  try {
+    attemptRes = await pool.query(countSql, [ipHash]);
+  } catch (err) {
+    if (err && err.code === '42P01') {
+      attemptsTableEnsured = false;
+      await ensureAttemptsTable();
+      attemptRes = await pool.query(countSql, [ipHash]);
+    } else {
+      throw err;
+    }
+  }
 
+  // Opportunistically prune rows older than 24 hours on ~10% of requests (non-blocking)
+  if (Math.random() < 0.1) {
+    pool
+      .query(`DELETE FROM admin_login_attempts WHERE attempted_at < NOW() - INTERVAL '24 hours'`)
+      .catch(() => {});
+  }
+
+  const attemptRows = attemptRes.rows;
   const failCount = attemptRows[0] ? attemptRows[0].fail_count : 0;
   const oldestAttempt = attemptRows[0] ? attemptRows[0].oldest_attempt : null;
 
@@ -130,11 +143,10 @@ async function login(req, res) {
 
   // Honeypot trap: if bot populated hidden decoy field, log failure and return generic 401
   if (typeof honeypot === 'string' && honeypot.trim().length > 0) {
-    await pool.query(
-      `INSERT INTO admin_login_attempts (ip_hash, success) VALUES ($1, FALSE)`,
-      [ipHash]
-    );
-    await sleep(40 + crypto.randomInt(0, 71));
+    await Promise.all([
+      pool.query(`INSERT INTO admin_login_attempts (ip_hash, success) VALUES ($1, FALSE)`, [ipHash]),
+      sleep(40 + crypto.randomInt(0, 71)),
+    ]);
     return res.status(401).json({
       status: 'error',
       message: 'Password salah. Silakan periksa kembali.',
@@ -150,27 +162,24 @@ async function login(req, res) {
   }
 
   if (!matched) {
-    await pool.query(
-      `INSERT INTO admin_login_attempts (ip_hash, success) VALUES ($1, FALSE)`,
-      [ipHash]
-    );
-    // Randomized 40ms-110ms jitter to mask processing timing variance
-    await sleep(40 + crypto.randomInt(0, 71));
+    // Run failure insert + timing jitter in parallel
+    await Promise.all([
+      pool.query(`INSERT INTO admin_login_attempts (ip_hash, success) VALUES ($1, FALSE)`, [ipHash]),
+      sleep(40 + crypto.randomInt(0, 71)),
+    ]);
     return res.status(401).json({
       status: 'error',
       message: 'Password salah. Silakan periksa kembali.',
     });
   }
 
-  // Clear recent failed attempts for this IP and record successful login
-  await pool.query(
-    `DELETE FROM admin_login_attempts WHERE ip_hash = $1 AND success = FALSE`,
-    [ipHash]
-  );
-  await pool.query(
-    `INSERT INTO admin_login_attempts (ip_hash, success) VALUES ($1, TRUE)`,
-    [ipHash]
-  );
+  // Only clear failed attempts when there actually were recent failures (keeps clean logins at 1 DB query!)
+  if (failCount > 0) {
+    await pool.query(
+      `DELETE FROM admin_login_attempts WHERE ip_hash = $1 AND success = FALSE`,
+      [ipHash]
+    );
+  }
 
   const token = signAdminJwt({ role: 'admin' });
   res.cookie(ADMIN_COOKIE_NAME, token, getCookieOptions());

@@ -260,31 +260,40 @@ function initAdminPortal() {
     lockoutTimer = setInterval(updateCountdown, 1000);
   }
 
-  function enterAuthenticatedApp(immediate = false) {
+  function enterAuthenticatedApp(immediate = false, prefetched = false) {
     state.authenticated = true;
     passwordInput.value = '';
     document.body.classList.add('is-authenticated');
+
+    const params = new URLSearchParams(window.location.search);
+    const deepCode = params.get('code');
+    const hasDeepCode = Boolean(deepCode && /^PP-\d{4}-[A-Z0-9]{4,}$/i.test(deepCode));
+
+    // Start fetching bookings & schedule immediately in parallel with transition
+    if (!prefetched) {
+      if (!hasDeepCode) loadBookings();
+      loadAdminSchedule();
+    }
 
     const reveal = () => {
       loginGate.classList.add('is-hidden');
       loginGate.classList.remove('is-exiting');
       appShell.classList.remove('is-hidden');
 
-      const params = new URLSearchParams(window.location.search);
-      const deepCode = params.get('code');
-      if (deepCode && /^PP-\d{4}-[A-Z0-9]{4,}$/i.test(deepCode)) {
+      if (hasDeepCode) {
         openBookingDetail(deepCode);
       } else {
-        showDashboardView();
+        state.view = 'dashboard';
+        detailView.classList.add('is-hidden');
+        dashboardView.classList.remove('is-hidden');
       }
-      loadAdminSchedule();
     };
 
     if (immediate) {
       reveal();
     } else {
       loginGate.classList.add('is-exiting');
-      setTimeout(reveal, 240);
+      setTimeout(reveal, 180);
     }
   }
 
@@ -1367,9 +1376,13 @@ function initAdminPortal() {
 
               if (status === 200) {
                 passwordInput.value = '';
+                state.authenticated = true;
                 setStatus('success', data.message || 'Login berhasil! Membuka dashboard...');
                 submitBtn.textContent = 'Berhasil ✓';
-                setTimeout(() => enterAuthenticatedApp(false), 550);
+                // Prefetch dashboard data right away during the short success banner
+                loadBookings();
+                loadAdminSchedule();
+                setTimeout(() => enterAuthenticatedApp(false, true), 220);
                 return;
               }
 
