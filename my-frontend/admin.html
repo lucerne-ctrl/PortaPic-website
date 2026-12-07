@@ -234,6 +234,7 @@
               <span>SEN</span><span>SEL</span><span>RAB</span><span>KAM</span><span>JUM</span><span>SAB</span><span>MIN</span>
             </div>
             <div id="admin-cal-grid" class="cal-grid"></div>
+            <div id="calendar-day-bookings" class="cal-day-bookings is-hidden" aria-live="polite"></div>
             <div class="cal-legend">
               <span class="cal-legend-item"><span class="cal-swatch"></span> Tersedia</span>
               <span class="cal-legend-item"><span class="cal-swatch is-booked"></span> Booked</span>
@@ -243,7 +244,7 @@
 
           <section class="retro-card side-card" aria-label="Blokir Tanggal">
             <h2 class="card-title">BLOKIR TANGGAL</h2>
-            <form id="block-date-form" class="block-form">
+            <form id="block-date-form" class="block-form" novalidate>
               <div>
                 <label for="block-date-input" class="admin-field-label">Tanggal</label>
                 <input type="date" id="block-date-input" class="block-input" required />
@@ -254,6 +255,7 @@
                   placeholder="Contoh: Event Kampus Offline"></textarea>
               </div>
               <button type="submit" id="btn-block-date" class="btn-primary-orange">Blokir Tanggal</button>
+              <p id="block-date-feedback" class="block-feedback is-hidden" role="status" aria-live="polite"></p>
             </form>
             <p class="blocked-list-heading">TANGGAL DIBLOKIR</p>
             <div id="blocked-dates-list" class="blocked-list"></div>

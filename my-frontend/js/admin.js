@@ -67,9 +67,12 @@ function initAdminPortal() {
   const calYearBtnText = document.getElementById('cal-year-btn-text');
   const calYearMenu = document.getElementById('cal-year-menu');
   const calGrid = document.getElementById('admin-cal-grid');
+  const calDayBookings = document.getElementById('calendar-day-bookings');
   const blockForm = document.getElementById('block-date-form');
   const blockDateInput = document.getElementById('block-date-input');
   const blockReasonInput = document.getElementById('block-reason-input');
+  const blockSubmitBtn = document.getElementById('btn-block-date');
+  const blockFeedback = document.getElementById('block-date-feedback');
   const blockedDatesList = document.getElementById('blocked-dates-list');
 
   // DOM: Detail View
@@ -114,7 +117,7 @@ function initAdminPortal() {
     activeDetail: null,
     calYear: now.getFullYear(),
     calMonth: now.getMonth() + 1,
-    selectedCalDate: '',
+    selectedCalDate: null,
     scheduleMap: new Map(),
     maxBookingsPerDay: 2,
     allBlockedDates: [],
@@ -356,6 +359,7 @@ function initAdminPortal() {
     state.bookingsLoaded = true;
     renderKpi(data.kpi || {});
     applyClientFiltersAndRender();
+    renderCalendarDayBookings();
   }
 
   const STATUS_PRIORITY = {
@@ -752,9 +756,7 @@ function initAdminPortal() {
 
               if (isPast) {
                 btn.classList.add('cal-day--past');
-                btn.disabled = true;
-                btn.setAttribute('aria-disabled', 'true');
-                btn.title = 'Tanggal sudah lewat';
+                btn.title = 'Tanggal sudah lewat (klik untuk lihat arsip booking)';
               } else {
                 if (info.blockedReason) {
                   btn.classList.add('is-blocked');
@@ -763,22 +765,119 @@ function initAdminPortal() {
                   btn.classList.add('is-booked');
                   btn.title = `Penuh (${confirmedCnt}/${state.maxBookingsPerDay} booking terkonfirmasi)`;
                 } else if (confirmedCnt > 0) {
+                  btn.classList.add('is-booked-partial');
                   btn.title = `${confirmedCnt}/${state.maxBookingsPerDay} slot terisi (masih tersedia ${state.maxBookingsPerDay - confirmedCnt} slot)`;
                 }
-
-                if (dateStr === state.selectedCalDate || (!state.selectedCalDate && dateStr === todayStr)) {
-                  btn.classList.add('is-selected');
-                }
-
-                btn.addEventListener('click', () => {
-                  state.selectedCalDate = dateStr;
-                  if (blockDateInput) blockDateInput.value = dateStr;
-                  renderCalendar();
-                });
               }
+
+              if (state.selectedCalDate && dateStr === state.selectedCalDate) {
+                btn.classList.add('is-selected');
+                btn.setAttribute('aria-pressed', 'true');
+              } else {
+                btn.setAttribute('aria-pressed', 'false');
+              }
+
+              btn.addEventListener('click', () => {
+                if (state.selectedCalDate === dateStr) {
+                  state.selectedCalDate = null;
+                  if (blockDateInput && blockDateInput.value === dateStr) {
+                    blockDateInput.value = '';
+                  }
+                  setBlockFeedback(null, '');
+                } else {
+                  state.selectedCalDate = dateStr;
+                  if (isPast) {
+                    if (blockDateInput) blockDateInput.value = '';
+                    setBlockFeedback('error', 'Tanggal sudah lewat — hanya dapat melihat arsip, tidak bisa diblokir.', 3500);
+                  } else {
+                    if (blockDateInput) blockDateInput.value = dateStr;
+                    setBlockFeedback(null, '');
+                  }
+                }
+                renderCalendar();
+              });
 
               calGrid.appendChild(btn);
             }
+
+            renderCalendarDayBookings();
+          }
+
+          function renderCalendarDayBookings() {
+            if (!calDayBookings) return;
+            calDayBookings.textContent = '';
+
+            if (!state.selectedCalDate) {
+              calDayBookings.classList.add('is-hidden');
+              return;
+            }
+
+            const dateStr = state.selectedCalDate;
+            const info = state.scheduleMap.get(dateStr) || { confirmedCount: 0, blockedReason: null };
+            const dayBookings = state.allBookings
+              .filter((b) => b.event_date === dateStr)
+              .sort((a, b) => {
+                const prioA = Object.prototype.hasOwnProperty.call(STATUS_PRIORITY, a.status) ? STATUS_PRIORITY[a.status] : 99;
+                const prioB = Object.prototype.hasOwnProperty.call(STATUS_PRIORITY, b.status) ? STATUS_PRIORITY[b.status] : 99;
+                if (prioA !== prioB) return prioA - prioB;
+                return String(a.start_time || '').localeCompare(String(b.start_time || ''));
+              });
+
+            calDayBookings.classList.remove('is-hidden');
+
+            const head = document.createElement('div');
+            head.className = 'cal-day-bookings-head';
+            const titleEl = document.createElement('span');
+            titleEl.textContent = formatDateShort(dateStr);
+            const metaEl = document.createElement('span');
+            metaEl.className = 'cal-day-bookings-meta';
+            metaEl.textContent = info.blockedReason
+              ? 'Diblokir'
+              : `${info.confirmedCount}/${state.maxBookingsPerDay} terkonfirmasi`;
+            head.append(titleEl, metaEl);
+            calDayBookings.appendChild(head);
+
+            if (info.blockedReason) {
+              const note = document.createElement('div');
+              note.className = 'cal-day-blocked-note';
+              note.textContent = `Diblokir: ${info.blockedReason}`;
+              calDayBookings.appendChild(note);
+            }
+
+            if (!dayBookings.length) {
+              const empty = document.createElement('p');
+              empty.className = 'kpi-sub';
+              empty.textContent = 'Tidak ada booking pada tanggal ini.';
+              calDayBookings.appendChild(empty);
+              return;
+            }
+
+            dayBookings.forEach((b) => {
+              const card = document.createElement('button');
+              card.type = 'button';
+              card.className = 'cal-day-booking-item';
+              card.addEventListener('click', () => openBookingDetail(b.booking_code));
+
+              const top = document.createElement('div');
+              top.className = 'cal-day-booking-top';
+              const codeEl = document.createElement('span');
+              codeEl.textContent = b.booking_code;
+              const statusEl = document.createElement('span');
+              statusEl.className = `status-text status-${b.status}`;
+              statusEl.textContent = String(b.status || '').toUpperCase();
+              top.append(codeEl, statusEl);
+
+              const sub1 = document.createElement('span');
+              sub1.className = 'cal-day-booking-sub';
+              sub1.textContent = `${b.customer_name} • ${b.start_time || '-'}–${b.end_time || '-'}`;
+
+              const sub2 = document.createElement('span');
+              sub2.className = 'cal-day-booking-sub';
+              sub2.textContent = `${b.event_name || b.package_name || '-'}`;
+
+              card.append(top, sub1, sub2);
+              calDayBookings.appendChild(card);
+            });
           }
 
           initCalendarSelectors();
@@ -811,10 +910,35 @@ function initAdminPortal() {
               unblockBtn.className = 'unblock-btn';
               unblockBtn.textContent = 'Buka Blokir';
               unblockBtn.addEventListener('click', async () => {
-                const { ok } = await apiFetch(`/admin/schedule/block/${encodeURIComponent(item.date)}`, {
-                  method: 'DELETE',
-                });
-                if (ok) loadAdminSchedule();
+                const prevAllBlocked = state.allBlockedDates.slice();
+                const prevEntry = state.scheduleMap.get(item.date);
+
+                // Optimistic instant UI update
+                state.allBlockedDates = state.allBlockedDates.filter((x) => x.date !== item.date);
+                if (prevEntry) {
+                  state.scheduleMap.set(item.date, { ...prevEntry, blockedReason: null });
+                }
+                renderCalendar();
+                renderBlockedDatesList();
+
+                try {
+                  const { ok, data } = await apiFetch(`/admin/schedule/block/${encodeURIComponent(item.date)}`, {
+                    method: 'DELETE',
+                  });
+                  if (!ok) {
+                    state.allBlockedDates = prevAllBlocked;
+                    if (prevEntry) state.scheduleMap.set(item.date, prevEntry);
+                    renderCalendar();
+                    renderBlockedDatesList();
+                    setBlockFeedback('error', (data && (data.message || data.error)) || 'Gagal membuka blokir tanggal.');
+                  }
+                } catch (_) {
+                  state.allBlockedDates = prevAllBlocked;
+                  if (prevEntry) state.scheduleMap.set(item.date, prevEntry);
+                  renderCalendar();
+                  renderBlockedDatesList();
+                  setBlockFeedback('error', 'Tidak dapat terhubung ke server.');
+                }
               });
 
               card.append(info, unblockBtn);
@@ -1396,20 +1520,97 @@ function initAdminPortal() {
                     }
                   });
 
+                  let blockFeedbackTimer = null;
+                  function setBlockFeedback(type, msg, autoHideMs = 0) {
+                    if (!blockFeedback) return;
+                    if (blockFeedbackTimer) {
+                      clearTimeout(blockFeedbackTimer);
+                      blockFeedbackTimer = null;
+                    }
+                    blockFeedback.classList.remove('is-hidden', 'is-error', 'is-success');
+                    if (!type || !msg) {
+                      blockFeedback.classList.add('is-hidden');
+                      blockFeedback.textContent = '';
+                      return;
+                    }
+                    blockFeedback.textContent = String(msg);
+                    blockFeedback.classList.add(type === 'success' ? 'is-success' : 'is-error');
+                    if (autoHideMs > 0) {
+                      blockFeedbackTimer = setTimeout(() => {
+                        blockFeedback.classList.add('is-hidden');
+                        blockFeedback.textContent = '';
+                        blockFeedbackTimer = null;
+                      }, autoHideMs);
+                    }
+                  }
+
                   if (blockForm) {
                     blockForm.addEventListener('submit', async (e) => {
                       e.preventDefault();
-                      const dateVal = blockDateInput ? blockDateInput.value : '';
+                      setBlockFeedback(null, '');
+                      const dateVal = blockDateInput ? blockDateInput.value.trim() : '';
                       const reasonVal = blockReasonInput ? blockReasonInput.value.trim() : '';
-                      if (!dateVal) return;
-                      const { ok } = await apiFetch('/admin/schedule/block', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ date: dateVal, reason: reasonVal || 'Acara internal / offline' }),
+
+                      if (!dateVal || !/^\d{4}-\d{2}-\d{2}$/.test(dateVal)) {
+                        if (state.selectedCalDate && state.selectedCalDate < getTodayLocalStr()) {
+                          setBlockFeedback('error', 'Tanggal sudah lewat tidak dapat diblokir. Pilih tanggal hari ini atau mendatang.', 3500);
+                        } else {
+                          setBlockFeedback('error', 'Pilih tanggal terlebih dahulu pada kalender atau kolom tanggal.', 3500);
+                        }
+                        if (blockDateInput) blockDateInput.focus();
+                        return;
+                      }
+
+                      if (dateVal < getTodayLocalStr()) {
+                        setBlockFeedback('error', 'Tanggal sudah lewat tidak dapat diblokir. Pilih tanggal hari ini atau mendatang.', 3500);
+                        if (blockDateInput) blockDateInput.focus();
+                        return;
+                      }
+
+                      const finalReason = reasonVal || 'Acara internal / offline';
+                      const prevEntry = state.scheduleMap.get(dateVal);
+                      const prevAllBlocked = state.allBlockedDates.slice();
+
+                      // Optimistic instant UI update (0ms feedback, no second GET round-trip)
+                      state.scheduleMap.set(dateVal, {
+                        confirmedCount: prevEntry ? prevEntry.confirmedCount : 0,
+                        blockedReason: finalReason,
                       });
-                      if (ok) {
-                        if (blockReasonInput) blockReasonInput.value = '';
-                        loadAdminSchedule();
+                      const nextBlocked = state.allBlockedDates.filter((x) => x.date !== dateVal);
+                      nextBlocked.push({ date: dateVal, reason: finalReason });
+                      nextBlocked.sort((a, b) => a.date.localeCompare(b.date));
+                      state.allBlockedDates = nextBlocked;
+                      if (blockReasonInput) blockReasonInput.value = '';
+                      renderCalendar();
+                      renderBlockedDatesList();
+                      setBlockFeedback('success', `Tanggal ${formatDateShort(dateVal)} berhasil diblokir ✓`, 3000);
+
+                      if (blockSubmitBtn) blockSubmitBtn.disabled = true;
+
+                      try {
+                        const { ok, data } = await apiFetch('/admin/schedule/block', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ date: dateVal, reason: finalReason }),
+                        });
+
+                        if (!ok) {
+                          if (prevEntry) state.scheduleMap.set(dateVal, prevEntry);
+                          else state.scheduleMap.delete(dateVal);
+                          state.allBlockedDates = prevAllBlocked;
+                          renderCalendar();
+                          renderBlockedDatesList();
+                          setBlockFeedback('error', (data && (data.message || data.error)) || 'Gagal memblokir tanggal.');
+                        }
+                      } catch (_) {
+                        if (prevEntry) state.scheduleMap.set(dateVal, prevEntry);
+                        else state.scheduleMap.delete(dateVal);
+                        state.allBlockedDates = prevAllBlocked;
+                        renderCalendar();
+                        renderBlockedDatesList();
+                        setBlockFeedback('error', 'Tidak dapat terhubung ke server. Coba lagi.');
+                      } finally {
+                        if (blockSubmitBtn) blockSubmitBtn.disabled = false;
                       }
                     });
                   }

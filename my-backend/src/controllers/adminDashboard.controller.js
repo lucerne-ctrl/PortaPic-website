@@ -13,9 +13,20 @@ async function ensureBlockedDatesTable() {
       id SERIAL PRIMARY KEY,
       blocked_date DATE UNIQUE NOT NULL,
       reason VARCHAR(255) NOT NULL DEFAULT 'Acara internal / offline',
+      blocked_slots INTEGER NOT NULL DEFAULT 2,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
+  // Ensure compatibility if blocked_dates existed earlier with/without blocked_slots or unique index
+  await pool
+    .query(`ALTER TABLE blocked_dates ADD COLUMN IF NOT EXISTS blocked_slots INTEGER NOT NULL DEFAULT 2`)
+    .catch(() => {});
+  await pool
+    .query(`ALTER TABLE blocked_dates ALTER COLUMN blocked_slots SET DEFAULT 2`)
+    .catch(() => {});
+  await pool
+    .query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_blocked_dates_unique_date ON blocked_dates (blocked_date)`)
+    .catch(() => {});
   blockedTableEnsured = true;
 }
 
@@ -426,7 +437,6 @@ async function getAdminSchedule(req, res) {
 }
 
 async function blockDate(req, res) {
-  await ensureBlockedDatesTable();
   const dateStr = req.body && typeof req.body.date === 'string' ? req.body.date.trim() : '';
   const reason =
     req.body && typeof req.body.reason === 'string'
@@ -438,29 +448,49 @@ async function blockDate(req, res) {
   }
 
   const finalReason = reason || 'Acara internal / offline';
-  const { rows } = await pool.query(
-    `INSERT INTO blocked_dates (blocked_date, reason)
-     VALUES ($1::date, $2)
-     ON CONFLICT (blocked_date)
-     DO UPDATE SET reason = EXCLUDED.reason
-     RETURNING TO_CHAR(blocked_date, 'YYYY-MM-DD') AS date, reason`,
-    [dateStr, finalReason]
-  );
+  const upsertSql = `
+    INSERT INTO blocked_dates (blocked_date, reason, blocked_slots)
+    VALUES ($1::date, $2, $3)
+    ON CONFLICT (blocked_date)
+    DO UPDATE SET reason = EXCLUDED.reason, blocked_slots = EXCLUDED.blocked_slots
+    RETURNING TO_CHAR(blocked_date, 'YYYY-MM-DD') AS date, reason
+  `;
+
+  let result;
+  try {
+    result = await pool.query(upsertSql, [dateStr, finalReason, MAX_BOOKINGS_PER_DAY]);
+  } catch (err) {
+    if (err && (err.code === '42P01' || err.code === '42703' || err.code === '42P10')) {
+      blockedTableEnsured = false;
+      await ensureBlockedDatesTable();
+      result = await pool.query(upsertSql, [dateStr, finalReason, MAX_BOOKINGS_PER_DAY]);
+    } else {
+      throw err;
+    }
+  }
 
   return res.status(201).json({
     status: 'ok',
-    data: rows[0],
+    data: result.rows[0],
   });
 }
 
 async function unblockDate(req, res) {
-  await ensureBlockedDatesTable();
   const dateStr = String(req.params.date || '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
     throw new HttpError(400, 'Format tanggal harus YYYY-MM-DD.');
   }
 
-  await pool.query(`DELETE FROM blocked_dates WHERE blocked_date = $1::date`, [dateStr]);
+  try {
+    await pool.query(`DELETE FROM blocked_dates WHERE blocked_date = $1::date`, [dateStr]);
+  } catch (err) {
+    if (err && err.code === '42P01') {
+      blockedTableEnsured = false;
+      await ensureBlockedDatesTable();
+    } else {
+      throw err;
+    }
+  }
   return res.json({
     status: 'ok',
     deleted: true,

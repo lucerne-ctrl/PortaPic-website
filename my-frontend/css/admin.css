@@ -1018,7 +1018,12 @@ body.is-authenticated {
               }
 
               .cal-day.is-booked {
-                background-color: var(--pp-amber);
+                background-color: #E77F03;
+                color: var(--pp-navy);
+              }
+
+              .cal-day.is-booked-partial {
+                background-color: rgba(231, 127, 3, 0.5);
                 color: var(--pp-navy);
               }
 
@@ -1036,12 +1041,87 @@ body.is-authenticated {
 
               .cal-day--past,
               .cal-day--past.is-booked,
+              .cal-day--past.is-booked-partial,
               .cal-day--past.is-blocked {
                 background-color: #EAECEF;
                 border-color: rgba(46, 67, 101, 0.22);
                 color: #9CA3AF;
                 opacity: 0.7;
-                cursor: not-allowed;
+                cursor: pointer;
+              }
+
+              .cal-day--past.is-selected {
+                background-color: var(--pp-navy);
+                border: 2px solid var(--pp-orange);
+                color: #FFFFFF;
+                opacity: 0.92;
+              }
+
+              .cal-day-bookings {
+                margin-top: 0.85rem;
+                padding-top: 0.75rem;
+                border-top: 1px solid rgba(46, 67, 101, 0.16);
+                display: flex;
+                flex-direction: column;
+                gap: 0.5rem;
+              }
+
+              .cal-day-bookings-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.5rem;
+                font-size: 11px;
+                font-weight: 700;
+                color: var(--pp-navy);
+              }
+
+              .cal-day-bookings-meta {
+                font-size: 10px;
+                color: rgba(46, 67, 101, 0.72);
+              }
+
+              .cal-day-blocked-note {
+                padding: 0.45rem 0.65rem;
+                border-radius: 8px;
+                border: 1.5px solid var(--pp-red);
+                background-color: #FDECEC;
+                color: #8E1B22;
+                font-size: 10.5px;
+                font-weight: 700;
+              }
+
+              .cal-day-booking-item {
+                width: 100%;
+                text-align: left;
+                padding: 0.55rem 0.7rem;
+                border-radius: 8px;
+                border: 1.5px solid var(--pp-navy);
+                background-color: var(--pp-cream);
+                color: var(--pp-navy);
+                font-family: 'Space Mono', monospace;
+                cursor: pointer;
+                transition: background-color 140ms ease;
+              }
+
+              .cal-day-booking-item:hover {
+                background-color: var(--pp-blush);
+              }
+
+              .cal-day-booking-top {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.4rem;
+                font-size: 11px;
+                font-weight: 700;
+              }
+
+              .cal-day-booking-sub {
+                display: block;
+                margin-top: 2px;
+                font-size: 10px;
+                color: rgba(46, 67, 101, 0.78);
               }
 
               .cal-legend {
@@ -1068,7 +1148,7 @@ body.is-authenticated {
               }
 
               .cal-swatch.is-booked {
-                background-color: var(--pp-amber);
+                background-color: #E77F03;
               }
 
               .cal-swatch.is-blocked {
@@ -1168,6 +1248,28 @@ body.is-authenticated {
                 letter-spacing: 0.06em;
                 text-transform: uppercase;
                 color: rgba(46, 67, 101, 0.7);
+              }
+
+              .block-feedback {
+                margin: 0.15rem 0 0;
+                padding: 0.5rem 0.7rem;
+                border-radius: 8px;
+                border: 1.5px solid var(--pp-navy);
+                font-size: 11px;
+                font-weight: 700;
+                line-height: 1.4;
+              }
+
+              .block-feedback.is-error {
+                background-color: #FDECEC;
+                border-color: var(--pp-red);
+                color: #8E1B22;
+              }
+
+              .block-feedback.is-success {
+                background-color: #E6F8EE;
+                border-color: #6CC798;
+                color: #165B3A;
               }
 
               .blocked-list {
