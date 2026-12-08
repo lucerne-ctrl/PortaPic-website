@@ -1,23 +1,17 @@
 const pool = require('../config/db');
 const { HttpError } = require('../utils/httpError');
 
+const MAX_BOOKINGS_PER_DAY = 2;
+
 function resolveMonthRange(monthParam) {
-  let year;
-  let month;
-  if (monthParam) {
-    const match = /^(\d{4})-(\d{2})$/.exec(String(monthParam).trim());
-    if (!match) {
-      throw new HttpError(400, 'Format parameter month harus YYYY-MM.');
-    }
-    year = Number(match[1]);
-    month = Number(match[2]);
-    if (month < 1 || month > 12) {
-      throw new HttpError(400, 'Bulan harus antara 01 sampai 12.');
-    }
-  } else {
-    const now = new Date();
-    year = now.getFullYear();
-    month = now.getMonth() + 1;
+  const match = /^(\d{4})-(\d{2})$/.exec(String(monthParam).trim());
+  if (!match) {
+    throw new HttpError(400, 'Format parameter month harus YYYY-MM.');
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  if (month < 1 || month > 12) {
+    throw new HttpError(400, 'Bulan harus antara 01 sampai 12.');
   }
 
   const startStr = `${year}-${String(month).padStart(2, '0')}-01`;
@@ -32,62 +26,83 @@ function resolveMonthRange(monthParam) {
   };
 }
 
-const MAX_BOOKINGS_PER_DAY = 2;
-
 async function getSchedule(req, res) {
-  const { monthKey, startStr, endStr } = resolveMonthRange(req.query.month);
+  const monthParam = req.query.month ? String(req.query.month).trim() : '';
+  const fetchAll = req.query.all === 'true' || !monthParam;
 
-  const [fullRowsRes, countRowsRes] = await Promise.all([
-    pool.query(
-      `SELECT DISTINCT booked_date FROM (
-         SELECT TO_CHAR(event_date, 'YYYY-MM-DD') AS booked_date
-         FROM bookings
-         WHERE event_date >= $1::date
-           AND event_date < $2::date
-           AND status = 'confirmed'
-         GROUP BY event_date
-         HAVING COUNT(*) >= $3
-         UNION
-         SELECT TO_CHAR(blocked_date, 'YYYY-MM-DD') AS booked_date
-         FROM blocked_dates
-         WHERE blocked_date >= $1::date
-           AND blocked_date < $2::date
-       ) combined
-       ORDER BY booked_date ASC`,
-      [startStr, endStr, MAX_BOOKINGS_PER_DAY]
-    ).catch(async () =>
-      pool.query(
-        `SELECT TO_CHAR(event_date, 'YYYY-MM-DD') AS booked_date
-         FROM bookings
-         WHERE event_date >= $1::date
-           AND event_date < $2::date
-           AND status = 'confirmed'
-         GROUP BY event_date
-         HAVING COUNT(*) >= $3
-         ORDER BY booked_date ASC`,
-        [startStr, endStr, MAX_BOOKINGS_PER_DAY]
-      )
-    ),
-    pool.query(
-      `SELECT TO_CHAR(event_date, 'YYYY-MM-DD') AS event_date, COUNT(*)::int AS cnt
-       FROM bookings
-       WHERE event_date >= $1::date
-         AND event_date < $2::date
-         AND status = 'confirmed'
-       GROUP BY event_date`,
-      [startStr, endStr]
-    ),
-  ]);
+  let monthKey = 'all';
+  let rows;
+
+  if (fetchAll) {
+    // Single fast SQL query using idx_bookings_event_date_status + blocked_dates
+    const sqlAll = `
+      SELECT TO_CHAR(event_date, 'YYYY-MM-DD') AS date, COUNT(*)::int AS cnt, FALSE AS is_blocked
+      FROM bookings
+      WHERE status = 'confirmed'
+        AND event_date >= CURRENT_DATE - INTERVAL '1 day'
+      GROUP BY event_date
+      UNION ALL
+      SELECT TO_CHAR(blocked_date, 'YYYY-MM-DD') AS date, 0 AS cnt, TRUE AS is_blocked
+      FROM blocked_dates
+      WHERE blocked_date >= CURRENT_DATE - INTERVAL '1 day'
+    `;
+    const fallbackAll = `
+      SELECT TO_CHAR(event_date, 'YYYY-MM-DD') AS date, COUNT(*)::int AS cnt, FALSE AS is_blocked
+      FROM bookings
+      WHERE status = 'confirmed'
+        AND event_date >= CURRENT_DATE - INTERVAL '1 day'
+      GROUP BY event_date
+    `;
+    ({ rows } = await pool.query(sqlAll).catch(() => pool.query(fallbackAll)));
+  } else {
+    const range = resolveMonthRange(monthParam);
+    monthKey = range.monthKey;
+    const sqlMonth = `
+      SELECT TO_CHAR(event_date, 'YYYY-MM-DD') AS date, COUNT(*)::int AS cnt, FALSE AS is_blocked
+      FROM bookings
+      WHERE event_date >= $1::date
+        AND event_date < $2::date
+        AND status = 'confirmed'
+      GROUP BY event_date
+      UNION ALL
+      SELECT TO_CHAR(blocked_date, 'YYYY-MM-DD') AS date, 0 AS cnt, TRUE AS is_blocked
+      FROM blocked_dates
+      WHERE blocked_date >= $1::date
+        AND blocked_date < $2::date
+    `;
+    const fallbackMonth = `
+      SELECT TO_CHAR(event_date, 'YYYY-MM-DD') AS date, COUNT(*)::int AS cnt, FALSE AS is_blocked
+      FROM bookings
+      WHERE event_date >= $1::date
+        AND event_date < $2::date
+        AND status = 'confirmed'
+      GROUP BY event_date
+    `;
+    ({ rows } = await pool
+      .query(sqlMonth, [range.startStr, range.endStr])
+      .catch(() => pool.query(fallbackMonth, [range.startStr, range.endStr])));
+  }
 
   const bookingCounts = {};
-  countRowsRes.rows.forEach((r) => {
-    bookingCounts[r.event_date] = r.cnt;
+  const fullSet = new Set();
+
+  rows.forEach((r) => {
+    if (r.is_blocked) {
+      fullSet.add(r.date);
+    } else {
+      const cnt = Number(r.cnt || 0);
+      bookingCounts[r.date] = cnt;
+      if (cnt >= MAX_BOOKINGS_PER_DAY) {
+        fullSet.add(r.date);
+      }
+    }
   });
 
+  res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=30');
   res.json({
     month: monthKey,
     maxBookingsPerDay: MAX_BOOKINGS_PER_DAY,
-    bookedDates: fullRowsRes.rows.map((r) => r.booked_date),
+    bookedDates: Array.from(fullSet).sort(),
     bookingCounts,
   });
 }

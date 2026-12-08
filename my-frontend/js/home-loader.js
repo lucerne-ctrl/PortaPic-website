@@ -284,9 +284,44 @@
     const outgoingHold = Boolean(opts.outgoingHold);
     const showEmptyFrames = Boolean(opts.showEmptyFrames);
 
-    let pageReady = document.readyState === 'complete';
+    const needsCalendarReady =
+      holdAt90 &&
+      !outgoingHold &&
+      Boolean(document.getElementById('cal-grid') || document.getElementById('bcal-grid'));
+    let windowLoaded = document.readyState === 'complete';
+    let calendarReady = !needsCalendarReady || Boolean(window.__PORTAPIC_CALENDAR_RENDERED);
+    let pageReady = windowLoaded && calendarReady;
+
+    function syncPageReady() {
+      if (windowLoaded && calendarReady) pageReady = true;
+    }
+
     if (!pageReady && holdAt90 && !outgoingHold) {
-      window.addEventListener('load', () => { pageReady = true; }, { once: true });
+      if (!windowLoaded) {
+        window.addEventListener(
+          'load',
+          () => {
+            windowLoaded = true;
+            syncPageReady();
+          },
+          { once: true }
+        );
+      }
+      if (!calendarReady) {
+        window.addEventListener(
+          'portapic:calendar-ready',
+          () => {
+            calendarReady = true;
+            syncPageReady();
+          },
+          { once: true }
+        );
+        // Safe 3500ms fallback timeout so slow/offline networks never trap the loader
+        setTimeout(() => {
+          calendarReady = true;
+          syncPageReady();
+        }, 3500);
+      }
     }
 
     let prevProgress = startPct;

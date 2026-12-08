@@ -336,25 +336,39 @@ async function updateBookingStatus(req, res) {
 }
 
 async function getAdminSchedule(req, res) {
-  await ensureBlockedDatesTable();
   const monthParam = String(req.query.month || '').trim();
   const fetchAll = req.query.all === 'true' || !monthParam;
 
   if (fetchAll) {
-    const [bookedRes, allBlockedRes] = await Promise.all([
-      pool.query(
-        `SELECT TO_CHAR(event_date, 'YYYY-MM-DD') AS booked_date, COUNT(*)::int AS cnt
-         FROM bookings
-         WHERE status = 'confirmed'
-         GROUP BY event_date
-         ORDER BY booked_date ASC`
-      ),
-      pool.query(
-        `SELECT TO_CHAR(blocked_date, 'YYYY-MM-DD') AS date, reason
-         FROM blocked_dates
-         ORDER BY blocked_date ASC`
-      ),
-    ]);
+    const runAllQueries = () =>
+      Promise.all([
+        pool.query(
+          `SELECT TO_CHAR(event_date, 'YYYY-MM-DD') AS booked_date, COUNT(*)::int AS cnt
+           FROM bookings
+           WHERE status = 'confirmed'
+           GROUP BY event_date
+           ORDER BY booked_date ASC`
+        ),
+        pool.query(
+          `SELECT TO_CHAR(blocked_date, 'YYYY-MM-DD') AS date, reason
+           FROM blocked_dates
+           ORDER BY blocked_date ASC`
+        ),
+      ]);
+
+    let bookedRes;
+    let allBlockedRes;
+    try {
+      [bookedRes, allBlockedRes] = await runAllQueries();
+    } catch (err) {
+      if (err && err.code === '42P01') {
+        blockedTableEnsured = false;
+        await ensureBlockedDatesTable();
+        [bookedRes, allBlockedRes] = await runAllQueries();
+      } else {
+        throw err;
+      }
+    }
 
     const bookingCounts = {};
     const fullBookedDates = [];
@@ -374,6 +388,8 @@ async function getAdminSchedule(req, res) {
       allBlockedDates: allBlockedRes.rows,
     });
   }
+
+  await ensureBlockedDatesTable();
 
   let year;
   let month;

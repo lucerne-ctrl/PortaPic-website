@@ -414,28 +414,44 @@ function initEventCalendar() {
     });
   }
 
-  async function fetchMonthAvailability(year, month) {
-    const key = `${year}-${month}`;
-    if (availabilityCache.has(key)) return availabilityCache.get(key);
+  let availabilityPromise = null;
+  let availabilityMap = null;
 
-    const map = new Map();
-    const baseUrl = window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.API_BASE_URL;
-    if (baseUrl) {
-      try {
-        const monthParam = `${year}-${String(month).padStart(2, '0')}`;
-        const res = await fetch(`${baseUrl}/schedule?month=${monthParam}`);
-        if (res.ok) {
-          const data = await res.json();
+  async function fetchScheduleAvailability() {
+    if (availabilityMap) return availabilityMap;
+    if (!availabilityPromise) {
+      const baseUrl = window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.API_BASE_URL;
+      const prefetched = window.PORTAPIC_SCHEDULE_PROMISE;
+      availabilityPromise = (
+        prefetched
+          ? prefetched
+          : baseUrl
+            ? fetch(`${baseUrl}/schedule?all=true`)
+                .then((res) => (res.ok ? res.json() : null))
+                .catch(() => null)
+            : Promise.resolve(null)
+      ).then((data) => {
+        const map = new Map();
+        if (data) {
+          const maxSlots = Number(data.maxBookingsPerDay) || 2;
+          const counts = data.bookingCounts && typeof data.bookingCounts === 'object' ? data.bookingCounts : {};
+          Object.keys(counts).forEach((dateStr) => {
+            const cnt = Number(counts[dateStr] || 0);
+            if (cnt >= maxSlots) {
+              map.set(dateStr, { date: dateStr, status: 'booked', remaining_slots: 0 });
+            } else if (cnt > 0) {
+              map.set(dateStr, { date: dateStr, status: 'limited', remaining_slots: maxSlots - cnt });
+            }
+          });
           (data.bookedDates || []).forEach((dateStr) => {
-            map.set(dateStr, { date: dateStr, status: 'booked' });
+            map.set(dateStr, { date: dateStr, status: 'booked', remaining_slots: 0 });
           });
         }
-      } catch (_) {
-        // Fallback silently to empty availability when backend is offline
-      }
+        availabilityMap = map;
+        return map;
+      });
     }
-    availabilityCache.set(key, map);
-    return map;
+    return availabilityPromise;
   }
 
   function formatDisplayDate(dateStr) {
@@ -443,15 +459,16 @@ function initEventCalendar() {
     return `${d} ${MONTHS_ID[m - 1]} ${y}`;
   }
 
+  let initialRenderSignaled = false;
   async function render() {
     monthLabel.textContent = `${MONTHS_ID[viewMonth - 1]} ${viewYear}`;
-    const availability = await fetchMonthAvailability(viewYear, viewMonth);
+    const availability = await fetchScheduleAvailability();
 
     const firstDayJs = new Date(viewYear, viewMonth - 1, 1).getDay(); // 0=Sun..6=Sat
     const startOffset = (firstDayJs + 6) % 7; // Convert to Mon=0..Sun=6
     const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
 
-    grid.innerHTML = '';
+    grid.textContent = '';
 
     for (let i = 0; i < startOffset; i += 1) {
       const spacer = document.createElement('div');
@@ -468,8 +485,8 @@ function initEventCalendar() {
       const isLimited = status === 'limited';
       const isPast = dateStr < todayStr;
       const isToday = dateStr === todayStr;
-      const isSelected = dateStr === selectedDate;
       const isDisabled = isBooked || isPast;
+      const isSelected = !isDisabled && dateStr === selectedDate;
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -493,7 +510,10 @@ function initEventCalendar() {
         : isSelected
           ? 'text-[#FFF1C1] font-bold'
           : '';
-      btn.innerHTML = `<span class="${dayColorClass}">${day}</span>`;
+      const daySpan = document.createElement('span');
+      if (dayColorClass) daySpan.className = dayColorClass;
+      daySpan.textContent = String(day);
+      btn.appendChild(daySpan);
 
       if (!isDisabled) {
         btn.addEventListener('click', () => {
@@ -520,6 +540,12 @@ function initEventCalendar() {
       }
 
       grid.appendChild(btn);
+    }
+
+    if (!initialRenderSignaled) {
+      initialRenderSignaled = true;
+      window.__PORTAPIC_CALENDAR_RENDERED = true;
+      window.dispatchEvent(new Event('portapic:calendar-ready'));
     }
   }
 

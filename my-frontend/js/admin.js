@@ -119,6 +119,7 @@ function initAdminPortal() {
     calMonth: now.getMonth() + 1,
     selectedCalDate: null,
     scheduleMap: new Map(),
+    scheduleLoaded: false,
     maxBookingsPerDay: 2,
     allBlockedDates: [],
     pendingModalAction: null,
@@ -270,6 +271,7 @@ function initAdminPortal() {
     const hasDeepCode = Boolean(deepCode && /^PP-\d{4}-[A-Z0-9]{4,}$/i.test(deepCode));
 
     // Start fetching bookings & schedule immediately in parallel with transition
+    if (!state.scheduleLoaded) renderCalendar();
     if (!prefetched) {
       if (!hasDeepCode) loadBookings();
       loadAdminSchedule();
@@ -301,6 +303,7 @@ function initAdminPortal() {
     state.authenticated = false;
     state.allBookings = [];
     state.bookingsLoaded = false;
+    state.scheduleLoaded = false;
     state.activeDetail = null;
     clearLockout();
     setStatus(null, '');
@@ -733,6 +736,7 @@ function initAdminPortal() {
             });
 
             state.scheduleMap = map;
+            state.scheduleLoaded = true;
             state.maxBookingsPerDay = Number(data.maxBookingsPerDay) || 2;
             state.allBlockedDates = blockedList;
             renderCalendar();
@@ -753,6 +757,14 @@ function initAdminPortal() {
             }
 
             for (let d = 1; d <= daysInMonth; d += 1) {
+              if (!state.scheduleLoaded) {
+                const skel = document.createElement('div');
+                skel.className = 'cal-day cal-day--skeleton';
+                skel.setAttribute('aria-hidden', 'true');
+                calGrid.appendChild(skel);
+                continue;
+              }
+
               const dateStr = `${state.calYear}-${String(state.calMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
               const isPast = dateStr < todayStr;
               const info = state.scheduleMap.get(dateStr) || { confirmedCount: 0, blockedReason: null };

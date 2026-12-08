@@ -1057,6 +1057,19 @@ body.is-authenticated {
                 opacity: 0.92;
               }
 
+              @keyframes calSkeletonPulse {
+                0%, 100% { opacity: 0.45; }
+                50% { opacity: 0.85; }
+              }
+
+              .cal-day--skeleton {
+                background-color: #E5E7EB;
+                border-color: rgba(46, 67, 101, 0.18);
+                pointer-events: none;
+                cursor: default;
+                animation: calSkeletonPulse 1.2s ease-in-out infinite;
+              }
+
               .cal-day-bookings {
                 margin-top: 0.85rem;
                 padding-top: 0.75rem;

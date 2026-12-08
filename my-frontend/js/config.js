@@ -40,6 +40,13 @@
     resolveUrl,
   };
 
+  // Start prefetching full schedule immediately on pages with a public calendar (before DOMContentLoaded / load)
+  if (document.getElementById('cal-grid') || document.getElementById('bcal-grid')) {
+    window.PORTAPIC_SCHEDULE_PROMISE = fetch(`${API_BASE_URL}/schedule?all=true`)
+      .then((res) => (res.ok ? res.json() : null))
+      .catch(() => null);
+  }
+
   // On local Live Server, rewrite clean-URL links (/booking, /, /#paket, etc.) to *.html automatically
   if (isLocal) {
     function rewriteLocalAnchors() {

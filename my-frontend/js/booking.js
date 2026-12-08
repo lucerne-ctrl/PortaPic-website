@@ -126,42 +126,73 @@ function initBookingPage() {
     if (inputEventDateDisplay) inputEventDateDisplay.value = formatDisplayDate(state.selectedDate);
   }
 
-  // ---- Step 1: Calendar ----
-  async function fetchMonthAvailability(year, month) {
-    const key = `${year}-${month}`;
-    if (availabilityCache.has(key)) return availabilityCache.get(key);
-    const map = new Map();
-    const baseUrl = window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.API_BASE_URL;
-    if (baseUrl) {
-      try {
-        const monthParam = `${year}-${String(month).padStart(2, '0')}`;
-        const res = await fetch(`${baseUrl}/schedule?month=${monthParam}`);
-        if (res.ok) {
-          const data = await res.json();
+  // ---- Step 1: Calendar (Pre-fetched + 0ms Cached Month Switching) ----
+  let availabilityPromise = null;
+  let availabilityMap = null;
+  let initialCalendarSignaled = false;
+
+  async function fetchScheduleAvailability() {
+    if (availabilityMap) return availabilityMap;
+    if (!availabilityPromise) {
+      const baseUrl = window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.API_BASE_URL;
+      const prefetched = window.PORTAPIC_SCHEDULE_PROMISE;
+      availabilityPromise = (
+        prefetched
+          ? prefetched
+          : baseUrl
+            ? fetch(`${baseUrl}/schedule?all=true`)
+                .then((res) => (res.ok ? res.json() : null))
+                .catch(() => null)
+            : Promise.resolve(null)
+      ).then((data) => {
+        const map = new Map();
+        if (data) {
+          const maxSlots = Number(data.maxBookingsPerDay) || 2;
+          const counts = data.bookingCounts && typeof data.bookingCounts === 'object' ? data.bookingCounts : {};
+          Object.keys(counts).forEach((dateStr) => {
+            const cnt = Number(counts[dateStr] || 0);
+            if (cnt >= maxSlots) {
+              map.set(dateStr, { date: dateStr, status: 'booked', remaining_slots: 0 });
+            } else if (cnt > 0) {
+              map.set(dateStr, { date: dateStr, status: 'limited', remaining_slots: maxSlots - cnt });
+            }
+          });
           (data.bookedDates || []).forEach((dateStr) => {
-            map.set(dateStr, { date: dateStr, status: 'booked' });
+            map.set(dateStr, { date: dateStr, status: 'booked', remaining_slots: 0 });
           });
         }
-      } catch (_) {
-        // Offline fallback
-      }
+        availabilityMap = map;
+        return map;
+      });
     }
-    availabilityCache.set(key, map);
-    return map;
+    return availabilityPromise;
   }
 
   async function renderCalendar() {
     if (!calGrid || !calLabel) return;
     calLabel.textContent = `${MONTHS_ID[viewMonth - 1]} ${viewYear}`;
-    const availability = await fetchMonthAvailability(viewYear, viewMonth);
+    const availability = await fetchScheduleAvailability();
 
     const firstDayJs = new Date(viewYear, viewMonth - 1, 1).getDay();
     const startOffset = (firstDayJs + 6) % 7;
     const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
 
-    calGrid.innerHTML = '';
+    calGrid.textContent = '';
     for (let i = 0; i < startOffset; i += 1) {
-      calGrid.appendChild(document.createElement('div'));
+      const spacer = document.createElement('div');
+      spacer.setAttribute('aria-hidden', 'true');
+      calGrid.appendChild(spacer);
+    }
+
+    // Clear stale pre-selected date if it became booked/blocked or past
+    if (state.selectedDate) {
+      const selInfo = availability.get(state.selectedDate);
+      if (state.selectedDate < todayStr || (selInfo && selInfo.status === 'booked')) {
+        state.selectedDate = '';
+        localStorage.removeItem('portapic_selected_date');
+        syncDateInputs();
+        updateSummaryAndProgress();
+      }
     }
 
     for (let day = 1; day <= daysInMonth; day += 1) {
@@ -172,8 +203,8 @@ function initBookingPage() {
       const isLimited = status === 'limited';
       const isPast = dateStr < todayStr;
       const isToday = dateStr === todayStr;
-      const isSelected = dateStr === state.selectedDate;
       const isDisabled = isBooked || isPast;
+      const isSelected = !isDisabled && dateStr === state.selectedDate;
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -188,16 +219,19 @@ function initBookingPage() {
       if (isPast) {
         cls = 'bg-[#2E4365]/10 text-[#2E4365]/40 cursor-not-allowed';
       } else if (isBooked) {
-        cls = 'bg-[#FFF1C1] text-[#2E4365]/60 cursor-not-allowed';
+        cls = 'bg-[#FF949A]/50 text-[#970A12] border-[#970A12] cursor-not-allowed opacity-80';
       } else if (isSelected) {
-        cls = 'bg-[#2E4365] text-[#FFF1C1] font-bold rounded-sm cursor-pointer';
+        cls = 'bg-[#2E4365] text-[#FFF1C1] border-[#2E4365] font-bold rounded-sm cursor-pointer';
       } else if (isLimited) {
-        cls = 'bg-[#FFF1C1] text-[#2E4365] hover:bg-[#EBBA5E] cursor-pointer';
+        cls = 'bg-[#F2D595] text-[#2E4365] hover:bg-[#EBBA5E] cursor-pointer';
       }
 
       btn.className = `w-full min-w-0 aspect-square border border-[#2E4365] p-1 flex items-start justify-start font-mono text-[11px] transition-all ${cls}`;
+      const daySpan = document.createElement('span');
       const dayColor = isToday ? 'text-[#FF0210] font-bold' : isSelected ? 'text-[#FFF1C1] font-bold' : '';
-      btn.innerHTML = `<span class="${dayColor}">${day}</span>`;
+      if (dayColor) daySpan.className = dayColor;
+      daySpan.textContent = String(day);
+      btn.appendChild(daySpan);
 
       if (!isDisabled) {
         btn.addEventListener('click', () => {
@@ -214,6 +248,12 @@ function initBookingPage() {
         });
       }
       calGrid.appendChild(btn);
+    }
+
+    if (!initialCalendarSignaled) {
+      initialCalendarSignaled = true;
+      window.__PORTAPIC_CALENDAR_RENDERED = true;
+      window.dispatchEvent(new Event('portapic:calendar-ready'));
     }
   }
 
