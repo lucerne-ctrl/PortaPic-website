@@ -24,9 +24,9 @@ function initPhotoboothSimulation() {
       border: '#2E4365',
       subtitle: 'Classic Cream Strip',
       photos: [
-        'assets/images/Apophysis.png',
-        'assets/images/Wonderia.png',
-        'assets/images/Digifest.png',
+        'assets/images/Apophysis.webp',
+        'assets/images/Wonderia.webp',
+        'assets/images/Digifest.webp',
       ],
     },
     'Frame 02': {
@@ -35,9 +35,9 @@ function initPhotoboothSimulation() {
       border: '#2E4365',
       subtitle: 'Deep Blue Retro',
       photos: [
-        'assets/images/Craft-Fest.png',
-        'assets/images/Dentastic.png',
-        'assets/images/Olimpiade.png',
+        'assets/images/Craft-Fest.webp',
+        'assets/images/Dentastic.webp',
+        'assets/images/Olimpiade.webp',
       ],
     },
     'Frame 03': {
@@ -46,9 +46,9 @@ function initPhotoboothSimulation() {
       border: '#2E4365',
       subtitle: 'Bold Red Edition',
       photos: [
-        'assets/images/Gignovus.png',
-        'assets/images/M-Awards.png',
-        'assets/images/SPECTRA-2.0.png',
+        'assets/images/Gignovus.webp',
+        'assets/images/M-Awards.webp',
+        'assets/images/SPECTRA-2.0.webp',
       ],
     },
     'Frame 04': {
@@ -57,9 +57,9 @@ function initPhotoboothSimulation() {
       border: '#2E4365',
       subtitle: 'Midnight Mono',
       photos: [
-        'assets/images/Mapres-Psikologi.png',
-        'assets/images/Apophysis.png',
-        'assets/images/Craft-Fest.png',
+        'assets/images/Mapres-Psikologi.webp',
+        'assets/images/Apophysis.webp',
+        'assets/images/Craft-Fest.webp',
       ],
     },
     'Frame 05': {
@@ -68,9 +68,9 @@ function initPhotoboothSimulation() {
       border: '#2E4365',
       subtitle: 'Warm Amber Pop',
       photos: [
-        'assets/images/Wonderia.png',
-        'assets/images/Olimpiade.png',
-        'assets/images/Dentastic.png',
+        'assets/images/Wonderia.webp',
+        'assets/images/Olimpiade.webp',
+        'assets/images/Dentastic.webp',
       ],
     },
   };

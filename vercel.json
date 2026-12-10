@@ -24,6 +24,20 @@
       "continue": true
     },
     {
+      "src": "^/assets/(.*)$",
+      "headers": {
+        "Cache-Control": "public, max-age=604800, stale-while-revalidate=86400"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/(css|js)/(.*)$",
+      "headers": {
+        "Cache-Control": "public, max-age=86400, stale-while-revalidate=3600"
+      },
+      "continue": true
+    },
+    {
       "src": "/api/(.*)",
       "dest": "/my-backend/app.js"
     },
@@ -33,7 +47,7 @@
     },
     {
       "src": "/favicon.ico",
-      "dest": "/my-frontend/assets/images/logo.png"
+      "dest": "/my-frontend/assets/logos/logo-portapic.png"
     },
     {
       "src": "^/index\\.html$",

@@ -135,6 +135,7 @@ function initPartnerMarquee() {
   ];
 
   const viewport = track.closest('.partner-marquee-viewport') || track.parentElement;
+  const ribbonContainer = track.closest('.partner-ribbon') || viewport;
 
   function buildGroup(isClone) {
     const group = document.createElement('div');
@@ -146,7 +147,8 @@ function initPartnerMarquee() {
       img.className = 'partner-logo-img';
       img.src = `assets/logos/${file}`;
       img.alt = isClone ? '' : alt;
-      img.loading = 'eager';
+      img.height = 42;
+      img.loading = 'lazy';
       img.decoding = 'async';
       img.draggable = false;
       group.appendChild(img);
@@ -171,7 +173,7 @@ function initPartnerMarquee() {
   let halfTrackWidth = 0;
   let rafId = null;
   let lastTime = 0;
-  let isVisible = true;
+  let isVisible = typeof IntersectionObserver === 'undefined';
 
   function measure() {
     const measured = primaryGroup.getBoundingClientRect().width || track.scrollWidth / 2;
@@ -185,7 +187,10 @@ function initPartnerMarquee() {
 
   function step(now) {
     rafId = null;
-    if (!isVisible) return;
+    if (!isVisible || document.hidden) {
+      lastTime = 0;
+      return;
+    }
 
     if (!lastTime) lastTime = now;
     const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
@@ -213,7 +218,7 @@ function initPartnerMarquee() {
   }
 
   function startLoop() {
-    if (!isVisible || rafId !== null) return;
+    if (!isVisible || document.hidden || rafId !== null) return;
     if (currentSpeed <= 0 && targetSpeed <= 0) return;
     lastTime = 0;
     rafId = requestAnimationFrame(step);
@@ -249,23 +254,32 @@ function initPartnerMarquee() {
   }
   window.addEventListener('resize', measure, { passive: true });
 
-  if (viewport && typeof IntersectionObserver !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopLoop();
+    } else if (isVisible) {
+      startLoop();
+    }
+  });
+
+  if (ribbonContainer && typeof IntersectionObserver !== 'undefined') {
     const io = new IntersectionObserver(
       (entries) => {
-        isVisible = entries[0] ? entries[0].isIntersecting : true;
-        if (isVisible) {
+        isVisible = Boolean(entries[0] && entries[0].isIntersecting);
+        if (isVisible && !document.hidden) {
+          measure();
           startLoop();
         } else {
           stopLoop();
         }
       },
-      { rootMargin: '120px 0px' }
+      { threshold: 0.01 }
     );
-    io.observe(viewport);
+    io.observe(ribbonContainer);
   }
 
   measure();
-  startLoop();
+  if (isVisible && !document.hidden) startLoop();
 }
 
 function initHeaderNavigation() {
@@ -546,12 +560,10 @@ function initGalleryCarousel() {
   const originalItems = Array.from(track.querySelectorAll('[data-gallery-item]'));
   if (!originalItems.length) return;
 
-  // Clone items before & after for seamless infinite horizontal looping
+  // Clone items before & after for seamless infinite horizontal looping (preserve loading="lazy")
   const beforeFrag = document.createDocumentFragment();
   const afterFrag = document.createDocumentFragment();
   originalItems.forEach((item) => {
-    const img = item.querySelector('img');
-    if (img) img.removeAttribute('loading');
     const c1 = item.cloneNode(true);
     const c2 = item.cloneNode(true);
     beforeFrag.appendChild(c1);
@@ -559,6 +571,23 @@ function initGalleryCarousel() {
   });
   track.insertBefore(beforeFrag, track.firstChild);
   track.appendChild(afterFrag);
+
+  // Upgrade lazy gallery images once the gallery section approaches the viewport so horizontal clones load cleanly
+  if (typeof IntersectionObserver !== 'undefined') {
+    const gallerySection = track.closest('section') || track;
+    const eagerIo = new IntersectionObserver(
+      (entries) => {
+        if (entries[0] && entries[0].isIntersecting) {
+          track.querySelectorAll('img[loading="lazy"]').forEach((img) => {
+            img.loading = 'eager';
+          });
+          eagerIo.disconnect();
+        }
+      },
+      { rootMargin: '300px 0px' }
+    );
+    eagerIo.observe(gallerySection);
+  }
 
   const items = Array.from(track.querySelectorAll('[data-gallery-item]'));
   const cards = items.map((item) => item.querySelector('[data-gallery-card]'));
@@ -1433,6 +1462,7 @@ function initSmoothScroll() {
   let targetY = window.scrollY;
   let isAnimating = false;
   let anchorAnim = null;
+  let smoothRafId = null;
   const MAX_WHEEL_DELTA = 90; // Caps max scroll step per wheel tick
   const EASE = 0.1;           // Smooth damping factor for wheel scroll
 
@@ -1441,6 +1471,12 @@ function initSmoothScroll() {
   }
 
   function step(now) {
+    smoothRafId = null;
+    if (document.hidden) {
+      isAnimating = false;
+      anchorAnim = null;
+      return;
+    }
     // Dedicated fast-start, slow-finish (quartic ease-out) animation for header/anchor clicks
     if (anchorAnim) {
       const elapsed = now - anchorAnim.startTime;
@@ -1457,7 +1493,7 @@ function initSmoothScroll() {
         isAnimating = false;
         return;
       }
-      requestAnimationFrame(step);
+      smoothRafId = requestAnimationFrame(step);
       return;
     }
 
@@ -1470,16 +1506,16 @@ function initSmoothScroll() {
     }
     currentY += diff * EASE;
     window.scrollTo(0, currentY);
-    requestAnimationFrame(step);
+    smoothRafId = requestAnimationFrame(step);
   }
 
   function startScrollTo(y) {
     anchorAnim = null;
     targetY = Math.max(0, Math.min(getMaxScroll(), y));
-    if (!isAnimating) {
+    if (!isAnimating && !document.hidden) {
       currentY = window.scrollY;
       isAnimating = true;
-      requestAnimationFrame(step);
+      smoothRafId = requestAnimationFrame(step);
     }
   }
 
@@ -1489,12 +1525,21 @@ function initSmoothScroll() {
     const distance = Math.abs(endY - startY);
     const duration = Math.max(550, Math.min(1100, 450 + distance * 0.18));
     anchorAnim = { startY, endY, startTime: performance.now(), duration };
-    if (!isAnimating) {
+    if (!isAnimating && !document.hidden) {
       currentY = startY;
       isAnimating = true;
-      requestAnimationFrame(step);
+      smoothRafId = requestAnimationFrame(step);
     }
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && smoothRafId !== null) {
+      cancelAnimationFrame(smoothRafId);
+      smoothRafId = null;
+      isAnimating = false;
+      anchorAnim = null;
+    }
+  });
 
   // Limit vertical wheel scroll speed while allowing horizontal swipes & page boundaries to pass natively
   window.addEventListener(

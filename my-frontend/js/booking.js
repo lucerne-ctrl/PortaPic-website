@@ -16,16 +16,16 @@ function initBookingPage() {
 
   // 10 non-logo photostrip templates from assets/images/
   const FRAME_TEMPLATES = [
-    { id: 1, code: 'Frame 01', img: 'assets/images/Apophysis.png' },
-    { id: 2, code: 'Frame 02', img: 'assets/images/Craft-Fest.png' },
-    { id: 3, code: 'Frame 03', img: 'assets/images/Dentastic.png' },
-    { id: 4, code: 'Frame 04', img: 'assets/images/Digifest.png' },
-    { id: 5, code: 'Frame 05', img: 'assets/images/Gignovus.png' },
-    { id: 6, code: 'Frame 06', img: 'assets/images/M-Awards.png' },
-    { id: 7, code: 'Frame 07', img: 'assets/images/Mapres-Psikologi.png' },
-    { id: 8, code: 'Frame 08', img: 'assets/images/Olimpiade.png' },
-    { id: 9, code: 'Frame 09', img: 'assets/images/SPECTRA-2.0.png' },
-    { id: 10, code: 'Frame 10', img: 'assets/images/Wonderia.png' },
+    { id: 1, code: 'Frame 01', img: 'assets/images/Apophysis.webp' },
+    { id: 2, code: 'Frame 02', img: 'assets/images/Craft-Fest.webp' },
+    { id: 3, code: 'Frame 03', img: 'assets/images/Dentastic.webp' },
+    { id: 4, code: 'Frame 04', img: 'assets/images/Digifest.webp' },
+    { id: 5, code: 'Frame 05', img: 'assets/images/Gignovus.webp' },
+    { id: 6, code: 'Frame 06', img: 'assets/images/M-Awards.webp' },
+    { id: 7, code: 'Frame 07', img: 'assets/images/Mapres-Psikologi.webp' },
+    { id: 8, code: 'Frame 08', img: 'assets/images/Olimpiade.webp' },
+    { id: 9, code: 'Frame 09', img: 'assets/images/SPECTRA-2.0.webp' },
+    { id: 10, code: 'Frame 10', img: 'assets/images/Wonderia.webp' },
   ];
 
   const state = {
@@ -572,7 +572,7 @@ function initBookingPage() {
 
   function renderFrameGrid() {
     if (!frameGrid) return;
-    frameGrid.innerHTML = '';
+    frameGrid.textContent = '';
 
     FRAME_TEMPLATES.forEach((tpl) => {
       const card = document.createElement('button');
@@ -583,13 +583,29 @@ function initBookingPage() {
       const selected = state.selectedFrames.has(tpl.code);
 
       card.className = `bg-[#FFFBEF] border-2 ${selected ? 'border-[#E87F00] ring-2 ring-[#E87F00]' : 'border-[#2E4365]'} rounded-md p-1.5 flex flex-col justify-between text-left transition-all cursor-pointer`;
-      card.innerHTML = `
-        <img src="${tpl.img}" alt="${tpl.code}" loading="lazy" decoding="async" class="w-full h-24 object-cover rounded-sm block" />
-        <div class="flex items-center justify-between mt-1.5 px-0.5">
-          <span class="font-mono text-[10px] font-bold text-[#2E4365]">${tpl.code}</span>
-          <span class="w-4 h-4 rounded-sm border border-[#2E4365] flex items-center justify-center font-mono text-[10px] font-bold ${selected ? 'bg-[#2E4365] text-[#FFF1C1]' : 'bg-[#FFFBEF] text-transparent'}">&#10003;</span>
-        </div>
-      `;
+
+      const img = document.createElement('img');
+      img.src = tpl.img;
+      img.alt = tpl.code;
+      img.width = 160;
+      img.height = 96;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.className = 'w-full h-24 object-cover rounded-sm block';
+
+      const footer = document.createElement('div');
+      footer.className = 'flex items-center justify-between mt-1.5 px-0.5';
+
+      const codeSpan = document.createElement('span');
+      codeSpan.className = 'font-mono text-[10px] font-bold text-[#2E4365]';
+      codeSpan.textContent = tpl.code;
+
+      const checkSpan = document.createElement('span');
+      checkSpan.className = `w-4 h-4 rounded-sm border border-[#2E4365] flex items-center justify-center font-mono text-[10px] font-bold ${selected ? 'bg-[#2E4365] text-[#FFF1C1]' : 'bg-[#FFFBEF] text-transparent'}`;
+      checkSpan.textContent = '✓';
+
+      footer.append(codeSpan, checkSpan);
+      card.append(img, footer);
       card.addEventListener('click', () => {
         if (state.selectedFrames.has(tpl.code)) state.selectedFrames.delete(tpl.code);
         else state.selectedFrames.add(tpl.code);

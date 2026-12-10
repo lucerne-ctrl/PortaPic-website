@@ -9,10 +9,10 @@ function initCustomFrameBuilder() {
   if (!previewFrame) return;
 
   const SAMPLE_PHOTOS = [
-    'assets/images/Apophysis.png',
-    'assets/images/Wonderia.png',
-    'assets/images/Digifest.png',
-    'assets/images/Olimpiade.png',
+    'assets/images/Apophysis.webp',
+    'assets/images/Wonderia.webp',
+    'assets/images/Digifest.webp',
+    'assets/images/Olimpiade.webp',
   ];
 
   const DEFAULT_STATE = {
