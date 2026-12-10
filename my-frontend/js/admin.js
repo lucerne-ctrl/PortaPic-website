@@ -77,6 +77,7 @@ function initAdminPortal() {
 
   // DOM: Detail View
   const detailView = document.getElementById('admin-detail-view');
+  const detailRefreshError = document.getElementById('detail-refresh-error');
   const backDashboardBtn = document.getElementById('btn-back-dashboard');
   const copyCodeBtn = document.getElementById('btn-copy-code');
   const copyWaBtn = document.getElementById('btn-copy-wa');
@@ -89,13 +90,23 @@ function initAdminPortal() {
   const modalCancelBtn = document.getElementById('modal-cancel-btn');
   const modalConfirmBtn = document.getElementById('modal-confirm-btn');
 
-  // CSP-safe logo fallback
+  // CSP-safe logo resolver (retries root-relative path on /admin/ before falling back to PP badge)
   document.querySelectorAll('[data-emblem-img]').forEach((img) => {
-    img.addEventListener('error', () => {
+    function handleLogoError() {
+      if (!img.dataset.retriedRoot) {
+        img.dataset.retriedRoot = '1';
+        img.src = '/assets/logos/logo-portapic.png';
+        return;
+      }
       img.classList.add('is-hidden');
       const fb = img.nextElementSibling;
       if (fb) fb.classList.add('is-visible');
-    });
+    }
+
+    img.addEventListener('error', handleLogoError);
+    if (img.complete && img.naturalWidth === 0) {
+      handleLogoError();
+    }
   });
 
   if (!loginForm || !passwordInput || !submitBtn) return;
@@ -136,6 +147,7 @@ function initAdminPortal() {
 
   async function apiFetch(path, options = {}) {
     const res = await fetch(`${apiBase}${path}`, {
+      cache: 'no-store',
       ...options,
       headers: adminHeaders(options.headers || {}),
       credentials: fetchCredentials,
@@ -261,6 +273,38 @@ function initAdminPortal() {
     lockoutTimer = setInterval(updateCountdown, 1000);
   }
 
+  let dashboardLoadSeq = 0;
+  let detailLoadSeq = 0;
+
+  async function loadDashboardWithSkeleton(minMs = 280) {
+    const seq = ++dashboardLoadSeq;
+    if (dashboardView) dashboardView.setAttribute('aria-busy', 'true');
+    showRefreshSkeletons();
+
+    const schedulePromise = loadAdminSchedule({ deferRender: true });
+    const bookingsPromise = loadBookings({ deferRender: true });
+    const minShimmer = new Promise((resolve) => setTimeout(resolve, minMs));
+
+    let kpiData = null;
+    try {
+      const results = await Promise.allSettled([schedulePromise, bookingsPromise, minShimmer]);
+      if (results[1].status === 'fulfilled') {
+        kpiData = results[1].value;
+      }
+    } finally {
+      if (seq === dashboardLoadSeq) {
+        if (state.view === 'dashboard') {
+          renderKpi(kpiData || state.lastKpi || {});
+          applyClientFiltersAndRender();
+          renderCalendar();
+          renderCalendarDayBookings();
+          renderBlockedDatesList();
+        }
+        if (dashboardView) dashboardView.removeAttribute('aria-busy');
+      }
+    }
+  }
+
   function enterAuthenticatedApp(immediate = false, prefetched = false) {
     state.authenticated = true;
     passwordInput.value = '';
@@ -270,11 +314,13 @@ function initAdminPortal() {
     const deepCode = params.get('code');
     const hasDeepCode = Boolean(deepCode && /^PP-\d{4}-[A-Z0-9]{4,}$/i.test(deepCode));
 
-    // Start fetching bookings & schedule immediately in parallel with transition
-    if (!state.scheduleLoaded) renderCalendar();
     if (!prefetched) {
-      if (!hasDeepCode) loadBookings();
-      loadAdminSchedule();
+      if (hasDeepCode) {
+        loadAdminSchedule();
+      } else {
+        state.view = 'dashboard';
+        loadDashboardWithSkeleton(280);
+      }
     }
 
     const reveal = () => {
@@ -305,6 +351,14 @@ function initAdminPortal() {
     state.bookingsLoaded = false;
     state.scheduleLoaded = false;
     state.activeDetail = null;
+    [kpiPending, kpiConfirmed, kpiCustomFrame, kpiThisMonth].forEach((el) => {
+      if (!el) return;
+      if (el._kpiRafId) {
+        cancelAnimationFrame(el._kpiRafId);
+        el._kpiRafId = null;
+      }
+      el.textContent = '0';
+    });
     clearLockout();
     setStatus(null, '');
     passwordInput.value = '';
@@ -336,42 +390,84 @@ function initAdminPortal() {
       window.history.replaceState({}, '', url.pathname + url.search);
     }
     if (forceReload || !state.bookingsLoaded) {
-      loadBookings();
+      loadDashboardWithSkeleton(280);
     } else {
       applyClientFiltersAndRender();
+      renderCalendar();
+      renderCalendarDayBookings();
+      renderBlockedDatesList();
     }
+  }
+
+  function setDetailRefreshError(message) {
+    if (!detailRefreshError) return;
+    if (!message) {
+      detailRefreshError.textContent = '';
+      detailRefreshError.classList.add('is-hidden');
+      return;
+    }
+    detailRefreshError.textContent = String(message);
+    detailRefreshError.classList.remove('is-hidden');
+  }
+
+  async function fetchBookingDetailData(idOrCode) {
+    const { ok, data } = await apiFetch(`/admin/bookings/${encodeURIComponent(String(idOrCode))}`);
+    if (!ok || !data || !data.data) return null;
+    return data.data;
   }
 
   async function openBookingDetail(idOrCode) {
+    const seq = ++detailLoadSeq;
     state.view = 'detail';
+    setDetailRefreshError('');
     dashboardView.classList.add('is-hidden');
     detailView.classList.remove('is-hidden');
+    if (detailView) detailView.setAttribute('aria-busy', 'true');
+    showDetailRefreshSkeletons({ includeCode: true });
     window.scrollTo({ top: 0, behavior: 'instant' });
 
-    const { ok, data } = await apiFetch(`/admin/bookings/${encodeURIComponent(String(idOrCode))}`);
-    if (!ok || !data.data) {
-      showDashboardView();
-      return;
-    }
+    const fetchPromise = fetchBookingDetailData(idOrCode);
+    const minShimmer = new Promise((resolve) => setTimeout(resolve, 280));
 
-    const b = data.data;
-    state.activeDetail = b;
-    const url = new URL(window.location.href);
-    url.searchParams.set('code', b.booking_code);
-    window.history.replaceState({}, '', `${url.pathname}?${url.searchParams.toString()}`);
-    renderBookingDetail(b);
+    let b = null;
+    try {
+      const results = await Promise.allSettled([fetchPromise, minShimmer]);
+      if (results[0].status === 'fulfilled') {
+        b = results[0].value;
+      }
+    } finally {
+      if (seq === detailLoadSeq) {
+        if (detailView) detailView.removeAttribute('aria-busy');
+        if (state.view === 'detail') {
+          if (b) {
+            state.activeDetail = b;
+            const url = new URL(window.location.href);
+            url.searchParams.set('code', b.booking_code);
+            window.history.replaceState({}, '', `${url.pathname}?${url.searchParams.toString()}`);
+            renderBookingDetail(b);
+          } else {
+            showDashboardView();
+          }
+        }
+      }
+    }
   }
 
   // ---- Dashboard Data & Instant Client-Side Filtering (Zero innerHTML) ----
-  async function loadBookings() {
+  async function loadBookings(opts = {}) {
     const { ok, data } = await apiFetch('/admin/bookings?limit=1000');
-    if (!ok) return;
+    if (!ok) return null;
 
     state.allBookings = Array.isArray(data.data) ? data.data : [];
     state.bookingsLoaded = true;
-    renderKpi(data.kpi || {});
-    applyClientFiltersAndRender();
-    renderCalendarDayBookings();
+    const kpiData = data.kpi || {};
+    state.lastKpi = kpiData;
+    if (!opts.deferRender) {
+      renderKpi(kpiData);
+      applyClientFiltersAndRender();
+      renderCalendarDayBookings();
+    }
+    return kpiData;
   }
 
   const STATUS_PRIORITY = {
@@ -447,16 +543,51 @@ function initAdminPortal() {
     renderPagination({ page: state.page, limit: state.limit, total, totalPages });
   }
 
+  const prefersReducedMotion =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function animateKpiCount(el, targetValue) {
+    if (!el) return;
+    const end = Math.max(0, Math.round(Number(targetValue) || 0));
+    if (el._kpiRafId) {
+      cancelAnimationFrame(el._kpiRafId);
+      el._kpiRafId = null;
+    }
+
+    const start = Math.max(0, parseInt(el.textContent || '0', 10) || 0);
+    if (prefersReducedMotion || start === end) {
+      el.textContent = String(end);
+      return;
+    }
+
+    const duration = 550;
+    const startTime = performance.now();
+
+    function tick(now) {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = String(Math.round(start + (end - start) * eased));
+      if (t < 1) {
+        el._kpiRafId = requestAnimationFrame(tick);
+      } else {
+        el.textContent = String(end);
+        el._kpiRafId = null;
+      }
+    }
+
+    el._kpiRafId = requestAnimationFrame(tick);
+  }
+
   function renderKpi(kpi) {
-    if (kpiPending) kpiPending.textContent = String(kpi.pending || 0);
-    if (kpiConfirmed) kpiConfirmed.textContent = String(kpi.confirmed || 0);
+    animateKpiCount(kpiPending, kpi.pending || 0);
+    animateKpiCount(kpiConfirmed, kpi.confirmed || 0);
     if (kpiConfirmedSub) {
       kpiConfirmedSub.textContent = kpi.nextConfirmedDate
         ? `Terdekat: ${formatDateShort(kpi.nextConfirmedDate)}.`
         : 'Belum ada jadwal terdekat.';
     }
-    if (kpiCustomFrame) kpiCustomFrame.textContent = String(kpi.customFrame || 0);
-    if (kpiThisMonth) kpiThisMonth.textContent = String(kpi.thisMonth || 0);
+    animateKpiCount(kpiCustomFrame, kpi.customFrame || 0);
+    animateKpiCount(kpiThisMonth, kpi.thisMonth || 0);
   }
 
   function renderBookingTable(rows) {
@@ -719,9 +850,9 @@ function initAdminPortal() {
             renderCalendarDropdownOptions();
           }
 
-          async function loadAdminSchedule() {
+          async function loadAdminSchedule(opts = {}) {
             const { ok, data } = await apiFetch('/admin/schedule?all=true');
-            if (!ok) return;
+            if (!ok) return false;
 
             const map = new Map();
             const counts = data.bookingCounts && typeof data.bookingCounts === 'object' ? data.bookingCounts : {};
@@ -739,8 +870,11 @@ function initAdminPortal() {
             state.scheduleLoaded = true;
             state.maxBookingsPerDay = Number(data.maxBookingsPerDay) || 2;
             state.allBlockedDates = blockedList;
-            renderCalendar();
-            renderBlockedDatesList();
+            if (!opts.deferRender) {
+              renderCalendar();
+              renderBlockedDatesList();
+            }
+            return true;
           }
 
           function renderCalendar() {
@@ -757,14 +891,6 @@ function initAdminPortal() {
             }
 
             for (let d = 1; d <= daysInMonth; d += 1) {
-              if (!state.scheduleLoaded) {
-                const skel = document.createElement('div');
-                skel.className = 'cal-day cal-day--skeleton';
-                skel.setAttribute('aria-hidden', 'true');
-                calGrid.appendChild(skel);
-                continue;
-              }
-
               const dateStr = `${state.calYear}-${String(state.calMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
               const isPast = dateStr < todayStr;
               const info = state.scheduleMap.get(dateStr) || { confirmedCount: 0, blockedReason: null };
@@ -836,13 +962,8 @@ function initAdminPortal() {
             const dateStr = state.selectedCalDate;
             const info = state.scheduleMap.get(dateStr) || { confirmedCount: 0, blockedReason: null };
             const dayBookings = state.allBookings
-              .filter((b) => b.event_date === dateStr)
-              .sort((a, b) => {
-                const prioA = Object.prototype.hasOwnProperty.call(STATUS_PRIORITY, a.status) ? STATUS_PRIORITY[a.status] : 99;
-                const prioB = Object.prototype.hasOwnProperty.call(STATUS_PRIORITY, b.status) ? STATUS_PRIORITY[b.status] : 99;
-                if (prioA !== prioB) return prioA - prioB;
-                return String(a.start_time || '').localeCompare(String(b.start_time || ''));
-              });
+              .filter((b) => b.event_date === dateStr && b.status === 'confirmed')
+              .sort((a, b) => String(a.start_time || '').localeCompare(String(b.start_time || '')));
 
             calDayBookings.classList.remove('is-hidden');
 
@@ -1391,9 +1512,16 @@ function initAdminPortal() {
                 state.authenticated = true;
                 setStatus('success', data.message || 'Login berhasil! Membuka dashboard...');
                 submitBtn.textContent = 'Berhasil ✓';
-                // Prefetch dashboard data right away during the short success banner
-                loadBookings();
-                loadAdminSchedule();
+                // Prefetch dashboard data with skeleton ready during the short transition
+                const params = new URLSearchParams(window.location.search);
+                const deepCode = params.get('code');
+                const hasDeepCode = Boolean(deepCode && /^PP-\d{4}-[A-Z0-9]{4,}$/i.test(deepCode));
+                if (hasDeepCode) {
+                  loadAdminSchedule();
+                } else {
+                  state.view = 'dashboard';
+                  loadDashboardWithSkeleton(650);
+                }
                 setTimeout(() => enterAuthenticatedApp(false, true), 220);
                 return;
               }
@@ -1437,11 +1565,240 @@ function initAdminPortal() {
 
           if (navHomeBtn) navHomeBtn.addEventListener('click', () => showDashboardView(false));
           if (backDashboardBtn) backDashboardBtn.addEventListener('click', () => showDashboardView(false));
+          function showRefreshSkeletons() {
+            // 1. KPI cards
+            [kpiPending, kpiConfirmed, kpiCustomFrame, kpiThisMonth].forEach((el) => {
+              if (!el) return;
+              if (el._kpiRafId) {
+                cancelAnimationFrame(el._kpiRafId);
+                el._kpiRafId = null;
+              }
+              el.textContent = '';
+              const bar = document.createElement('span');
+              bar.className = 'skeleton skeleton-kpi';
+              bar.setAttribute('aria-hidden', 'true');
+              el.appendChild(bar);
+            });
+
+            // 2. Booking table (5 retro-cream skeleton rows)
+            if (tableBody) {
+              tableBody.textContent = '';
+              for (let r = 0; r < 5; r += 1) {
+                const tr = document.createElement('tr');
+                tr.className = 'skeleton-row';
+                tr.setAttribute('aria-hidden', 'true');
+
+                const colSpecs = [
+                  ['skeleton-line--lg', 'skeleton-line--sm'],
+                  ['skeleton-line--lg', 'skeleton-line--md'],
+                  ['skeleton-line--md', 'skeleton-line--sm'],
+                  ['skeleton-line--xs'],
+                  ['skeleton-line--xs'],
+                ];
+                colSpecs.forEach((lines) => {
+                  const td = document.createElement('td');
+                  lines.forEach((cls) => {
+                    const line = document.createElement('span');
+                    line.className = `skeleton skeleton-line ${cls}`;
+                    td.appendChild(line);
+                  });
+                  tr.appendChild(td);
+                });
+                tableBody.appendChild(tr);
+              }
+            }
+
+            // 3. Calendar grid
+            if (calGrid) {
+              calGrid.textContent = '';
+              const firstDayJs = new Date(state.calYear, state.calMonth - 1, 1).getDay();
+              const startOffset = (firstDayJs + 6) % 7;
+              const daysInMonth = new Date(state.calYear, state.calMonth, 0).getDate();
+              for (let i = 0; i < startOffset; i += 1) {
+                calGrid.appendChild(document.createElement('div'));
+              }
+              for (let d = 1; d <= daysInMonth; d += 1) {
+                const cell = document.createElement('div');
+                cell.className = 'cal-day skeleton';
+                cell.setAttribute('aria-hidden', 'true');
+                calGrid.appendChild(cell);
+              }
+            }
+
+            // 4. Blocked dates list
+            if (blockedDatesList) {
+              blockedDatesList.textContent = '';
+              for (let i = 0; i < 2; i += 1) {
+                const item = document.createElement('div');
+                item.className = 'skeleton skeleton-block-item';
+                item.setAttribute('aria-hidden', 'true');
+                blockedDatesList.appendChild(item);
+              }
+            }
+          }
+
+          function showDetailRefreshSkeletons(opts = {}) {
+            const setSkeleton = (id, className) => {
+              const el = document.getElementById(id);
+              if (!el) return;
+              el.textContent = '';
+              const bar = document.createElement('span');
+              bar.className = `skeleton ${className}`;
+              bar.setAttribute('aria-hidden', 'true');
+              el.appendChild(bar);
+            };
+
+            // Hero booking code (on initial open so stale code never flashes), badges & meta
+            if (opts.includeCode) {
+              setSkeleton('detail-code', 'skeleton-det-code');
+            }
+            setSkeleton('detail-package-badge', 'skeleton-det-badge');
+            setSkeleton('detail-status-badge', 'skeleton-det-badge');
+            setSkeleton('detail-meta-line', 'skeleton-det-meta');
+
+            // Customer info
+            setSkeleton('det-customer-name', 'skeleton-det-val');
+            setSkeleton('det-customer-email', 'skeleton-det-val skeleton-det-val--sm');
+            setSkeleton('det-customer-wa', 'skeleton-det-val');
+
+            // Event info & schedule callout
+            setSkeleton('det-event-date', 'skeleton-det-val');
+            setSkeleton('det-event-time', 'skeleton-det-val');
+            setSkeleton('det-event-name', 'skeleton-det-val skeleton-det-val--lg');
+            setSkeleton('det-event-type', 'skeleton-det-val skeleton-det-val--sm');
+            setSkeleton('det-event-location', 'skeleton-det-val skeleton-det-val--lg');
+            setSkeleton('det-event-guests', 'skeleton-det-val skeleton-det-val--sm');
+            setSkeleton('det-event-pic', 'skeleton-det-val');
+            setSkeleton('det-schedule-title', 'skeleton-det-val skeleton-det-val--sm');
+            setSkeleton('det-schedule-desc', 'skeleton-det-val skeleton-det-val--lg');
+
+            // Service & package
+            setSkeleton('det-service-type', 'skeleton-det-val');
+            setSkeleton('det-package-name', 'skeleton-det-val');
+            setSkeleton('det-package-category', 'skeleton-det-val skeleton-det-val--sm');
+
+            // Frame template chips
+            const tplWrap = document.getElementById('det-frame-templates');
+            if (tplWrap) {
+              tplWrap.textContent = '';
+              for (let i = 0; i < 3; i += 1) {
+                const chip = document.createElement('span');
+                chip.className = 'skeleton skeleton-det-chip';
+                chip.setAttribute('aria-hidden', 'true');
+                tplWrap.appendChild(chip);
+              }
+            }
+
+            // Status card & action buttons
+            setSkeleton('det-status-heading', 'skeleton-det-val');
+            setSkeleton('det-status-desc', 'skeleton-det-val skeleton-det-val--lg');
+            const actionsWrap = document.getElementById('det-status-actions');
+            if (actionsWrap) {
+              actionsWrap.textContent = '';
+              for (let i = 0; i < 2; i += 1) {
+                const btnBar = document.createElement('span');
+                btnBar.className = 'skeleton skeleton-det-btn';
+                btnBar.setAttribute('aria-hidden', 'true');
+                actionsWrap.appendChild(btnBar);
+              }
+            }
+
+            // Pricing
+            setSkeleton('det-price-base', 'skeleton-det-val skeleton-det-val--sm');
+            setSkeleton('det-price-total', 'skeleton-det-total');
+
+            // Summary KV list
+            const summaryWrap = document.getElementById('det-summary-kv');
+            if (summaryWrap) {
+              summaryWrap.textContent = '';
+              for (let i = 0; i < 6; i += 1) {
+                const row = document.createElement('span');
+                row.className = 'skeleton skeleton-det-kv';
+                row.setAttribute('aria-hidden', 'true');
+                summaryWrap.appendChild(row);
+              }
+            }
+
+            // Custom frame section
+            const cfBody = document.getElementById('det-custom-frame-body');
+            if (cfBody) {
+              cfBody.textContent = '';
+              for (let i = 0; i < 2; i += 1) {
+                const line = document.createElement('span');
+                line.className = i === 0 ? 'skeleton skeleton-det-val' : 'skeleton skeleton-det-val skeleton-det-val--sm';
+                line.setAttribute('aria-hidden', 'true');
+                cfBody.appendChild(line);
+              }
+            }
+          }
+
           if (refreshBtn) {
-            refreshBtn.addEventListener('click', () => {
-              loadAdminSchedule();
-              loadBookings();
-              if (state.view === 'detail' && state.activeDetail) openBookingDetail(state.activeDetail.booking_code);
+            refreshBtn.addEventListener('click', async () => {
+              if (state.isRefreshing) return;
+              state.isRefreshing = true;
+              refreshBtn.classList.add('is-refreshing');
+              refreshBtn.disabled = true;
+
+              const onDashboard = state.view === 'dashboard';
+              const onDetail = state.view === 'detail' && Boolean(state.activeDetail);
+              const activeCode = onDetail ? state.activeDetail.booking_code : null;
+
+              if (onDashboard) {
+                dashboardLoadSeq += 1;
+                if (dashboardView) dashboardView.setAttribute('aria-busy', 'true');
+                showRefreshSkeletons();
+              } else if (onDetail) {
+                detailLoadSeq += 1;
+                setDetailRefreshError('');
+                if (detailView) detailView.setAttribute('aria-busy', 'true');
+                showDetailRefreshSkeletons({ includeCode: false });
+              }
+
+              const schedulePromise = loadAdminSchedule({ deferRender: onDashboard });
+              const bookingsPromise = loadBookings({ deferRender: onDashboard });
+              const minShimmer = new Promise((resolve) => setTimeout(resolve, onDetail ? 320 : 450));
+              const detailPromise = onDetail ? fetchBookingDetailData(activeCode) : Promise.resolve(null);
+
+              let kpiData = null;
+              let freshDetail = null;
+              let detailFailed = false;
+              try {
+                const results = await Promise.allSettled([schedulePromise, bookingsPromise, detailPromise, minShimmer]);
+                if (results[1].status === 'fulfilled') {
+                  kpiData = results[1].value;
+                }
+                if (onDetail) {
+                  if (results[2].status === 'fulfilled' && results[2].value) {
+                    freshDetail = results[2].value;
+                  } else {
+                    detailFailed = true;
+                  }
+                }
+              } finally {
+                if (onDashboard && state.view === 'dashboard') {
+                  renderKpi(kpiData || state.lastKpi || {});
+                  applyClientFiltersAndRender();
+                  renderCalendar();
+                  renderCalendarDayBookings();
+                  renderBlockedDatesList();
+                } else if (onDetail && state.view === 'detail') {
+                  if (freshDetail) {
+                    state.activeDetail = freshDetail;
+                    renderBookingDetail(freshDetail);
+                    setDetailRefreshError('');
+                  } else if (state.activeDetail) {
+                    renderBookingDetail(state.activeDetail);
+                    if (detailFailed) {
+                      setDetailRefreshError('Gagal memuat ulang detail booking. Menampilkan data terakhir.');
+                    }
+                  }
+                }
+                if (dashboardView) dashboardView.removeAttribute('aria-busy');
+                if (detailView) detailView.removeAttribute('aria-busy');
+                refreshBtn.classList.remove('is-refreshing');
+                refreshBtn.disabled = false;
+                state.isRefreshing = false;
+              }
             });
           }
 
@@ -1641,15 +1998,9 @@ function initAdminPortal() {
                   }
 
                   function flashCopyIcon(btn) {
-                    const defSvg = btn.querySelector('.copy-svg-default');
-                    const doneSvg = btn.querySelector('.copy-svg-done');
-                    if (defSvg) defSvg.classList.add('is-hidden');
-                    if (doneSvg) doneSvg.classList.remove('is-hidden');
                     btn.classList.add('is-copied');
                     if (btn._copyTimer) clearTimeout(btn._copyTimer);
                     btn._copyTimer = setTimeout(() => {
-                      if (defSvg) defSvg.classList.remove('is-hidden');
-                      if (doneSvg) doneSvg.classList.add('is-hidden');
                       btn.classList.remove('is-copied');
                     }, 1500);
                   }

@@ -101,8 +101,15 @@ function initBookingPage() {
   const psSessionsLabel = document.getElementById('ps-sessions-label');
   const sumSessionsRow = document.getElementById('sum-sessions-row');
 
-  const progressFill = document.getElementById('progress-fill');
+  const railWindow = document.getElementById('booking-rail-window');
+  const railTrack = document.getElementById('booking-rail-track');
+  const lineSegments = Array.from(document.querySelectorAll('[data-line-seg]'));
+  const mobileStepBtns = Array.from(document.querySelectorAll('[data-mobile-step-btn]'));
+  const mobileLineSegments = Array.from(document.querySelectorAll('[data-mobile-line-seg]'));
   const stepBtns = Array.from(document.querySelectorAll('[data-step-btn]'));
+  const stepSections = stepBtns.map((btn) => document.getElementById(btn.dataset.stepTarget)).filter(Boolean);
+  let activeStageIdx = 0;
+  let railHeight = 0;
 
   const validationAlert = document.getElementById('validation-alert');
   const alertIcon = document.getElementById('alert-icon');
@@ -140,7 +147,7 @@ function initBookingPage() {
         prefetched
           ? prefetched
           : baseUrl
-            ? fetch(`${baseUrl}/schedule?all=true`)
+            ? fetch(`${baseUrl}/schedule?all=true`, { cache: 'no-store' })
                 .then((res) => (res.ok ? res.json() : null))
                 .catch(() => null)
             : Promise.resolve(null)
@@ -606,12 +613,129 @@ function initBookingPage() {
     frameGrid.appendChild(customBtn);
   }
 
-  // ---- Step Progress Click-to-Scroll ----
-  stepBtns.forEach((btn) => {
+  // ---- Box-Height Vertical Progress Rail Sync & Click-to-Scroll ----
+  function syncRailHeight() {
+    if (!railWindow || !scrollBox) return;
+    if (window.innerWidth >= 1024) {
+      const h = scrollBox.offsetHeight;
+      if (h > 0) {
+        railHeight = h;
+        railWindow.style.setProperty('--rail-h', `${h}px`);
+      }
+    }
+  }
+
+  function applyActiveStageVisuals(completion) {
+    const comp = completion || getStepCompletion();
+    const total = stepBtns.length;
+    const clampedIdx = Math.max(0, Math.min(total - 1, activeStageIdx));
+
+    stepBtns.forEach((btn, idx) => {
+      const circle = btn.querySelector('[data-step-circle]');
+      const done = Boolean(comp[idx]);
+      const isActive = idx === clampedIdx;
+
+      btn.classList.toggle('is-active', isActive);
+      btn.classList.toggle('is-done', done);
+      if (isActive) {
+        btn.setAttribute('aria-current', 'step');
+      } else {
+        btn.removeAttribute('aria-current');
+      }
+
+      if (circle) {
+        circle.textContent = done ? '✓' : String(idx + 1);
+      }
+    });
+
+    if (railTrack && window.innerWidth >= 1024) {
+      const h = railHeight || (railWindow ? railWindow.offsetHeight : 0);
+      if (h > 0) {
+        railTrack.style.transform = `translate3d(0, ${-clampedIdx * h}px, 0)`;
+      }
+    }
+
+    // Color each incoming segment (N-1 -> N) strictly when destination stage N is filled:
+    // seg 0 (1->2) <- Stage 2 (comp[1]), seg 1 (2->3) <- Stage 3 (comp[2]), ..., seg 4 (5->6) <- Stage 6 (comp[5])
+    lineSegments.forEach((seg, idx) => {
+      const destStageFilled = Boolean(comp[idx + 1]);
+      seg.classList.toggle('is-filled', destStageFilled);
+    });
+
+    // Update mobile/tablet 6-step horizontal timeline strictly from field completion (no scroll updates)
+    mobileStepBtns.forEach((btn, idx) => {
+      const circle = btn.querySelector('[data-mobile-step-circle]');
+      const done = Boolean(comp[idx]);
+      btn.classList.toggle('is-done', done);
+      if (circle) {
+        circle.textContent = done ? '✓' : String(idx + 1);
+      }
+    });
+
+    mobileLineSegments.forEach((seg, idx) => {
+      const destStageFilled = Boolean(comp[idx + 1]);
+      seg.classList.toggle('is-filled', destStageFilled);
+    });
+  }
+
+  function detectActiveStageFromScroll() {
+    if (window.innerWidth < 1024 || !stepSections.length || !scrollBox) return;
+    let nextIdx = 0;
+
+    const maxScroll = scrollBox.scrollHeight - scrollBox.clientHeight;
+    if (maxScroll > 0 && scrollBox.scrollTop >= maxScroll - 24) {
+      nextIdx = stepSections.length - 1;
+    } else {
+      const threshold = scrollBox.scrollTop + scrollBox.clientHeight * 0.35;
+      for (let i = 0; i < stepSections.length; i += 1) {
+        if (stepSections[i].offsetTop <= threshold) {
+          nextIdx = i;
+        }
+      }
+    }
+
+    if (nextIdx !== activeStageIdx) {
+      activeStageIdx = nextIdx;
+      applyActiveStageVisuals();
+    }
+  }
+
+  let railScrollRaf = null;
+  function scheduleStageSync() {
+    if (window.innerWidth < 1024 || railScrollRaf !== null) return;
+    railScrollRaf = requestAnimationFrame(() => {
+      railScrollRaf = null;
+      detectActiveStageFromScroll();
+    });
+  }
+
+  if (scrollBox) {
+    scrollBox.addEventListener('scroll', scheduleStageSync, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => {
+        syncRailHeight();
+        applyActiveStageVisuals();
+      });
+      ro.observe(scrollBox);
+    }
+  }
+  window.addEventListener(
+    'resize',
+    () => {
+      syncRailHeight();
+      detectActiveStageFromScroll();
+      applyActiveStageVisuals();
+    },
+    { passive: true }
+  );
+
+  stepBtns.forEach((btn, idx) => {
     btn.addEventListener('click', () => {
       const targetId = btn.dataset.stepTarget;
       const targetEl = document.getElementById(targetId);
       if (!targetEl) return;
+      activeStageIdx = idx;
+      applyActiveStageVisuals();
       if (window.innerWidth >= 1024 && scrollBox && scrollBox.contains(targetEl)) {
         scrollBox.scrollTo({ top: targetEl.offsetTop - 16, behavior: 'smooth' });
       } else {
@@ -620,17 +744,34 @@ function initBookingPage() {
     });
   });
 
-  // ---- Live Summary & 7-Step Progress ----
+  mobileStepBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.stepTarget;
+      const targetEl = document.getElementById(targetId);
+      if (!targetEl) return;
+      const stickyBar = document.querySelector('.booking-mobile-stage');
+      const offset = stickyBar ? stickyBar.offsetHeight + 20 : 88;
+      const top = targetEl.getBoundingClientRect().top + window.scrollY - offset;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    });
+  });
+
+  // ---- Live Summary & 6-Step Completion ----
   function getStepCompletion() {
     const s1 = Boolean(state.selectedDate);
     const consentChecked = !inputPrivacyConsent || inputPrivacyConsent.checked;
-    const s2 = Boolean(inputFullName.value.trim() && inputWhatsapp.value.trim() && consentChecked);
+    const waDigits = inputWhatsapp.value.replace(/\D/g, '');
+    const s2 = Boolean(inputFullName.value.trim() && waDigits.length >= 8 && consentChecked);
+    const validTimes = Boolean(inputStartTime.value && inputEndTime.value && inputEndTime.value > inputStartTime.value);
     const s3 = Boolean(
       inputEventName.value.trim() &&
+      inputEventType.value &&
       state.selectedDate &&
       inputLocation.value.trim() &&
-      inputStartTime.value &&
-      inputEndTime.value
+      validTimes &&
+      inputGuests.value.trim() &&
+      Number(inputGuests.value) > 0 &&
+      inputPic.value.trim()
     );
     const s4 = Boolean(state.businessModel);
     const s5 = state.businessModel === 'profit_sharing' || Boolean(state.packageId);
@@ -641,33 +782,7 @@ function initBookingPage() {
 
   function updateSummaryAndProgress() {
     const completion = getStepCompletion();
-    const firstIncompleteIdx = completion.findIndex((done) => !done);
-
-    stepBtns.forEach((btn, idx) => {
-      const circle = btn.querySelector('[data-step-circle]');
-      const done = completion[idx];
-      if (idx === firstIncompleteIdx) {
-        btn.setAttribute('aria-current', 'step');
-      } else {
-        btn.removeAttribute('aria-current');
-      }
-      if (!circle) return;
-
-      circle.textContent = done ? '✓' : String(idx + 1);
-      circle.classList.toggle('bg-[#E87F00]', done);
-      circle.classList.toggle('bg-[#FFFBEF]', !done);
-    });
-
-    let contiguousDone = 0;
-    for (let i = 0; i < stepBtns.length; i += 1) {
-      if (completion[i]) contiguousDone += 1;
-      else break;
-    }
-
-    if (progressFill && stepBtns.length > 1) {
-      const pct = Math.round(((contiguousDone - 1) / (stepBtns.length - 1)) * 100);
-      progressFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
-    }
+    applyActiveStageVisuals(completion);
 
     // Update Summary Card
     const setText = (id, val) => {
@@ -761,7 +876,9 @@ function initBookingPage() {
     inputLocation, inputStartTime, inputEndTime, inputGuests,
     inputPic,
   ].forEach((el) => {
-    if (el) el.addEventListener('input', updateSummaryAndProgress);
+    if (!el) return;
+    el.addEventListener('input', updateSummaryAndProgress);
+    el.addEventListener('change', updateSummaryAndProgress);
   });
   if (inputPrivacyConsent) {
     inputPrivacyConsent.addEventListener('change', updateSummaryAndProgress);
@@ -1191,6 +1308,7 @@ function initBookingPage() {
         window.scrollTo(0, targetWindowY);
         root.style.scrollBehavior = prevBehavior;
       }
+      detectActiveStageFromScroll();
     };
 
     requestAnimationFrame(applyScroll);
@@ -1222,6 +1340,8 @@ function initBookingPage() {
   const calendarPromise = renderCalendar();
   renderFrameGrid();
   renderCustomFrameStatus();
+  syncRailHeight();
+  detectActiveStageFromScroll();
   updateSummaryAndProgress();
   restoreBookingScroll(calendarPromise);
 }

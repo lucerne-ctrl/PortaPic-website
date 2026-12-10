@@ -42,7 +42,7 @@
 
   // Start prefetching full schedule immediately on pages with a public calendar (before DOMContentLoaded / load)
   if (document.getElementById('cal-grid') || document.getElementById('bcal-grid')) {
-    window.PORTAPIC_SCHEDULE_PROMISE = fetch(`${API_BASE_URL}/schedule?all=true`)
+    window.PORTAPIC_SCHEDULE_PROMISE = fetch(`${API_BASE_URL}/schedule?all=true`, { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .catch(() => null);
   }

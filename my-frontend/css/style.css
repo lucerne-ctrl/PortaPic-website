@@ -71,3 +71,300 @@
     content: '...';
   }
 }
+
+/* ================= BOOKING 3-COLUMN WORKSPACE & VERTICAL PROGRESS RAIL ================= */
+.booking-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.booking-rail-nav {
+  display: none;
+}
+
+.booking-mobile-stage {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 30;
+  display: block;
+  background-color: rgba(27, 42, 66, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 2px solid rgba(255, 241, 193, 0.4);
+  border-radius: 0.5rem;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.35);
+  padding: 0.7rem 0.45rem;
+}
+
+.booking-mobile-timeline {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: start;
+}
+
+.booking-mobile-lines {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  top: 12px;
+  left: calc(100% / 12);
+  right: calc(100% / 12);
+  height: 4px;
+  border-radius: 9999px;
+  background-color: rgba(255, 251, 239, 0.3);
+  display: flex;
+  overflow: hidden;
+}
+
+.booking-mobile-seg {
+  flex: 1 1 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.booking-mobile-seg-fill {
+  position: absolute;
+  inset: 0;
+  background-color: #F4C15D;
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease,
+    background-color 0.35s ease;
+}
+
+.booking-mobile-seg-fill.is-filled {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+.booking-mobile-step {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.booking-mobile-circle {
+  position: relative;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 2px solid #2E4365;
+  background-color: #FFFBEF;
+  color: #2E4365;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.35s ease, border-color 0.35s ease, color 0.35s ease;
+}
+
+.booking-mobile-step.is-done .booking-mobile-circle {
+  background-color: #E87F00;
+  color: #2E4365;
+}
+
+.booking-mobile-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #FFF1C1;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-align: center;
+  transition: color 0.35s ease;
+}
+
+.booking-mobile-step.is-done .booking-mobile-label {
+  color: #F4C15D;
+}
+
+@media (min-width: 420px) {
+  .booking-mobile-stage {
+    padding: 0.75rem 0.65rem;
+  }
+
+  .booking-mobile-label {
+    font-size: 10.5px;
+    letter-spacing: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  .booking-workspace-grid {
+    grid-template-columns: 104px minmax(0, 1fr) 290px;
+    gap: 1.25rem;
+  }
+
+  .booking-mobile-stage {
+    display: none;
+  }
+
+  .booking-rail-nav {
+    display: block;
+    width: 104px;
+  }
+
+  .booking-rail-window {
+    position: relative;
+    width: 100%;
+    height: var(--rail-h, 78vh);
+    overflow: hidden;
+  }
+
+  .booking-rail-track {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  .booking-rail-line-bg {
+    position: absolute;
+    left: calc(50% - 3px);
+    top: calc(var(--rail-h, 78vh) / 2 - 12px);
+    bottom: calc(var(--rail-h, 78vh) / 2 + 12px);
+    width: 6px;
+    border-radius: 9999px;
+    background-color: rgba(255, 251, 239, 0.3);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .booking-rail-seg {
+    flex: 1 1 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .booking-rail-seg-fill {
+    position: absolute;
+    inset: 0;
+    background-color: #F4C15D;
+    transform-origin: top center;
+    transform: scaleY(0);
+    opacity: 0;
+    transition:
+      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.35s ease,
+      background-color 0.35s ease;
+  }
+
+  .booking-rail-seg-fill.is-filled {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+
+  .booking-rail-stage {
+    position: relative;
+    z-index: 2;
+    height: var(--rail-h, 78vh);
+    width: 100%;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .booking-rail-circle {
+    position: relative;
+    z-index: 2;
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    border: 2.5px solid #2E4365;
+    box-shadow: 2px 2px 0px #1B2A42;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #2E4365;
+    background-color: #FFFBEF;
+    transition:
+      background-color 0.35s ease,
+      border-color 0.35s ease,
+      color 0.35s ease,
+      box-shadow 0.35s ease;
+  }
+
+  .booking-rail-stage.is-active .booking-rail-circle {
+    box-shadow: 0 0 0 3px rgba(255, 251, 239, 0.45), 2px 2px 0px #1B2A42;
+  }
+
+  .booking-rail-stage.is-done .booking-rail-circle {
+    background-color: #F4C15D;
+    border-color: #2E4365;
+    color: #2E4365;
+  }
+
+  .booking-rail-stage.is-active.is-done .booking-rail-circle {
+    background-color: #E87F00;
+    color: #2E4365;
+    box-shadow: 0 0 0 3px rgba(244, 193, 93, 0.4), 2px 2px 0px #1B2A42;
+  }
+
+  .booking-rail-label {
+    position: relative;
+    z-index: 2;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #FFF1C1;
+    background-color: #2E4365;
+    padding: 2px 7px;
+    border-radius: 6px;
+    line-height: 1.25;
+    text-align: center;
+    white-space: nowrap;
+    transition: color 0.35s ease;
+  }
+
+  .booking-rail-stage.is-done .booking-rail-label {
+    color: #F4C15D;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booking-rail-track,
+  .booking-rail-seg-fill,
+  .booking-rail-circle,
+  .booking-rail-label,
+  .booking-mobile-seg-fill,
+  .booking-mobile-circle,
+  .booking-mobile-label {
+    transition: none;
+  }
+}

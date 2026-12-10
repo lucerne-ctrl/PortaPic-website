@@ -58,9 +58,9 @@
     },
     {
       "src": "^/simulasi\\.html$",
-      "status": 301,
+      "status": 302,
       "headers": {
-        "Location": "/simulasi"
+        "Location": "/"
       }
     },
     {
@@ -87,7 +87,10 @@
     },
     {
       "src": "^/simulasi/?$",
-      "dest": "/my-frontend/simulasi.html"
+      "status": 302,
+      "headers": {
+        "Location": "/"
+      }
     },
     {
       "src": "^/confirmation/?$",

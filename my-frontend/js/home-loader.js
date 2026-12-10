@@ -14,7 +14,7 @@
       <div id="home-fizz-sticker">
         <div class="fizz-sticker-badge">
           <span class="w-10 h-10 rounded-full bg-[#2E4365] overflow-hidden flex items-center justify-center shrink-0 border-2 border-[#2E4365]">
-            <img src="assets/images/logo.png" alt="Porta Pic" class="w-10 h-10 object-cover" />
+            <img src="assets/logos/logo-portapic.png" alt="Porta Pic" class="w-10 h-10 object-cover" />
           </span>
           <span class="font-display font-black uppercase text-xl sm:text-2xl tracking-wide text-[#2E4365] leading-none">
             PORTA PIC

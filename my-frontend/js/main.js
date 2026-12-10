@@ -10,14 +10,263 @@ document.addEventListener('DOMContentLoaded', () => {
   initWatercolorBackground();
   initTopGrainOverlay();
   initHeaderNavigation();
+  initPartnerMarquee();
   initServiceTabs();
   initHomePartnershipSlider();
   initGalleryCarousel();
+  initScrollReveal();
   initEventCalendar();
   initFaqAccordion();
   initBookingLinks();
   initWaBubbleCycle();
 });
+
+function initScrollReveal() {
+  const prefersReducedMotion =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReducedMotion || typeof IntersectionObserver === 'undefined') return;
+
+  // Observe only top-level reveal targets (Gallery carousel is intentionally excluded)
+  const revealTargets = Array.from(document.querySelectorAll('[data-reveal]'));
+  if (!revealTargets.length) return;
+
+  // Apply container delays (--card-delay) and inner detail order indices (--detail-i) via CSS variables
+  revealTargets.forEach((el) => {
+    const rawDelay = Number(el.dataset.cardDelay || el.dataset.revealDelay || 0);
+    if (rawDelay > 0) {
+      el.style.setProperty('--card-delay', `${rawDelay}ms`);
+    }
+    el.querySelectorAll('.reveal-detail').forEach((detail) => {
+      const idx = Number(detail.dataset.detailI || 0);
+      detail.style.setProperty('--detail-i', String(idx));
+    });
+  });
+
+  // Gate hidden states behind .js-reveal-ready so content is never stuck invisible if JS fails
+  document.documentElement.classList.add('js-reveal-ready');
+
+  function scheduleCleanup(el) {
+    if (!el.hasAttribute('data-reveal-cleanup')) return;
+    const cardDelay = Number(el.dataset.cardDelay || el.dataset.revealDelay || 0);
+    const details = Array.from(el.querySelectorAll('.reveal-detail'));
+    const maxDetailIdx = details.reduce((max, d) => Math.max(max, Number(d.dataset.detailI || 0)), -1);
+
+    let containerSettled = false;
+    function settleContainer() {
+      if (containerSettled) return;
+      containerSettled = true;
+      el.classList.add('reveal-box-settled');
+    }
+
+    el.addEventListener(
+      'transitionend',
+      (e) => {
+        if (e.target === el && e.propertyName === 'transform') {
+          settleContainer();
+        }
+      },
+      { once: true }
+    );
+    setTimeout(settleContainer, cardDelay + 520);
+
+    // Strip all reveal classes cleanly once inner follow-through details have also finished
+    const totalMs = maxDetailIdx >= 0 ? cardDelay + 150 + maxDetailIdx * 60 + 480 : cardDelay + 540;
+    setTimeout(() => {
+      el.classList.remove('reveal-box', 'reveal-text', 'is-revealed', 'reveal-box-settled');
+      el.style.removeProperty('--card-delay');
+      details.forEach((d) => d.style.removeProperty('--detail-i'));
+    }, totalMs);
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const target = entry.target;
+        target.classList.add('is-revealed');
+        observer.unobserve(target);
+        scheduleCleanup(target);
+      });
+    },
+    { threshold: 0.15, rootMargin: '0px 0px -40px 0px' }
+  );
+
+  revealTargets.forEach((el) => observer.observe(el));
+}
+
+function initPartnerMarquee() {
+  const track = document.getElementById('partner-marquee-track');
+  if (!track) return;
+
+  // All 32 partner logos in assets/logos/ (excluding logo-portapic.png)
+  const PARTNER_LOGOS = [
+    { file: 'akasia.webp', alt: 'Akasia' },
+    { file: 'aphopysis.webp', alt: 'Apophysis' },
+    { file: 'bem-feb.webp', alt: 'BEM FEB' },
+    { file: 'code.webp', alt: 'CODE' },
+    { file: 'edufest-fkip.webp', alt: 'Edufest FKIP' },
+    { file: 'gignovus.webp', alt: 'Gignovus' },
+    { file: 'icon-srf.webp', alt: 'SRF' },
+    { file: 'img-4177.webp', alt: 'Partner Event Porta Pic' },
+    { file: 'logo-biru.webp', alt: 'Partner Biru' },
+    { file: 'logo-depa.webp', alt: 'DEPA' },
+    { file: 'logo-depas.webp', alt: 'DEPAS' },
+    { file: 'logo-girl-up.webp', alt: 'Girl Up' },
+    { file: 'logo-nhv-xiv.webp', alt: 'NHV XIV' },
+    { file: 'logo-nlf.webp', alt: 'NLF' },
+    { file: 'logo-olim.webp', alt: 'Olimpiade' },
+    { file: 'logo-slc.webp', alt: 'SLC' },
+    { file: 'logo-stikes-pk-putih.webp', alt: 'STIKES PK' },
+    { file: 'logo-stikes.webp', alt: 'STIKES' },
+    { file: 'manajemen-uns.webp', alt: 'Manajemen UNS' },
+    { file: 'maskot-ecofair.webp', alt: 'Ecofair' },
+    { file: 'maskot-edufest-fkip.webp', alt: 'Maskot Edufest FKIP' },
+    { file: 'maskot-pkkmb-fk.webp', alt: 'PKKMB FK' },
+    { file: 'maskot-scope.webp', alt: 'SCOPE' },
+    { file: 'mention-manajemen.webp', alt: 'Mention Manajemen' },
+    { file: 'merge.webp', alt: 'Merge' },
+    { file: 'mj.webp', alt: 'MJ' },
+    { file: 'muhi.webp', alt: 'Muhi' },
+    { file: 'pkkmb-fmipa.webp', alt: 'PKKMB FMIPA' },
+    { file: 'politeknik-nest.webp', alt: 'Politeknik Nest' },
+    { file: 'sano.webp', alt: 'Sano' },
+    { file: 'sdm.webp', alt: 'SDM' },
+    { file: 'smait-nh.webp', alt: 'SMAIT Nur Hidayah' },
+  ];
+
+  const viewport = track.closest('.partner-marquee-viewport') || track.parentElement;
+
+  function buildGroup(isClone) {
+    const group = document.createElement('div');
+    group.className = 'partner-marquee-group';
+    if (isClone) group.setAttribute('aria-hidden', 'true');
+
+    PARTNER_LOGOS.forEach(({ file, alt }) => {
+      const img = document.createElement('img');
+      img.className = 'partner-logo-img';
+      img.src = `assets/logos/${file}`;
+      img.alt = isClone ? '' : alt;
+      img.loading = 'eager';
+      img.decoding = 'async';
+      img.draggable = false;
+      group.appendChild(img);
+    });
+
+    return group;
+  }
+
+  track.textContent = '';
+  const primaryGroup = buildGroup(false);
+  const cloneGroup = buildGroup(true);
+  track.append(primaryGroup, cloneGroup);
+
+  const prefersReducedMotion =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReducedMotion) return;
+
+  const BASE_SPEED = 60;
+  let currentSpeed = BASE_SPEED;
+  let targetSpeed = BASE_SPEED;
+  let offset = 0;
+  let halfTrackWidth = 0;
+  let rafId = null;
+  let lastTime = 0;
+  let isVisible = true;
+
+  function measure() {
+    const measured = primaryGroup.getBoundingClientRect().width || track.scrollWidth / 2;
+    if (measured > 0) {
+      halfTrackWidth = measured;
+      if (offset >= halfTrackWidth) {
+        offset %= halfTrackWidth;
+      }
+    }
+  }
+
+  function step(now) {
+    rafId = null;
+    if (!isVisible) return;
+
+    if (!lastTime) lastTime = now;
+    const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+    lastTime = now;
+
+    currentSpeed += (targetSpeed - currentSpeed) * Math.min(1, dt * 5.5);
+    if (targetSpeed === 0 && currentSpeed < 0.1) {
+      currentSpeed = 0;
+    }
+
+    if (currentSpeed > 0) {
+      if (!halfTrackWidth) measure();
+      offset += currentSpeed * dt;
+      if (halfTrackWidth > 0 && offset >= halfTrackWidth) {
+        offset -= halfTrackWidth;
+      }
+      track.style.transform = `translate3d(${-offset}px, 0, 0)`;
+    }
+
+    if (currentSpeed > 0 || targetSpeed > 0) {
+      rafId = requestAnimationFrame(step);
+    } else {
+      lastTime = 0;
+    }
+  }
+
+  function startLoop() {
+    if (!isVisible || rafId !== null) return;
+    if (currentSpeed <= 0 && targetSpeed <= 0) return;
+    lastTime = 0;
+    rafId = requestAnimationFrame(step);
+  }
+
+  function stopLoop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    lastTime = 0;
+  }
+
+  if (viewport) {
+    viewport.addEventListener('pointerenter', () => {
+      targetSpeed = 0;
+    });
+    viewport.addEventListener('pointerleave', () => {
+      targetSpeed = BASE_SPEED;
+      startLoop();
+    });
+  }
+
+  track.querySelectorAll('img').forEach((img) => {
+    if (!img.complete) {
+      img.addEventListener('load', measure, { once: true });
+    }
+  });
+
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(measure);
+    ro.observe(primaryGroup);
+  }
+  window.addEventListener('resize', measure, { passive: true });
+
+  if (viewport && typeof IntersectionObserver !== 'undefined') {
+    const io = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0] ? entries[0].isIntersecting : true;
+        if (isVisible) {
+          startLoop();
+        } else {
+          stopLoop();
+        }
+      },
+      { rootMargin: '120px 0px' }
+    );
+    io.observe(viewport);
+  }
+
+  measure();
+  startLoop();
+}
 
 function initHeaderNavigation() {
   const menuToggle = document.getElementById('mobile-menu-toggle');
@@ -25,17 +274,133 @@ function initHeaderNavigation() {
   const hamburgerIcon = document.getElementById('hamburger-icon');
   const closeIcon = document.getElementById('close-icon');
   const navLinks = document.querySelectorAll('[data-nav-link]');
+  if (!primaryNav || !navLinks.length) return;
 
-  const ACTIVE_CLASSES = [
-    'bg-[#EBBA5E]',
-    'border-[#2E4365]',
-    'shadow-[2px_2px_0px_#2E4365]',
-  ];
-  const INACTIVE_CLASSES = [
-    'bg-transparent',
-    'border-transparent',
-    'hover:bg-[#F2D595]/50',
-  ];
+  const prefersReducedMotion =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Inject single sliding pill indicator via document.createElement (no innerHTML)
+  const pillIndicator = document.createElement('span');
+  pillIndicator.className = 'nav-pill-indicator';
+  pillIndicator.setAttribute('aria-hidden', 'true');
+  primaryNav.insertBefore(pillIndicator, primaryNav.firstChild);
+
+  let activeLink = null;
+  let activeAnim = null;
+  let pillRect = null;
+  let clickLockUntil = 0;
+
+  function readLinkBox(link) {
+    return {
+      left: link.offsetLeft,
+      top: link.offsetTop,
+      width: link.offsetWidth,
+      height: link.offsetHeight,
+    };
+  }
+
+  function applyPillBox(box) {
+    pillIndicator.style.left = `${box.left}px`;
+    pillIndicator.style.top = `${box.top}px`;
+    pillIndicator.style.width = `${box.width}px`;
+    pillIndicator.style.height = `${box.height}px`;
+    pillRect = { ...box };
+  }
+
+  function movePillTo(targetLink, animate = true) {
+    if (!targetLink) {
+      if (activeAnim) {
+        activeAnim.cancel();
+        activeAnim = null;
+      }
+      pillIndicator.classList.remove('is-visible');
+      pillRect = null;
+      return;
+    }
+
+    const to = readLinkBox(targetLink);
+    if (to.width <= 0 || to.height <= 0) return;
+
+    const wasVisible = pillIndicator.classList.contains('is-visible') && pillRect;
+    pillIndicator.classList.add('is-visible');
+
+    if (!animate || !wasVisible || prefersReducedMotion || typeof pillIndicator.animate !== 'function') {
+      if (activeAnim) {
+        activeAnim.cancel();
+        activeAnim = null;
+      }
+      applyPillBox(to);
+      return;
+    }
+
+    // Read current live geometry if interrupting a mid-flight animation
+    const from = activeAnim
+      ? {
+        left: pillIndicator.offsetLeft,
+        top: pillIndicator.offsetTop,
+        width: pillIndicator.offsetWidth,
+        height: pillIndicator.offsetHeight,
+      }
+      : { ...pillRect };
+
+    if (activeAnim) {
+      activeAnim.cancel();
+      activeAnim = null;
+    }
+
+    const dx = to.left - from.left;
+    const dy = to.top - from.top;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(to.width - from.width) < 0.5) {
+      applyPillBox(to);
+      return;
+    }
+
+    // Subtle border-safe stretch: cap extra stretch to a small amount (max 18px), never scaleX
+    const baseMidWidth = from.width + (to.width - from.width) * 0.5;
+    const baseMidHeight = from.height + (to.height - from.height) * 0.5;
+    let midLeft = from.left + dx * 0.5;
+    let midWidth = baseMidWidth;
+    let midTop = from.top + dy * 0.5;
+    let midHeight = baseMidHeight;
+
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      const extraStretch = Math.min(18, Math.abs(dx) * 0.12);
+      midWidth = baseMidWidth + extraStretch;
+      midLeft = from.left + dx * 0.5 - (dx > 0 ? extraStretch * 0.35 : extraStretch * 0.65);
+      midTop = to.top;
+      midHeight = to.height;
+    } else {
+      const extraStretch = Math.min(10, Math.abs(dy) * 0.12);
+      midHeight = baseMidHeight + extraStretch;
+      midTop = from.top + dy * 0.5 - (dy > 0 ? extraStretch * 0.35 : extraStretch * 0.65);
+      midLeft = to.left;
+      midWidth = to.width;
+    }
+
+    const dist = Math.hypot(dx, dy);
+    const duration = Math.max(300, Math.min(440, Math.round(280 + dist * 0.32)));
+
+    // Commit final box immediately on element so post-animation state is locked
+    applyPillBox(to);
+
+    activeAnim = pillIndicator.animate(
+      [
+        { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px` },
+        { left: `${midLeft}px`, top: `${midTop}px`, width: `${midWidth}px`, height: `${midHeight}px`, offset: 0.46 },
+        { left: `${to.left}px`, top: `${to.top}px`, width: `${to.width}px`, height: `${to.height}px` },
+      ],
+      {
+        duration,
+        easing: 'ease-in-out',
+        fill: 'none',
+      }
+    );
+
+    activeAnim.onfinish = () => {
+      activeAnim = null;
+      applyPillBox(to);
+    };
+  }
 
   function setMenuOpen(isOpen) {
     if (!primaryNav || !menuToggle) return;
@@ -46,19 +411,28 @@ function initHeaderNavigation() {
       hamburgerIcon.classList.toggle('hidden', isOpen);
       closeIcon.classList.toggle('hidden', !isOpen);
     }
+    if (isOpen && activeLink) {
+      requestAnimationFrame(() => movePillTo(activeLink, false));
+    }
   }
 
-  function setActiveLink(targetLink) {
+  function setActiveLink(targetLink, animate = true) {
+    const changed = targetLink !== activeLink;
+    activeLink = targetLink || null;
+
     navLinks.forEach((link) => {
-      const isActive = link === targetLink;
-      ACTIVE_CLASSES.forEach((cls) => link.classList.toggle(cls, isActive));
-      INACTIVE_CLASSES.forEach((cls) => link.classList.toggle(cls, !isActive));
+      const isActive = link === activeLink;
+      link.classList.toggle('hover:bg-[#F2D595]/50', !isActive);
       if (isActive) {
         link.setAttribute('aria-current', 'page');
       } else {
         link.removeAttribute('aria-current');
       }
     });
+
+    if (changed || (activeLink && !pillRect)) {
+      movePillTo(activeLink, animate);
+    }
   }
 
   if (menuToggle && primaryNav) {
@@ -70,27 +444,35 @@ function initHeaderNavigation() {
 
   navLinks.forEach((link) => {
     link.addEventListener('click', () => {
-      setActiveLink(link);
-      // Close mobile dropdown drawer after selecting a link
+      // Lock scroll-spy briefly during smooth anchor scroll so pill stretches directly to destination
+      clickLockUntil = performance.now() + 1150;
+      setActiveLink(link, true);
       if (window.innerWidth < 768) {
         setMenuOpen(false);
       }
     });
   });
 
-  // Scroll-spy: update active nav pill based on current scroll section
+  // Release click-lock early if user scrolls manually
+  ['wheel', 'touchstart'].forEach((evt) => {
+    window.addEventListener(evt, () => { clickLockUntil = 0; }, { passive: true });
+  });
+
+  // Scroll-spy: update active nav pill based on current scroll section (excluding hidden sections)
   const sections = Array.from(navLinks)
     .map((link) => {
       const href = link.getAttribute('href');
       if (!href || !href.startsWith('#')) return null;
       const section = document.querySelector(href);
-      return section ? { link, section } : null;
+      if (!section || section.hidden || section.classList.contains('hidden')) return null;
+      return { link, section };
     })
     .filter(Boolean);
 
   let scrollTicking = false;
-  function updateActiveOnScroll() {
+  function updateActiveOnScroll(animate = true) {
     scrollTicking = false;
+    if (performance.now() < clickLockUntil) return;
     const scrollOffset = 160;
     let currentLink = null;
 
@@ -101,7 +483,7 @@ function initHeaderNavigation() {
       }
     }
 
-    setActiveLink(currentLink);
+    setActiveLink(currentLink, animate);
   }
 
   window.addEventListener(
@@ -109,13 +491,23 @@ function initHeaderNavigation() {
     () => {
       if (!scrollTicking) {
         scrollTicking = true;
-        requestAnimationFrame(updateActiveOnScroll);
+        requestAnimationFrame(() => updateActiveOnScroll(true));
       }
     },
     { passive: true }
   );
 
-  updateActiveOnScroll();
+  window.addEventListener('resize', () => {
+    if (activeLink) movePillTo(activeLink, false);
+  });
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      if (activeLink) movePillTo(activeLink, false);
+    });
+  }
+
+  updateActiveOnScroll(false);
 }
 
 function initServiceTabs() {
@@ -426,9 +818,9 @@ function initEventCalendar() {
         prefetched
           ? prefetched
           : baseUrl
-            ? fetch(`${baseUrl}/schedule?all=true`)
-                .then((res) => (res.ok ? res.json() : null))
-                .catch(() => null)
+            ? fetch(`${baseUrl}/schedule?all=true`, { cache: 'no-store' })
+              .then((res) => (res.ok ? res.json() : null))
+              .catch(() => null)
             : Promise.resolve(null)
       ).then((data) => {
         const map = new Map();
@@ -574,28 +966,24 @@ function initFaqAccordion() {
   const items = Array.from(document.querySelectorAll('[data-faq-item]'));
   if (!items.length) return;
 
-  const OPEN_ICON_CLASSES = ['bg-[#970A12]', 'text-[#FFF1C1]'];
-  const CLOSED_ICON_CLASSES = ['bg-[#E87F00]', 'text-[#2E4365]'];
-
   function setItemState(item, isOpen) {
     const trigger = item.querySelector('[data-faq-trigger]');
     const answer = item.querySelector('[data-faq-answer]');
-    const icon = item.querySelector('[data-faq-icon]');
-    if (!trigger || !answer || !icon) return;
+    if (!trigger || !answer) return;
 
+    item.classList.toggle('is-open', isOpen);
     trigger.setAttribute('aria-expanded', String(isOpen));
-    answer.classList.toggle('hidden', !isOpen);
-    icon.textContent = isOpen ? '−' : '+';
-    OPEN_ICON_CLASSES.forEach((cls) => icon.classList.toggle(cls, isOpen));
-    CLOSED_ICON_CLASSES.forEach((cls) => icon.classList.toggle(cls, !isOpen));
+    answer.setAttribute('aria-hidden', String(!isOpen));
   }
 
   items.forEach((item) => {
     const trigger = item.querySelector('[data-faq-trigger]');
     if (!trigger) return;
 
+    setItemState(item, false);
+
     trigger.addEventListener('click', () => {
-      const isCurrentlyOpen = trigger.getAttribute('aria-expanded') === 'true';
+      const isCurrentlyOpen = item.classList.contains('is-open');
       setItemState(item, !isCurrentlyOpen);
     });
   });
@@ -604,7 +992,9 @@ function initFaqAccordion() {
 function initWatercolorBackground() {
   const canvas = document.getElementById('bg-canvas');
   const header = document.getElementById('site-header');
-  const colorSections = Array.from(document.querySelectorAll('[data-bg-color]'));
+  const colorSections = Array.from(document.querySelectorAll('[data-bg-color]')).filter(
+    (el) => !el.hidden && !el.classList.contains('hidden')
+  );
   if (!colorSections.length) return;
 
   const hasGsap = typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined';
@@ -1156,12 +1546,17 @@ function initSmoothScroll() {
         return;
       }
       const targetEl = document.querySelector(href);
-      if (!targetEl) return;
+      if (!targetEl || targetEl.hidden || targetEl.classList.contains('hidden')) return;
       e.preventDefault();
       const headerHeight = header ? header.offsetHeight : 72;
       let top;
-      if (href === '#paket' || href === '#simulasi') {
-        top = targetEl.getBoundingClientRect().top + window.scrollY - (headerHeight + 8);
+      if (href === '#paket') {
+        top = targetEl.getBoundingClientRect().top + window.scrollY - (headerHeight - 40);
+      } else if (href === '#tentang') {
+        const innerPadTop = targetEl.firstElementChild
+          ? parseFloat(getComputedStyle(targetEl.firstElementChild).paddingTop) || 0
+          : 0;
+        top = targetEl.getBoundingClientRect().top + window.scrollY + innerPadTop - (headerHeight + 24);
       } else {
         const heading = targetEl.querySelector('h2') || targetEl;
         top = heading.getBoundingClientRect().top + window.scrollY - (headerHeight + 20);

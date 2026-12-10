@@ -134,7 +134,7 @@ body.is-authenticated {
 .admin-emblem img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
@@ -431,6 +431,41 @@ body.is-authenticated {
   background-color: var(--pp-cream);
 }
 
+.admin-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.admin-refresh-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.refresh-icon-svg {
+  flex-shrink: 0;
+  transform-origin: center center;
+}
+
+@keyframes adminRefreshSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.admin-refresh-btn.is-refreshing .refresh-icon-svg {
+  animation: adminRefreshSpin 650ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-refresh-btn.is-refreshing .refresh-icon-svg {
+    animation: none;
+  }
+}
+
 .admin-logout-btn {
   padding: 0.4rem 0.95rem;
   border-radius: 9999px;
@@ -624,6 +659,17 @@ body.is-authenticated {
   color: var(--pp-cream);
 }
 
+@keyframes retroDropdownPop {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 /* Shared strictly downward-opening retro popover menu */
 .retro-dropdown-menu {
   position: absolute;
@@ -642,12 +688,22 @@ body.is-authenticated {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  transform-origin: top left;
+  animation: retroDropdownPop 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
 }
 
 .retro-dropdown-menu--right {
   left: auto;
   right: 0;
   min-width: 235px;
+  transform-origin: top right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .retro-dropdown-menu {
+    animation: none;
+  }
 }
 
 .retro-dropdown-option {
@@ -682,7 +738,7 @@ body.is-authenticated {
 /* ================= DASHBOARD 2-COLUMN WORKSPACE ================= */
 .dashboard-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 68%) minmax(0, 32%);
+  grid-template-columns: minmax(0, 68fr) minmax(0, 32fr);
   gap: 1.25rem;
   align-items: start;
 }
@@ -702,18 +758,20 @@ body.is-authenticated {
 
 .booking-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
-  min-width: 640px;
 }
 
 .booking-table thead th {
+  width: 20%;
   background-color: var(--pp-navy);
   color: var(--pp-cream);
   text-align: left;
+  vertical-align: middle;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 0.7rem 0.85rem;
+  letter-spacing: 0.05em;
+  padding: 0.7rem 0.65rem;
   text-transform: uppercase;
 }
 
@@ -729,9 +787,16 @@ body.is-authenticated {
 }
 
 .booking-table tbody td {
-  padding: 0.75rem 0.85rem;
+  width: 20%;
+  padding: 0.75rem 0.65rem;
   vertical-align: middle;
   font-size: 11.5px;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.booking-table tbody td[colspan="5"] {
+  width: 100%;
 }
 
 .cell-primary {
@@ -749,13 +814,16 @@ body.is-authenticated {
 
 .cell-wa-link {
   display: inline-block;
-  text-decoration: underline;
+  max-width: 100%;
+  text-decoration: none;
   text-underline-offset: 2px;
   transition: color 140ms ease;
 }
 
-.cell-wa-link:hover {
+.cell-wa-link:hover,
+.cell-wa-link:focus-visible {
   color: var(--pp-red);
+  text-decoration: underline;
 }
 
 .status-text {
@@ -782,18 +850,20 @@ body.is-authenticated {
 }
 
 .quick-actions {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  width: 100%;
+  white-space: nowrap;
 }
 
 
   .quick-actions-left {
-    width: 92px;
+    flex: 1 1 0;
+    min-width: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 1.25rem;
-    flex-shrink: 0;
+    gap: 0.9rem;
   }
 
   .quick-actions-divider {
@@ -804,7 +874,7 @@ body.is-authenticated {
   }
 
   .quick-actions-right {
-    width: 34px;
+    width: 28px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -985,6 +1055,7 @@ body.is-authenticated {
                 min-width: 82px;
                 left: auto;
                 right: 0;
+                transform-origin: top right;
               }
 
               .cal-weekdays,
@@ -1057,17 +1128,156 @@ body.is-authenticated {
                 opacity: 0.92;
               }
 
-              @keyframes calSkeletonPulse {
-                0%, 100% { opacity: 0.45; }
-                50% { opacity: 0.85; }
+              /* ================= RETRO-CREAM REFRESH SKELETON ================= */
+              .skeleton {
+                background: linear-gradient(90deg, #F3E5BE 25%, #FFF8E6 50%, #F3E5BE 75%);
+                background-size: 200% 100%;
+                animation: pp-admin-shimmer 0.65s ease-in-out infinite;
+                border-radius: 6px;
+                border: 1.5px solid rgba(46, 67, 101, 0.14);
               }
 
-              .cal-day--skeleton {
-                background-color: #E5E7EB;
-                border-color: rgba(46, 67, 101, 0.18);
+              @keyframes pp-admin-shimmer {
+                0% {
+                  background-position: 200% 0;
+                }
+                100% {
+                  background-position: -200% 0;
+                }
+              }
+
+              .skeleton-kpi {
+                display: block;
+                width: 56px;
+                height: 2rem;
+              }
+
+              .skeleton-line {
+                display: block;
+                height: 11px;
+                margin-top: 5px;
+              }
+
+              .skeleton-line:first-child {
+                margin-top: 0;
+              }
+
+              .skeleton-line--lg {
+                width: 82%;
+                height: 13px;
+              }
+
+              .skeleton-line--md {
+                width: 68%;
+              }
+
+              .skeleton-line--sm {
+                width: 52%;
+              }
+
+              .skeleton-line--xs {
+                width: 72px;
+                height: 16px;
+              }
+
+              .skeleton-row {
+                cursor: default !important;
+              }
+
+              .skeleton-row:hover {
+                background-color: var(--pp-paper) !important;
+              }
+
+              .skeleton-block-item {
+                height: 44px;
+                width: 100%;
+                border-radius: 8px;
+              }
+
+              .cal-day.skeleton {
                 pointer-events: none;
                 cursor: default;
-                animation: calSkeletonPulse 1.2s ease-in-out infinite;
+              }
+
+              .skeleton-det-code {
+                display: inline-block;
+                width: clamp(190px, 24vw, 250px);
+                height: clamp(2rem, 3.5vw, 2.75rem);
+                border-radius: 8px;
+              }
+
+              .skeleton-det-val {
+                display: block;
+                height: 14px;
+                width: 78%;
+              }
+
+              .skeleton-det-val--sm {
+                width: 48%;
+              }
+
+              .skeleton-det-val--lg {
+                width: 92%;
+              }
+
+              .skeleton-det-badge {
+                display: inline-block;
+                width: 72px;
+                height: 12px;
+                vertical-align: middle;
+                border-radius: 9999px;
+              }
+
+              .skeleton-det-meta {
+                display: inline-block;
+                width: 240px;
+                max-width: 100%;
+                height: 14px;
+              }
+
+              .skeleton-det-chip {
+                display: inline-block;
+                width: 74px;
+                height: 26px;
+                border-radius: 6px;
+              }
+
+              .skeleton-det-btn {
+                display: block;
+                width: 100%;
+                height: 40px;
+                border-radius: 10px;
+              }
+
+              .skeleton-det-total {
+                display: block;
+                width: 150px;
+                height: 1.75rem;
+              }
+
+              .skeleton-det-kv {
+                display: block;
+                width: 100%;
+                height: 15px;
+              }
+
+              .detail-refresh-error {
+                margin-bottom: 1rem;
+                padding: 0.7rem 0.95rem;
+                border-radius: 10px;
+                border: 2px solid var(--pp-red);
+                background-color: #FCE8E8;
+                color: var(--pp-red);
+                font-family: 'Space Mono', monospace;
+                font-size: 11.5px;
+                font-weight: 700;
+              }
+
+              @media (prefers-reduced-motion: reduce) {
+                .skeleton {
+                  animation: none;
+                  background: #F3E5BE;
+                }
               }
 
               .cal-day-bookings {
@@ -1316,33 +1526,32 @@ body.is-authenticated {
               }
 
               /* ================= BOOKING DETAIL VIEW ================= */
-              .detail-topbar {
+              .detail-hero {
+                display: flex;
+                flex-direction: column;
+                gap: 0.25rem;
+                margin-bottom: 1.5rem;
+              }
+
+              .detail-hero-header {
                 display: flex;
                 flex-wrap: wrap;
                 align-items: center;
                 justify-content: space-between;
-                gap: 0.75rem;
-                margin-bottom: 1rem;
+                gap: 12px;
+                width: 100%;
               }
 
-              .detail-breadcrumb {
-                font-size: 11px;
-                color: rgba(255, 241, 193, 0.8);
-              }
-
-              .detail-hero {
-                display: flex;
-                flex-wrap: wrap;
-                align-items: flex-start;
-                justify-content: space-between;
-                gap: 1rem;
-                margin-bottom: 1.5rem;
+              .detail-back-btn {
+                flex-shrink: 0;
+                white-space: nowrap;
               }
 
               .detail-code-row {
                 display: inline-flex;
                 align-items: center;
                 gap: 0.65rem;
+                min-width: 0;
               }
 
               .detail-code {
@@ -1366,6 +1575,7 @@ body.is-authenticated {
               }
 
               .copy-icon-btn {
+                position: relative;
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
@@ -1375,6 +1585,49 @@ body.is-authenticated {
                 background: transparent;
                 cursor: pointer;
                 transition: transform 120ms ease, opacity 140ms ease, background-color 140ms ease;
+              }
+
+              .copy-icon-btn .copy-svg-default,
+              .copy-icon-btn .copy-svg-done {
+                transition: opacity 220ms ease, filter 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+                will-change: opacity, filter, transform;
+              }
+
+              .copy-icon-btn .copy-svg-default {
+                opacity: 1;
+                filter: blur(0px);
+                transform: scale(1);
+              }
+
+              .copy-icon-btn .copy-svg-done {
+                position: absolute;
+                inset: 0;
+                margin: auto;
+                opacity: 0;
+                filter: blur(4px);
+                transform: scale(0.72);
+                pointer-events: none;
+              }
+
+              .copy-icon-btn.is-copied .copy-svg-default {
+                opacity: 0;
+                filter: blur(4px);
+                transform: scale(0.72);
+              }
+
+              .copy-icon-btn.is-copied .copy-svg-done {
+                opacity: 1;
+                filter: blur(0px);
+                transform: scale(1);
+              }
+
+              @media (prefers-reduced-motion: reduce) {
+                .copy-icon-btn .copy-svg-default,
+                .copy-icon-btn .copy-svg-done {
+                  transition: none;
+                  filter: none !important;
+                  transform: none !important;
+                }
               }
 
               .copy-icon-btn:active {
@@ -1585,7 +1838,9 @@ body.is-authenticated {
                 position: fixed;
                 inset: 0;
                 z-index: 80;
-                background-color: rgba(27, 42, 66, 0.68);
+                background-color: rgba(27, 42, 66, 0.62);
+                backdrop-filter: blur(6px);
+                -webkit-backdrop-filter: blur(6px);
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -1647,6 +1902,12 @@ body.is-authenticated {
                 .info-grid,
                 .cf-specs-grid {
                   grid-template-columns: 1fr;
+                }
+              }
+
+              @media (max-width: 640px) {
+                .booking-table {
+                  min-width: 620px;
                 }
               }
 

@@ -231,7 +231,7 @@ function initCustomFrameBuilder() {
 
     const logoImg =
       state.logoPos !== 'none'
-        ? `<img src="${state.logoDataUrl || state.logoUrl || 'assets/images/logo.png'}" alt="Logo" style="width:18px; height:18px; object-fit:contain; border-radius:2px;" />`
+        ? `<img src="${state.logoDataUrl || state.logoUrl || 'assets/logos/logo-portapic.png'}" alt="Logo" style="width:18px; height:18px; object-fit:contain; border-radius:2px;" />`
         : '';
 
     const mainLabel = state.textMain.trim() || state.theme.trim() || 'Event Name';
