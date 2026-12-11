@@ -1,0 +1,142 @@
+/* Porta Pic — Shared Tactile Button Press & State-Change Animations (Pure CSS, CSP-Safe) */
+
+:is(
+  button,
+  .btn,
+  [role="button"],
+  a.btn,
+  a.btn-secondary-cream,
+  a.admin-nav-link,
+  .filter-pill,
+  .page-btn,
+  .cal-nav-btn,
+  .cal-select-trigger,
+  .cal-day,
+  .sort-icon-btn,
+  .retro-dropdown-option,
+  [data-service-card]
+):not(:disabled):not([aria-disabled="true"]):not(.booking-rail-stage):not(.booking-mobile-step):not(.faq-header):not(.is-locked) {
+  transition:
+    transform 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.14s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Tactile press-in for standard buttons, pills, calendar dates, and icon buttons */
+:is(
+  button,
+  .btn,
+  [role="button"],
+  a.btn,
+  a.admin-nav-link,
+  .filter-pill,
+  .page-btn,
+  .cal-nav-btn,
+  .cal-day,
+  .action-flat-btn,
+  .copy-icon-btn,
+  .unblock-btn,
+  .admin-nav-brand,
+  .admin-logout-btn
+):not(:disabled):not([aria-disabled="true"]):not(.booking-rail-stage):not(.booking-mobile-step):not(.faq-header):not(.admin-eye-btn):not(.retro-dropdown-option):not(.is-locked):not(.cal-day--past):not([data-pkg-card]):active {
+  transform: translateY(1px) scale(0.96);
+}
+
+/* Tactile retro offset-shadow compression on raised CTA & control buttons */
+:is(
+  .admin-submit-btn,
+  .btn-primary-orange,
+  .btn-primary-red,
+  .btn-secondary-cream,
+  a.btn-secondary-cream,
+  .sort-icon-btn,
+  .cal-select-trigger,
+  #submit-booking-btn,
+  [data-open-booking],
+  #mobile-menu-toggle
+):not(:disabled):not([aria-disabled="true"]):not(.is-locked):active {
+  transform: translate(2px, 2px) scale(0.98);
+  box-shadow: 1px 1px 0px var(--pp-navy-dark, #2E4365);
+}
+
+/* Subtle press for wider interactive cards & dropdown option rows */
+:is(
+  .retro-dropdown-option,
+  [data-pkg-card],
+  [data-service-card]
+):not(:disabled):not([aria-disabled="true"]):active {
+  transform: scale(0.985);
+}
+
+/* Preserve vertical centering on the password visibility toggle button */
+.admin-eye-btn:not(:disabled):active {
+  transform: translateY(-50%) scale(0.92);
+}
+
+/* Subtle tactile dip for full-width FAQ accordion headers (keeps tucked drawer aligned) */
+.faq-header:active {
+  transform: translateY(1px);
+}
+
+/* Press only the inner circle on booking progress rail/mobile stage buttons */
+.booking-rail-stage:active .booking-rail-circle,
+.booking-mobile-step:active .booking-mobile-circle {
+  transform: scale(0.93);
+}
+
+/* Keep disabled, locked, and past-date controls completely inert */
+:is(button, .btn, [role="button"]):is(:disabled, [aria-disabled="true"], .is-locked):active {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    button,
+    .btn,
+    [role="button"],
+    a.btn,
+    a.btn-secondary-cream,
+    a.admin-nav-link,
+    .filter-pill,
+    .page-btn,
+    .cal-nav-btn,
+    .cal-select-trigger,
+    .cal-day,
+    .sort-icon-btn,
+    .retro-dropdown-option,
+    [data-service-card],
+    .booking-rail-circle,
+    .booking-mobile-circle
+  ) {
+    transition: none;
+  }
+
+  :is(
+    button,
+    .btn,
+    [role="button"],
+    a.btn,
+    a.btn-secondary-cream,
+    a.admin-nav-link,
+    .filter-pill,
+    .page-btn,
+    .cal-nav-btn,
+    .cal-select-trigger,
+    .cal-day,
+    .sort-icon-btn,
+    .retro-dropdown-option,
+    [data-service-card],
+    .faq-header
+  ):not(.admin-eye-btn):active,
+  .booking-rail-stage:active .booking-rail-circle,
+  .booking-mobile-step:active .booking-mobile-circle {
+    transform: none;
+  }
+
+  .admin-eye-btn:active {
+    transform: translateY(-50%);
+  }
+}

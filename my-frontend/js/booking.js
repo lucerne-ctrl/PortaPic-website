@@ -148,8 +148,8 @@ function initBookingPage() {
           ? prefetched
           : baseUrl
             ? fetch(`${baseUrl}/schedule?all=true`, { cache: 'no-store' })
-                .then((res) => (res.ok ? res.json() : null))
-                .catch(() => null)
+              .then((res) => (res.ok ? res.json() : null))
+              .catch(() => null)
             : Promise.resolve(null)
       ).then((data) => {
         const map = new Map();
@@ -1040,29 +1040,29 @@ function initBookingPage() {
       privacy_consent: inputPrivacyConsent ? Boolean(inputPrivacyConsent.checked) : true,
       ...(state.customFrame
         ? {
-            customFrame: {
-              theme_name: state.customFrame.theme || state.customFrame.textMain || state.customFrame.summary || 'Custom Frame',
-              print_format: state.customFrame.format || null,
-              orientation: state.customFrame.orientation || null,
-              photo_count: state.customFrame.photoCount ? Number(state.customFrame.photoCount) : null,
-              layout_arrangement: state.customFrame.layout || null,
-              photo_ratio: state.customFrame.ratio || null,
-              photo_spacing: state.customFrame.gap || null,
-              corner_radius: state.customFrame.radius || null,
-              photo_border_style: state.customFrame.style || null,
-              background_color: state.customFrame.bgColor || null,
-              font_style: state.customFrame.font || null,
-              logo_position: state.customFrame.logoPos || null,
-              primary_text: state.customFrame.textMain || null,
-              secondary_text: state.customFrame.textSub || null,
-              frame_event_date: state.customFrame.textDate || null,
-              design_notes: state.customFrame.notes || null,
-              desired_elements: state.customFrame.elements || null,
-              ornaments: state.customFrame.ornaments || null,
-              logo_url: state.customFrame.logoUrl || null,
-              reference_file_url: state.customFrame.referenceFileUrl || null,
-            },
-          }
+          customFrame: {
+            theme_name: state.customFrame.theme || state.customFrame.textMain || state.customFrame.summary || 'Custom Frame',
+            print_format: state.customFrame.format || null,
+            orientation: state.customFrame.orientation || null,
+            photo_count: state.customFrame.photoCount ? Number(state.customFrame.photoCount) : null,
+            layout_arrangement: state.customFrame.layout || null,
+            photo_ratio: state.customFrame.ratio || null,
+            photo_spacing: state.customFrame.gap || null,
+            corner_radius: state.customFrame.radius || null,
+            photo_border_style: state.customFrame.style || null,
+            background_color: state.customFrame.bgColor || null,
+            font_style: state.customFrame.font || null,
+            logo_position: state.customFrame.logoPos || null,
+            primary_text: state.customFrame.textMain || null,
+            secondary_text: state.customFrame.textSub || null,
+            frame_event_date: state.customFrame.textDate || null,
+            design_notes: state.customFrame.notes || null,
+            desired_elements: state.customFrame.elements || null,
+            ornaments: state.customFrame.ornaments || null,
+            logo_url: state.customFrame.logoUrl || null,
+            reference_file_url: state.customFrame.referenceFileUrl || null,
+          },
+        }
         : {}),
     };
 
@@ -1335,7 +1335,7 @@ function initBookingPage() {
         : new Promise((resolve) => window.addEventListener('load', resolve, { once: true }));
     const calDone =
       calendarPromise && typeof calendarPromise.then === 'function'
-        ? calendarPromise.catch(() => {})
+        ? calendarPromise.catch(() => { })
         : Promise.resolve();
 
     calDone.then(() => requestAnimationFrame(applyScroll));

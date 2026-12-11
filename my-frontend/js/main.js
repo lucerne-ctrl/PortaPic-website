@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initHomePartnershipSlider();
   initGalleryCarousel();
   initScrollReveal();
+  initHeroGradientText();
   initEventCalendar();
   initFaqAccordion();
   initBookingLinks();
@@ -1757,4 +1758,523 @@ function initWaBubbleCycle() {
   }
 
   scheduleNext();
+}
+
+function initHeroGradientText() {
+  const gsap = window.gsap;
+  if (!gsap) return;
+
+  const prefersReducedMotion =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hasFinePointer =
+    window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (prefersReducedMotion || !hasFinePointer) return;
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const VERTEX_COUNT = 28;
+  const BASE_RADIUS = 158; // 10%-smaller organic puddle (~145px-170px base radius)
+  const TWO_PI = Math.PI * 2;
+  let gradUidCounter = 0;
+
+  // Precomputed unit circle angles & trig for all 28 membrane vertices
+  const ANGLES = new Array(VERTEX_COUNT);
+  const COS_A = new Array(VERTEX_COUNT);
+  const SIN_A = new Array(VERTEX_COUNT);
+  for (let i = 0; i < VERTEX_COUNT; i += 1) {
+    const theta = (i / VERTEX_COUNT) * TWO_PI;
+    ANGLES[i] = theta;
+    COS_A[i] = Math.cos(theta);
+    SIN_A[i] = Math.sin(theta);
+  }
+
+  // Restrained 2-tone warm Porta Pic palette: Warm Amber (#EE8A2E), Golden Yellow (#F4C15D),
+  // and subtle Warm-Gold midpoint (#F9D98C)
+  const GRAD_COLOR_STEPS = [
+    { c1: '#EE8A2E', c2: '#F4C15D', c3: '#F9D98C' },
+    { c1: '#F4C15D', c2: '#EE8A2E', c3: '#F4C15D' },
+    { c1: '#F9D98C', c2: '#F4C15D', c3: '#EE8A2E' },
+  ];
+
+  // Convert closed vertex ring -> 2 neighbor-smoothing passes -> smooth Catmull-Rom Cubic Bezier path
+  function buildSmoothClosedPath(verts, pass1, pass2) {
+    const n = VERTEX_COUNT;
+    for (let i = 0; i < n; i += 1) {
+      const prev = verts[(i - 1 + n) % n];
+      const curr = verts[i];
+      const next = verts[(i + 1) % n];
+      pass1[i].x = 0.25 * prev.x + 0.5 * curr.x + 0.25 * next.x;
+      pass1[i].y = 0.25 * prev.y + 0.5 * curr.y + 0.25 * next.y;
+    }
+    for (let i = 0; i < n; i += 1) {
+      const prev = pass1[(i - 1 + n) % n];
+      const curr = pass1[i];
+      const next = pass1[(i + 1) % n];
+      pass2[i].x = 0.25 * prev.x + 0.5 * curr.x + 0.25 * next.x;
+      pass2[i].y = 0.25 * prev.y + 0.5 * curr.y + 0.25 * next.y;
+    }
+
+    let d = `M ${pass2[0].x.toFixed(1)} ${pass2[0].y.toFixed(1)}`;
+    for (let i = 0; i < n; i += 1) {
+      const p0 = pass2[(i - 1 + n) % n];
+      const p1 = pass2[i];
+      const p2 = pass2[(i + 1) % n];
+      const p3 = pass2[(i + 2) % n];
+      const cp1x = p1.x + (p2.x - p0.x) / 6;
+      const cp1y = p1.y + (p2.y - p0.y) / 6;
+      const cp2x = p2.x - (p3.x - p1.x) / 6;
+      const cp2y = p2.y - (p3.y - p1.y) / 6;
+      d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    }
+    return `${d} Z`;
+  }
+
+  // Track only currently hovered/retracting controllers so idle scroll/visibility cost is 0
+  const activeControllers = new Set();
+
+  function bindFluidBlob(hostEl, options) {
+    const mode = options.mode; // 'clip-text' | 'surface-svg'
+    const overlayEl = options.overlayEl || null;
+    const blobScale = Number(hostEl.dataset.blobScale) || 1;
+    const radius = BASE_RADIUS * blobScale;
+
+    // Distinct asymmetric harmonic phases per element so every resting puddle is organically non-circular
+    const phi1 = 0.65 + (gradUidCounter % 5) * 0.42;
+    const phi2 = 1.35 + (gradUidCounter % 7) * 0.31;
+    const phi3 = 2.1 + (gradUidCounter % 4) * 0.53;
+    const myGradId = `pp-fluid-grad-${(gradUidCounter += 1)}`;
+
+    let initialized = false;
+    let isHovering = false;
+    let shapeFrozen = false;
+    let rafId = null;
+    let lastTs = 0;
+    let lastMoveTs = 0;
+    let lastClientX = 0;
+    let lastClientY = 0;
+    let cursorX = 0;
+    let cursorY = 0;
+    let presence = 0;
+    let phaseDrift = 0;
+
+    let center = null;
+    let centerXTo = null;
+    let centerYTo = null;
+    let prevCenterX = 0;
+    let prevCenterY = 0;
+    let smoothVx = 0;
+    let smoothVy = 0;
+
+    let verts = null;
+    let pass1 = null;
+    let pass2 = null;
+
+    let svgEl = null;
+    let pathEl = null;
+    let gradEl = null;
+    let stop1 = null;
+    let stop2 = null;
+    let stop3 = null;
+    let colorTl = null;
+    let angleTween = null;
+
+    function createSurfaceSvg() {
+      const svg = document.createElementNS(SVG_NS, 'svg');
+      svg.setAttribute('class', 'liquid-surface-svg');
+      svg.setAttribute('aria-hidden', 'true');
+
+      const defs = document.createElementNS(SVG_NS, 'defs');
+      const grad = document.createElementNS(SVG_NS, 'linearGradient');
+      grad.setAttribute('id', myGradId);
+      grad.setAttribute('x1', '0%');
+      grad.setAttribute('y1', '0%');
+      grad.setAttribute('x2', '100%');
+      grad.setAttribute('y2', '100%');
+      grad.setAttribute('gradientTransform', 'rotate(0 0.5 0.5)');
+
+      const s1 = document.createElementNS(SVG_NS, 'stop');
+      s1.setAttribute('offset', '0%');
+      s1.setAttribute('stop-color', GRAD_COLOR_STEPS[0].c1);
+
+      const s2 = document.createElementNS(SVG_NS, 'stop');
+      s2.setAttribute('offset', '52%');
+      s2.setAttribute('stop-color', GRAD_COLOR_STEPS[0].c2);
+
+      const s3 = document.createElementNS(SVG_NS, 'stop');
+      s3.setAttribute('offset', '100%');
+      s3.setAttribute('stop-color', GRAD_COLOR_STEPS[0].c3);
+
+      grad.appendChild(s1);
+      grad.appendChild(s2);
+      grad.appendChild(s3);
+      defs.appendChild(grad);
+
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('fill', `url(#${myGradId})`);
+      path.setAttribute('fill-opacity', '0.88');
+      path.setAttribute('d', '');
+
+      svg.appendChild(defs);
+      svg.appendChild(path);
+      hostEl.prepend(svg);
+
+      svgEl = svg;
+      pathEl = path;
+      gradEl = grad;
+      stop1 = s1;
+      stop2 = s2;
+      stop3 = s3;
+    }
+
+    function ensureInitialized() {
+      if (initialized) return;
+      initialized = true;
+
+      if (mode === 'surface-svg') {
+        createSurfaceSvg();
+      }
+
+      center = { x: 0, y: 0 };
+      centerXTo = gsap.quickTo(center, 'x', { duration: 0.48, ease: 'power2.out' });
+      centerYTo = gsap.quickTo(center, 'y', { duration: 0.48, ease: 'power2.out' });
+
+      verts = new Array(VERTEX_COUNT);
+      pass1 = new Array(VERTEX_COUNT);
+      pass2 = new Array(VERTEX_COUNT);
+      for (let i = 0; i < VERTEX_COUNT; i += 1) {
+        verts[i] = { x: 0, y: 0 };
+        pass1[i] = { x: 0, y: 0 };
+        pass2[i] = { x: 0, y: 0 };
+      }
+
+      // Dedicated slow GSAP color-flow & gradient-rotation timeline (active while hovering, paused on exit)
+      const colorState = { ...GRAD_COLOR_STEPS[0] };
+      const applyColors = () => {
+        if (mode === 'clip-text' && overlayEl) {
+          overlayEl.style.setProperty('--c1', colorState.c1);
+          overlayEl.style.setProperty('--c2', colorState.c2);
+          overlayEl.style.setProperty('--c3', colorState.c3);
+        } else if (stop1 && stop2 && stop3) {
+          stop1.setAttribute('stop-color', colorState.c1);
+          stop2.setAttribute('stop-color', colorState.c2);
+          stop3.setAttribute('stop-color', colorState.c3);
+        }
+      };
+      applyColors();
+
+      colorTl = gsap.timeline({ repeat: -1, paused: true });
+      for (let i = 1; i <= GRAD_COLOR_STEPS.length; i += 1) {
+        const nextStop = GRAD_COLOR_STEPS[i % GRAD_COLOR_STEPS.length];
+        colorTl.to(colorState, {
+          ...nextStop,
+          duration: 3.4,
+          ease: 'sine.inOut',
+          onUpdate: applyColors,
+        });
+      }
+
+      const angleState = { deg: 0 };
+      angleTween = gsap.to(angleState, {
+        deg: 360,
+        duration: 9.5,
+        ease: 'none',
+        repeat: -1,
+        paused: true,
+        onUpdate: () => {
+          if (mode === 'clip-text' && overlayEl) {
+            overlayEl.style.setProperty('--grad-angle', `${(135 + angleState.deg).toFixed(1)}deg`);
+          } else if (gradEl) {
+            gradEl.setAttribute('gradientTransform', `rotate(${angleState.deg.toFixed(1)} 0.5 0.5)`);
+          }
+        },
+      });
+    }
+
+    function harmonicRadius(i, drift) {
+      const theta = ANGLES[i];
+      return (
+        radius *
+        (1 +
+          0.22 * Math.sin(2 * theta + phi1 + drift) +
+          0.15 * Math.cos(3 * theta - phi2 - drift * 0.7) +
+          0.08 * Math.sin(5 * theta + phi3 + drift * 0.5))
+      );
+    }
+
+    function writeVisual(d, opacity) {
+      const opStr = opacity.toFixed(3);
+      if (mode === 'clip-text' && overlayEl) {
+        overlayEl.style.opacity = opStr;
+        if (d) {
+          const clip = `path('${d}')`;
+          overlayEl.style.clipPath = clip;
+          overlayEl.style.webkitClipPath = clip;
+        } else {
+          overlayEl.style.clipPath = 'none';
+          overlayEl.style.webkitClipPath = 'none';
+        }
+      } else if (svgEl && pathEl) {
+        svgEl.style.opacity = opStr;
+        pathEl.setAttribute('d', d);
+      }
+    }
+
+    function updateLocalCursor(clientX, clientY) {
+      const rect = hostEl.getBoundingClientRect();
+      lastClientX = clientX;
+      lastClientY = clientY;
+      const baseW = hostEl.offsetWidth || rect.width || 1;
+      const baseH = hostEl.offsetHeight || rect.height || 1;
+      cursorX = ((clientX - rect.left) / (rect.width || 1)) * baseW;
+      cursorY = ((clientY - rect.top) / (rect.height || 1)) * baseH;
+    }
+
+    function snapMembraneToCursor() {
+      centerXTo(cursorX, cursorX);
+      centerYTo(cursorY, cursorY);
+      prevCenterX = cursorX;
+      prevCenterY = cursorY;
+      smoothVx = 0;
+      smoothVy = 0;
+      const initScale = 0.14;
+      for (let i = 0; i < VERTEX_COUNT; i += 1) {
+        const r = harmonicRadius(i, phaseDrift) * initScale;
+        verts[i].x = cursorX + COS_A[i] * r;
+        verts[i].y = cursorY + SIN_A[i] * r;
+      }
+    }
+
+    function stopRaf() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      lastTs = 0;
+    }
+
+    function pauseEverything() {
+      stopRaf();
+      if (!initialized) return;
+      colorTl.pause();
+      angleTween.pause();
+      centerXTo.tween.pause();
+      centerYTo.tween.pause();
+    }
+
+    function step(ts) {
+      rafId = null;
+      if (document.hidden) {
+        lastTs = 0;
+        return;
+      }
+
+      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 1 / 60;
+      lastTs = ts;
+
+      // Smoothly bloom in on hover and retract/fade out on leave
+      const targetPresence = isHovering ? 1 : 0;
+      const presRate = isHovering ? 6.5 : 4.2;
+      presence += (targetPresence - presence) * (1 - Math.exp(-presRate * dt));
+      if (Math.abs(targetPresence - presence) < 0.004) {
+        presence = targetPresence;
+      }
+
+      if (!isHovering && presence === 0) {
+        writeVisual('', 0);
+        pauseEverything();
+        activeControllers.delete(controller);
+        return;
+      }
+
+      // Compute delayed center velocity for directional membrane stretching
+      const instVx = (center.x - prevCenterX) / Math.max(0.004, dt);
+      const instVy = (center.y - prevCenterY) / Math.max(0.004, dt);
+      prevCenterX = center.x;
+      prevCenterY = center.y;
+
+      const velAlpha = 1 - Math.exp(-10 * dt);
+      smoothVx += (instVx - smoothVx) * velAlpha;
+      smoothVy += (instVy - smoothVy) * velAlpha;
+
+      const speed = Math.hypot(smoothVx, smoothVy);
+      const moveIntensity = Math.min(1, speed / 420);
+      const dirX = speed > 1 ? smoothVx / speed : 0;
+      const dirY = speed > 1 ? smoothVy / speed : 0;
+
+      // Subtle harmonic undulation ONLY while actively moving; freezes when stationary
+      if (moveIntensity > 0.03) {
+        phaseDrift += dt * 0.9 * moveIntensity;
+      }
+
+      const scaleFactor = 0.08 + 0.92 * presence;
+      let maxErr = 0;
+
+      for (let i = 0; i < VERTEX_COUNT; i += 1) {
+        const r = harmonicRadius(i, phaseDrift) * scaleFactor;
+        const tx = center.x + COS_A[i] * r;
+        const ty = center.y + SIN_A[i] * r;
+
+        // Directional viscous drag:
+        // Leading nose tracks fast (~10.5/s), trailing back lags heavily (~1.35/s -> ~1.5s-2.2s settle)
+        // so the back of the single continuous shape stretches into a long liquid tail.
+        let followRate;
+        if (moveIntensity > 0.025) {
+          const dot = COS_A[i] * dirX + SIN_A[i] * dirY; // [-1..1]
+          const frontness = dot * 0.5 + 0.5;             // [0..1]
+          followRate = 1.35 + Math.pow(frontness, 1.85) * 9.2;
+        } else {
+          // Viscous tail slowly folds back into the amorphous resting body
+          followRate = 2.1;
+        }
+
+        const alpha = 1 - Math.exp(-followRate * dt);
+        verts[i].x += (tx - verts[i].x) * alpha;
+        verts[i].y += (ty - verts[i].y) * alpha;
+
+        const err = Math.abs(tx - verts[i].x) + Math.abs(ty - verts[i].y);
+        if (err > maxErr) maxErr = err;
+      }
+
+      const d = buildSmoothClosedPath(verts, pass1, pass2);
+      writeVisual(d, presence);
+
+      // Stationary check: once cursor has rested >= 150ms and all trailing vertices have settled
+      // into the amorphous puddle, freeze vertex physics and keep ONLY the GSAP gradient flowing.
+      const centerDist = Math.hypot(cursorX - center.x, cursorY - center.y);
+      if (
+        isHovering &&
+        presence === 1 &&
+        ts - lastMoveTs >= 150 &&
+        centerDist < 0.4 &&
+        maxErr < 0.55
+      ) {
+        for (let i = 0; i < VERTEX_COUNT; i += 1) {
+          const r = harmonicRadius(i, phaseDrift);
+          verts[i].x = center.x + COS_A[i] * r;
+          verts[i].y = center.y + SIN_A[i] * r;
+        }
+        writeVisual(buildSmoothClosedPath(verts, pass1, pass2), 1);
+        shapeFrozen = true;
+        lastTs = 0;
+        return;
+      }
+
+      rafId = requestAnimationFrame(step);
+    }
+
+    function ensureRaf() {
+      if (rafId !== null || document.hidden) return;
+      lastTs = 0;
+      rafId = requestAnimationFrame(step);
+    }
+
+    const controller = {
+      onScroll() {
+        if (!isHovering || !initialized) return;
+        updateLocalCursor(lastClientX, lastClientY);
+        lastMoveTs = performance.now();
+        shapeFrozen = false;
+        centerXTo(cursorX);
+        centerYTo(cursorY);
+        ensureRaf();
+      },
+      onVisibilityChange() {
+        if (!initialized) return;
+        if (document.hidden) {
+          pauseEverything();
+        } else if (isHovering || presence > 0) {
+          colorTl.play();
+          angleTween.play();
+          if (!shapeFrozen) ensureRaf();
+        }
+      },
+    };
+
+    function activateHover(clientX, clientY) {
+      ensureInitialized();
+      updateLocalCursor(clientX, clientY);
+      const wasHidden = presence < 0.04;
+      isHovering = true;
+      shapeFrozen = false;
+      lastMoveTs = performance.now();
+      activeControllers.add(controller);
+
+      if (wasHidden) {
+        snapMembraneToCursor();
+      } else {
+        centerXTo(cursorX);
+        centerYTo(cursorY);
+      }
+
+      if (!document.hidden) {
+        colorTl.play();
+        angleTween.play();
+        ensureRaf();
+      }
+    }
+
+    hostEl.addEventListener(
+      'pointerenter',
+      (e) => {
+        if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+        activateHover(e.clientX, e.clientY);
+      },
+      { passive: true }
+    );
+
+    hostEl.addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+        if (!isHovering) {
+          activateHover(e.clientX, e.clientY);
+          return;
+        }
+        updateLocalCursor(e.clientX, e.clientY);
+        lastMoveTs = performance.now();
+        shapeFrozen = false;
+        centerXTo(cursorX);
+        centerYTo(cursorY);
+        ensureRaf();
+      },
+      { passive: true }
+    );
+
+    function handleLeave() {
+      if (!initialized || (!isHovering && presence === 0)) return;
+      isHovering = false;
+      shapeFrozen = false;
+      ensureRaf();
+    }
+
+    hostEl.addEventListener('pointerleave', handleLeave, { passive: true });
+    hostEl.addEventListener('pointercancel', handleLeave, { passive: true });
+  }
+
+  // 1. Bind Hero headline & tagline clipped text overlays
+  const hero = document.getElementById('hero');
+  if (hero) {
+    hero.querySelectorAll('.hero-fluid-host').forEach((host) => {
+      const overlay = host.querySelector('.hero-fluid-overlay');
+      if (overlay) bindFluidBlob(host, { mode: 'clip-text', overlayEl: overlay });
+    });
+  }
+
+  // 2. Bind all white/cream homepage containers & Polaroid photo frames (including cloned gallery items)
+  document.querySelectorAll('.liquid-surface').forEach((surface) => {
+    bindFluidBlob(surface, { mode: 'surface-svg' });
+  });
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!activeControllers.size) return;
+      activeControllers.forEach((ctrl) => ctrl.onScroll());
+    },
+    { passive: true }
+  );
+
+  document.addEventListener('visibilitychange', () => {
+    if (!activeControllers.size) return;
+    activeControllers.forEach((ctrl) => ctrl.onVisibilityChange());
+  });
 }

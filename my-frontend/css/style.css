@@ -48,10 +48,24 @@
 }
 
 @keyframes submittingDots {
-  0%, 20% { content: ''; }
-  40% { content: '.'; }
-  65% { content: '..'; }
-  90%, 100% { content: '...'; }
+
+  0%,
+  20% {
+    content: '';
+  }
+
+  40% {
+    content: '.';
+  }
+
+  65% {
+    content: '..';
+  }
+
+  90%,
+  100% {
+    content: '...';
+  }
 }
 
 .submitting-dots::after {
@@ -66,6 +80,7 @@
   #booking-loading-flash {
     transition: none;
   }
+
   .submitting-dots::after {
     animation: none;
     content: '...';
@@ -358,6 +373,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .booking-rail-track,
   .booking-rail-seg-fill,
   .booking-rail-circle,
@@ -366,5 +382,86 @@
   .booking-mobile-circle,
   .booking-mobile-label {
     transition: none;
+  }
+}
+
+/* ================= HOMEPAGE UNIFIED 28-VERTEX FLUID SPLINE (HERO + CREAM SURFACES) ================= */
+#hero .hero-fluid-host {
+  position: relative;
+}
+
+#hero .hero-fluid-overlay {
+  display: none;
+}
+
+.liquid-surface {
+  position: relative;
+  isolation: isolate;
+}
+
+:where(.liquid-surface > :not(.absolute):not(.liquid-surface-svg)) {
+  position: relative;
+  z-index: 1;
+}
+
+:where(.liquid-surface > .absolute) {
+  z-index: 2;
+}
+
+.liquid-surface-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  opacity: 0;
+}
+
+/* Strict non-obscuring guardrail: photos inside Polaroid frames always sit opaque above the liquid border */
+.liquid-photo-frame img {
+  position: relative;
+  z-index: 2;
+  background-color: #FFFBEF;
+}
+
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  @media (hover: hover) and (pointer: fine) {
+    #hero .hero-fluid-overlay {
+      position: absolute;
+      inset: 0;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-select: none;
+      text-shadow: none;
+      --grad-angle: 135deg;
+      --c1: #EE8A2E;
+      --c2: #F4C15D;
+      --c3: #F9D98C;
+      background-image: linear-gradient(
+        var(--grad-angle),
+        var(--c1) 0%,
+        var(--c2) 52%,
+        var(--c3) 100%
+      );
+      background-repeat: no-repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+      opacity: 0;
+      will-change: clip-path, opacity;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hero .hero-fluid-overlay,
+  .liquid-surface-svg {
+    display: none;
   }
 }

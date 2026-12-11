@@ -186,6 +186,7 @@
   </style>
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/home-loader.css" />
+  <link rel="stylesheet" href="css/buttons.css" />
 </head>
 
 <body class="booking-tactile-bg text-porta-blue-deep font-body antialiased overflow-x-clip">
@@ -196,7 +197,8 @@
       <div class="fizz-sticker-badge">
         <span
           class="w-10 h-10 rounded-full bg-[#2E4365] overflow-hidden flex items-center justify-center shrink-0 border-2 border-[#2E4365]">
-          <img src="assets/logos/logo-portapic.png" alt="Porta Pic" width="40" height="40" loading="eager" decoding="async" class="w-10 h-10 object-cover" />
+          <img src="assets/logos/logo-portapic.png" alt="Porta Pic" width="40" height="40" loading="eager"
+            decoding="async" class="w-10 h-10 object-cover" />
         </span>
         <span class="font-display font-black uppercase text-xl sm:text-2xl tracking-wide text-[#2E4365] leading-none">
           PORTA PIC
@@ -215,28 +217,31 @@
       </div>
     </div>
   </div>
-  <!-- Top Header Bar -->
-  <header class="w-full max-w-6xl mx-auto px-6 md:px-8 py-4 flex items-center justify-between gap-3">
-    <a href="/"
-      class="inline-flex items-center gap-1.5 rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-xs uppercase px-5 py-2 border-2 border-[#2E4365] shadow-[3px_3px_0px_#2E4365] active:translate-y-[2px] active:shadow-[1px_1px_0px_#2E4365] transition-all">
-      KEMBALI
-    </a>
+  <!-- Top Header Bar (Sticky on Desktop Only) -->
+  <header id="booking-header" class="w-full lg:sticky lg:top-0 lg:z-40 lg:bg-[#2E4365]/90 lg:backdrop-blur-md">
+    <div class="w-full max-w-6xl mx-auto px-6 md:px-8 py-4 flex items-center justify-between gap-3">
+      <a href="/"
+        class="inline-flex items-center gap-1.5 rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-xs uppercase px-5 py-2 border-2 border-[#2E4365] shadow-[3px_3px_0px_#2E4365] active:translate-y-[2px] active:shadow-[1px_1px_0px_#2E4365] transition-all">
+        KEMBALI
+      </a>
 
-    <a href="/" class="inline-flex items-center gap-2.5 group">
-      <span class="w-7 h-7 rounded bg-[#2E4365] overflow-hidden flex items-center justify-center shrink-0">
-        <img src="assets/logos/logo-portapic.png" alt="Porta Pic Logo" width="28" height="28" loading="eager" decoding="async" class="w-7 h-7 rounded object-cover"
-          onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
-        <span class="hidden font-display font-extrabold text-[0.5625rem] leading-tight text-[#EBBA5E] text-center">
-          PORTA<br />PIC
+      <a href="/" class="inline-flex items-center gap-2.5 group">
+        <span class="w-7 h-7 rounded bg-[#2E4365] overflow-hidden flex items-center justify-center shrink-0">
+          <img src="assets/logos/logo-portapic.png" alt="Porta Pic Logo" width="28" height="28" loading="eager"
+            decoding="async" class="w-7 h-7 rounded object-cover"
+            onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
+          <span class="hidden font-display font-extrabold text-[0.5625rem] leading-tight text-[#EBBA5E] text-center">
+            PORTA<br />PIC
+          </span>
         </span>
-      </span>
-      <span
-        class="font-display font-extrabold text-lg md:text-xl text-[#FFF1C1] group-hover:text-[#F2D595] transition-colors">
-        Porta Pic
-      </span>
-    </a>
+        <span
+          class="font-display font-extrabold text-lg md:text-xl text-[#FFF1C1] group-hover:text-[#F2D595] transition-colors">
+          Porta Pic
+        </span>
+      </a>
 
-    <div class="w-20 hidden md:block" aria-hidden="true"></div>
+      <div class="w-20 hidden md:block" aria-hidden="true"></div>
+    </div>
   </header>
 
   <!-- Page Title & Subtitle -->
@@ -258,11 +263,21 @@
         <nav class="booking-mobile-stage" aria-label="Progres pengisian form booking">
           <div class="booking-mobile-timeline">
             <div aria-hidden="true" class="booking-mobile-lines">
-              <div class="booking-mobile-seg"><div class="booking-mobile-seg-fill" data-mobile-line-seg="0"></div></div>
-              <div class="booking-mobile-seg"><div class="booking-mobile-seg-fill" data-mobile-line-seg="1"></div></div>
-              <div class="booking-mobile-seg"><div class="booking-mobile-seg-fill" data-mobile-line-seg="2"></div></div>
-              <div class="booking-mobile-seg"><div class="booking-mobile-seg-fill" data-mobile-line-seg="3"></div></div>
-              <div class="booking-mobile-seg"><div class="booking-mobile-seg-fill" data-mobile-line-seg="4"></div></div>
+              <div class="booking-mobile-seg">
+                <div class="booking-mobile-seg-fill" data-mobile-line-seg="0"></div>
+              </div>
+              <div class="booking-mobile-seg">
+                <div class="booking-mobile-seg-fill" data-mobile-line-seg="1"></div>
+              </div>
+              <div class="booking-mobile-seg">
+                <div class="booking-mobile-seg-fill" data-mobile-line-seg="2"></div>
+              </div>
+              <div class="booking-mobile-seg">
+                <div class="booking-mobile-seg-fill" data-mobile-line-seg="3"></div>
+              </div>
+              <div class="booking-mobile-seg">
+                <div class="booking-mobile-seg-fill" data-mobile-line-seg="4"></div>
+              </div>
             </div>
 
             <button type="button" data-mobile-step-btn="1" data-step-target="step-1" class="booking-mobile-step">
@@ -298,11 +313,21 @@
             <div id="booking-rail-track" class="booking-rail-track">
               <!-- Continuous 6px vertical connector line with per-stage completion segments -->
               <div aria-hidden="true" class="booking-rail-line-bg">
-                <div class="booking-rail-seg"><div class="booking-rail-seg-fill" data-line-seg="0"></div></div>
-                <div class="booking-rail-seg"><div class="booking-rail-seg-fill" data-line-seg="1"></div></div>
-                <div class="booking-rail-seg"><div class="booking-rail-seg-fill" data-line-seg="2"></div></div>
-                <div class="booking-rail-seg"><div class="booking-rail-seg-fill" data-line-seg="3"></div></div>
-                <div class="booking-rail-seg"><div class="booking-rail-seg-fill" data-line-seg="4"></div></div>
+                <div class="booking-rail-seg">
+                  <div class="booking-rail-seg-fill" data-line-seg="0"></div>
+                </div>
+                <div class="booking-rail-seg">
+                  <div class="booking-rail-seg-fill" data-line-seg="1"></div>
+                </div>
+                <div class="booking-rail-seg">
+                  <div class="booking-rail-seg-fill" data-line-seg="2"></div>
+                </div>
+                <div class="booking-rail-seg">
+                  <div class="booking-rail-seg-fill" data-line-seg="3"></div>
+                </div>
+                <div class="booking-rail-seg">
+                  <div class="booking-rail-seg-fill" data-line-seg="4"></div>
+                </div>
               </div>
 
               <!-- 6 Box-Height Stage Slots (only current stage visible inside clipped window) -->
@@ -510,7 +535,8 @@
 
                 <div class="bg-[#F2D595] border-2 border-[#2E4365] rounded-md p-3">
                   <label for="input-guests"
-                    class="block font-body text-[11px] uppercase text-[#2E4365] mb-1.5">Perkiraan jumlah pengunjung</label>
+                    class="block font-body text-[11px] uppercase text-[#2E4365] mb-1.5">Perkiraan jumlah
+                    pengunjung</label>
                   <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" id="input-guests"
                     name="estimated_guests" required placeholder="Perkiraan pengunjung"
                     class="w-full min-h-[44px] bg-[#FFFBEF] border-2 border-[#2E4365] rounded px-3 py-2 font-mono text-xs text-[#2E4365] placeholder:text-[#2E4365]/45 focus:outline-none focus:ring-2 focus:ring-[#E87F00]" />
@@ -655,7 +681,8 @@
               <div class="pt-2">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-7">
                   <label for="input-ps-sessions" class="font-body text-xs uppercase text-[#2E4365]">
-                    Perkiraan Jumlah Sesi <span class="font-mono font-normal lowercase opacity-75 text-[0.85em]">(optional)</span>
+                    Perkiraan Jumlah Sesi <span
+                      class="font-mono font-normal lowercase opacity-75 text-[0.85em]">(optional)</span>
                   </label>
                   <div class="flex items-center gap-2">
                     <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" id="input-ps-sessions-num"
@@ -702,7 +729,8 @@
           <section id="step-6" class="space-y-3">
             <h2
               class="font-display font-extrabold uppercase text-xl md:text-2xl text-[#FFFBEF] [text-shadow:2px_2px_0px_#2E4365]">
-              PILIH TEMPLATE FRAME <span class="font-mono font-normal normal-case opacity-85 text-[0.6em] align-middle [text-shadow:none]">(optional)</span>
+              PILIH TEMPLATE FRAME <span
+                class="font-mono font-normal normal-case opacity-85 text-[0.6em] align-middle [text-shadow:none]">(optional)</span>
             </h2>
 
             <!-- Helper Bar -->
@@ -793,7 +821,8 @@
 
               <!-- Compact Breakdown List -->
               <div class="mt-3 pt-3 border-t border-[#2E4365]/20 font-mono text-[10.5px] text-[#2E4365]/85 space-y-1">
-                <p>Jam: <span id="sum-start" class="font-bold">-</span> &ndash; <span id="sum-end" class="font-bold">-</span></p>
+                <p>Jam: <span id="sum-start" class="font-bold">-</span> &ndash; <span id="sum-end"
+                    class="font-bold">-</span></p>
                 <p>Pengunjung: <span id="sum-guests" class="font-bold">-</span></p>
                 <p class="break-words">Frame: <span id="sum-frame-list" class="font-bold">Belum ada</span></p>
               </div>
@@ -862,7 +891,8 @@
             style="transform: translateY(-108%);">
             <div
               class="flex-1 bg-[#2E4365] border border-[#2E4365] rounded-[2px] flex items-center justify-center p-4 overflow-hidden">
-              <img src="assets/logos/logo-portapic.png" alt="Porta Pic" width="80" height="80" loading="lazy" decoding="async" class="w-20 h-20 object-contain rounded-md" />
+              <img src="assets/logos/logo-portapic.png" alt="Porta Pic" width="80" height="80" loading="lazy"
+                decoding="async" class="w-20 h-20 object-contain rounded-md" />
             </div>
             <div class="pt-2 flex items-center justify-between font-mono text-[10px] font-bold text-[#2E4365]">
               <span>[Porta Pic]</span>

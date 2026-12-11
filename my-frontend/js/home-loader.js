@@ -63,10 +63,11 @@
     window.addEventListener('resize', resize);
 
     const floatingFrames = [
-      { xRatio: 0.17, depthOffset: 115, scale: 0.88, baseRot: -12, slots: 3, type: 'strip', phase: 0.4, speed: 1.15 },
-      { xRatio: 0.37, depthOffset: 220, scale: 0.96, baseRot: 8, slots: 1, type: '2r', phase: 1.9, speed: 0.9 },
-      { xRatio: 0.72, depthOffset: 135, scale: 0.82, baseRot: 11, slots: 4, type: 'strip', phase: 3.1, speed: 1.05 },
-      { xRatio: 0.86, depthOffset: 255, scale: 1.02, baseRot: -9, slots: 1, type: '2r', phase: 4.6, speed: 0.85 },
+      { xRatio: 0.12, depthRatio: 0.28, scale: 1.80, baseRot: -12, slots: 3, type: 'strip', phase: 0.4, speed: 1.15 },
+      { xRatio: 0.30, depthRatio: 0.68, scale: 1.98, baseRot: 8, slots: 1, type: '2r', phase: 1.9, speed: 0.9 },
+      { xRatio: 0.51, depthRatio: 0.46, scale: 1.72, baseRot: -5, slots: 4, type: 'grid', phase: 2.5, speed: 0.98 },
+      { xRatio: 0.72, depthRatio: 0.34, scale: 1.70, baseRot: 11, slots: 4, type: 'strip', phase: 3.1, speed: 1.05 },
+      { xRatio: 0.87, depthRatio: 0.70, scale: 2.06, baseRot: -9, slots: 1, type: '2r', phase: 4.6, speed: 0.85 },
     ];
 
     const nucleationPoints = Array.from({ length: 7 }, (_, i) => ({
@@ -228,9 +229,14 @@
       ctx.stroke();
     }
 
+    function getFrameDimensions(type, slots) {
+      if (type === 'grid') return { cardW: 106, cardH: 128 };
+      if (type === '2r') return { cardW: 84, cardH: 116 };
+      return { cardW: 66, cardH: slots === 4 ? 176 : 146 };
+    }
+
     function drawEmptyPhotoboothFrame(fx, fy, scale, rotDeg, type, slots) {
-      const cardW = type === '2r' ? 84 : 66;
-      const cardH = type === '2r' ? 116 : slots === 4 ? 176 : 146;
+      const { cardW, cardH } = getFrameDimensions(type, slots);
       const pad = 7;
       const footerH = 18;
       const gap = 5;
@@ -245,13 +251,40 @@
 
       const innerW = cardW - pad * 2;
       const innerH = cardH - pad * 2 - footerH;
-      const slotH = (innerH - gap * (slots - 1)) / slots;
+      const slotRects = [];
+
+      if (type === 'grid') {
+        const cols = 2;
+        const rows = 2;
+        const cellW = (innerW - gap * (cols - 1)) / cols;
+        const cellH = (innerH - gap * (rows - 1)) / rows;
+        for (let r = 0; r < rows; r += 1) {
+          for (let c = 0; c < cols; c += 1) {
+            slotRects.push({
+              x: -innerW / 2 + c * (cellW + gap),
+              y: -cardH / 2 + pad + r * (cellH + gap),
+              w: cellW,
+              h: cellH,
+            });
+          }
+        }
+      } else {
+        const slotH = (innerH - gap * (slots - 1)) / slots;
+        for (let s = 0; s < slots; s += 1) {
+          slotRects.push({
+            x: -innerW / 2,
+            y: -cardH / 2 + pad + s * (slotH + gap),
+            w: innerW,
+            h: slotH,
+          });
+        }
+      }
 
       ctx.beginPath();
       ctx.rect(-cardW / 2, -cardH / 2, cardW, cardH);
-      for (let s = 0; s < slots; s += 1) {
-        const sy = -cardH / 2 + pad + s * (slotH + gap);
-        ctx.rect(-innerW / 2, sy, innerW, slotH);
+      for (let i = 0; i < slotRects.length; i += 1) {
+        const sr = slotRects[i];
+        ctx.rect(sr.x, sr.y, sr.w, sr.h);
       }
       ctx.fillStyle = '#FFF1C1';
       ctx.fill('evenodd');
@@ -261,9 +294,9 @@
       ctx.strokeRect(-cardW / 2, -cardH / 2, cardW, cardH);
 
       ctx.lineWidth = 1.6;
-      for (let s = 0; s < slots; s += 1) {
-        const sy = -cardH / 2 + pad + s * (slotH + gap);
-        ctx.strokeRect(-innerW / 2, sy, innerW, slotH);
+      for (let i = 0; i < slotRects.length; i += 1) {
+        const sr = slotRects[i];
+        ctx.strokeRect(sr.x, sr.y, sr.w, sr.h);
       }
 
       ctx.fillStyle = '#2E4365';
@@ -462,17 +495,25 @@
         ctx.clip();
 
         const frameLiftOffset = isExiting ? -exitEased * (height + 120) : 0;
+        const baseRefY = isExiting ? -36 : primaryBaseY;
+        const viewportScale = width < 640 ? 0.7 : width < 1024 ? 0.88 : 1;
         for (let i = 0; i < floatingFrames.length; i += 1) {
           const f = floatingFrames[i];
+          const effScale = f.scale * viewportScale;
+          const { cardH } = getFrameDimensions(f.type, f.slots);
+          const halfH = (cardH * effScale) / 2;
+          const minSafeDepth = halfH + 24;
+          const maxSafeDepth = Math.max(minSafeDepth, height - 115 - halfH);
+          const depthY = Math.max(minSafeDepth, Math.min(height * f.depthRatio, maxSafeDepth));
           const fx = width * f.xRatio + Math.sin(t * f.speed + f.phase) * 10;
           const fy =
-            (isExiting ? -36 : primaryBaseY) +
-            f.depthOffset +
+            baseRefY +
+            depthY +
             frameLiftOffset +
             Math.cos(t * (f.speed * 1.1) + f.phase) * 9;
           const rot = f.baseRot + Math.sin(t * 1.3 + f.phase) * 3.5;
           frameCoords.push({ x: fx, y: fy });
-          drawEmptyPhotoboothFrame(fx, fy, f.scale, rot, f.type, f.slots);
+          drawEmptyPhotoboothFrame(fx, fy, effScale, rot, f.type, f.slots);
         }
         ctx.restore();
       }

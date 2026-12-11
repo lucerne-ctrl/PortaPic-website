@@ -773,17 +773,21 @@ function initAdminPortal() {
       [calMonthBtn, calMonthMenu],
       [calYearBtn, calYearMenu],
     ].forEach(([trigger, menu]) => {
-      if (menu) menu.classList.add('is-hidden');
+      if (menu) {
+        menu.classList.remove('is-open');
+        menu.setAttribute('aria-hidden', 'true');
+      }
       if (trigger) trigger.setAttribute('aria-expanded', 'false');
     });
   }
 
   function toggleDropdown(trigger, menu) {
     if (!trigger || !menu) return;
-    const willOpen = menu.classList.contains('is-hidden');
+    const willOpen = !menu.classList.contains('is-open');
     closeAllDropdowns();
     if (willOpen) {
-      menu.classList.remove('is-hidden');
+      menu.classList.add('is-open');
+      menu.setAttribute('aria-hidden', 'false');
       trigger.setAttribute('aria-expanded', 'true');
     }
   }

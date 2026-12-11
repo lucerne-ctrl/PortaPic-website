@@ -17,6 +17,7 @@
     rel="stylesheet" />
 
   <link rel="stylesheet" href="css/admin.css" />
+  <link rel="stylesheet" href="css/buttons.css" />
 </head>
 
 <body class="admin-paper-bg">
@@ -167,8 +168,8 @@
                 <path d="M17 4v16" />
               </svg>
             </button>
-            <div id="admin-sort-menu" class="retro-dropdown-menu retro-dropdown-menu--right is-hidden" role="listbox"
-              aria-label="Opsi urutan booking">
+            <div id="admin-sort-menu" class="retro-dropdown-menu retro-dropdown-menu--right" role="listbox"
+              aria-label="Opsi urutan booking" aria-hidden="true">
               <button type="button" class="retro-dropdown-option is-active" role="option" aria-selected="true"
                 data-sort-option="status_priority">Prioritas Status (Default)</button>
               <button type="button" class="retro-dropdown-option" role="option" aria-selected="false"
@@ -222,8 +223,8 @@
                     <span id="cal-month-btn-text">-</span>
                     <span class="cal-caret" aria-hidden="true">▾</span>
                   </button>
-                  <div id="cal-month-menu" class="retro-dropdown-menu cal-dropdown-menu is-hidden" role="listbox"
-                    aria-label="Daftar bulan"></div>
+                  <div id="cal-month-menu" class="retro-dropdown-menu cal-dropdown-menu" role="listbox"
+                    aria-label="Daftar bulan" aria-hidden="true"></div>
                 </div>
                 <div class="cal-dropdown" id="cal-year-dropdown">
                   <button type="button" id="cal-year-btn" class="cal-select-trigger cal-select-trigger--year"
@@ -232,8 +233,8 @@
                     <span class="cal-caret" aria-hidden="true">▾</span>
                   </button>
                   <div id="cal-year-menu"
-                    class="retro-dropdown-menu cal-dropdown-menu cal-dropdown-menu--year is-hidden" role="listbox"
-                    aria-label="Daftar tahun"></div>
+                    class="retro-dropdown-menu cal-dropdown-menu cal-dropdown-menu--year" role="listbox"
+                    aria-label="Daftar tahun" aria-hidden="true"></div>
                 </div>
               </div>
               <button type="button" id="cal-next-btn" class="cal-nav-btn" aria-label="Bulan berikutnya">&gt;</button>
