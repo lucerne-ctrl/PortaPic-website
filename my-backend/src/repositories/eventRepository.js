@@ -107,7 +107,7 @@ async function list(filters, db = pool) {
             e.start_time, e.end_time, e.location_name, e.distance_km, e.estimated_guests,
             e.status, e.created_at,
             c.id AS client_id, c.client_type, c.full_name AS client_name, c.organization_name,
-            c.whatsapp_number, c.email AS client_email,
+            c.whatsapp_number,
             rb.id AS rental_booking_id, rb.package_id, p.package_name, rb.total_amount,
             rb.deposit_required, rb.balance_due_date, rb.payment_status,
             psa.id AS profit_sharing_id, psa.session_price, psa.share_percentage,
@@ -161,7 +161,7 @@ async function findDetailById(id, db = pool) {
             json_build_object(
               'id', c.id, 'client_type', c.client_type, 'full_name', c.full_name,
               'organization_name', c.organization_name, 'whatsapp_number', c.whatsapp_number,
-              'email', c.email, 'created_at', c.created_at
+              'created_at', c.created_at
             ) AS client,
             (SELECT row_to_json(r) FROM (
                SELECT rb.id, rb.package_id, p.package_name, p.pricing_type, p.duration_hours,

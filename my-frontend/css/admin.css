@@ -1229,12 +1229,11 @@ body.is-authenticated {
                 width: 92%;
               }
 
-              .skeleton-det-badge {
-                display: inline-block;
-                width: 72px;
-                height: 12px;
-                vertical-align: middle;
-                border-radius: 9999px;
+              .skeleton-det-title {
+                display: block;
+                width: 170px;
+                max-width: 100%;
+                height: 1.2rem;
               }
 
               .skeleton-det-meta {
@@ -1665,25 +1664,8 @@ body.is-authenticated {
                 opacity: 1;
               }
 
-              .detail-badges {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 0.5rem;
-                margin-top: 0.55rem;
-              }
-
-              .detail-badge {
-                padding: 0.25rem 0.7rem;
-                border-radius: 9999px;
-                border: 1.5px solid var(--pp-navy);
-                background-color: var(--pp-paper);
-                color: var(--pp-navy);
-                font-size: 10.5px;
-                font-weight: 700;
-              }
-
               .detail-meta-line {
-                margin: 0.5rem 0 0;
+                margin: 0.35rem 0 0;
                 font-size: 11px;
                 color: rgba(255, 241, 193, 0.82);
               }
@@ -1729,17 +1711,16 @@ body.is-authenticated {
                 word-break: break-word;
               }
 
-              .callout-box {
-                margin-top: 1rem;
-                padding: 0.85rem 1rem;
-                border-radius: 10px;
-                border: 1.5px solid var(--pp-navy);
-                background-color: var(--pp-cream);
+              .info-grid--single {
+                grid-template-columns: minmax(0, 1fr);
               }
 
-              .callout-box.is-conflict {
-                background-color: #FDECEC;
+              .schedule-status-card.is-conflict {
                 border-color: var(--pp-red);
+              }
+
+              .schedule-status-card.is-conflict .card-title,
+              .schedule-status-card.is-conflict .info-item-value {
                 color: #8E1B22;
               }
 

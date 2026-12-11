@@ -1095,25 +1095,7 @@ function initAdminPortal() {
           // ---- Booking Detail Rendering (Zero innerHTML) ----
           function renderBookingDetail(b) {
             setText('detail-code', b.booking_code);
-            setText('detail-package-badge', b.service_type === 'partnership' ? 'Partnership' : 'Paket Reguler');
-            setText('detail-status-badge', String(b.status || '').toUpperCase());
             setText('detail-meta-line', `Acara ${formatDateLong(b.event_date)} • ${b.start_time || '-'}–${b.end_time || '-'} WIB`);
-
-            setText('det-customer-name', b.customer_name);
-            setText('det-customer-email', 'Tidak diberikan');
-            setText('det-customer-wa', b.whatsapp_number);
-
-            const waHref = buildWhatsAppUrl(b.whatsapp_number, b.booking_code, b.customer_name);
-            const detWaLink = document.getElementById('det-wa-link');
-            if (detWaLink) detWaLink.href = waHref;
-
-            setText('det-event-date', formatDateLong(b.event_date));
-            setText('det-event-time', `${b.start_time || '-'} – ${b.end_time || '-'} WIB`);
-            setText('det-event-name', b.event_name);
-            setText('det-event-type', b.event_type || '-');
-            setText('det-event-location', b.event_location);
-            setText('det-event-guests', b.estimated_guests ? `${b.estimated_guests} orang` : '-');
-            setText('det-event-pic', b.pic_contact || '-');
 
             const callout = document.getElementById('det-schedule-callout');
             const sc = b.schedule_check || { available: true, confirmedCount: 0, maxBookingsPerDay: 2, blockedReason: null };
@@ -1131,6 +1113,21 @@ function initAdminPortal() {
                     : `Kuota tanggal ini sudah penuh (${usedSlots}/${maxSlots} booking terkonfirmasi).`
               );
             }
+
+            setText('det-customer-name', b.customer_name);
+            setText('det-customer-wa', b.whatsapp_number);
+
+            const waHref = buildWhatsAppUrl(b.whatsapp_number, b.booking_code, b.customer_name);
+            const detWaLink = document.getElementById('det-wa-link');
+            if (detWaLink) detWaLink.href = waHref;
+
+            setText('det-event-date', formatDateLong(b.event_date));
+            setText('det-event-time', `${b.start_time || '-'} – ${b.end_time || '-'} WIB`);
+            setText('det-event-name', b.event_name);
+            setText('det-event-type', b.event_type || '-');
+            setText('det-event-location', b.event_location);
+            setText('det-event-guests', b.estimated_guests ? `${b.estimated_guests} orang` : '-');
+            setText('det-event-pic', b.pic_contact || '-');
 
             setText('det-service-type', b.service_type === 'partnership' ? 'Partnership / Sharing Profit' : 'Paket Reguler');
             setText('det-package-name', b.package_name || '-');
@@ -1652,20 +1649,23 @@ function initAdminPortal() {
               el.appendChild(bar);
             };
 
-            // Hero booking code (on initial open so stale code never flashes), badges & meta
+            // Hero booking code (on initial open so stale code never flashes) & meta
             if (opts.includeCode) {
               setSkeleton('detail-code', 'skeleton-det-code');
             }
-            setSkeleton('detail-package-badge', 'skeleton-det-badge');
-            setSkeleton('detail-status-badge', 'skeleton-det-badge');
             setSkeleton('detail-meta-line', 'skeleton-det-meta');
+
+            // Top schedule availability card
+            const scheduleCard = document.getElementById('det-schedule-callout');
+            if (scheduleCard) scheduleCard.classList.remove('is-conflict');
+            setSkeleton('det-schedule-title', 'skeleton-det-title');
+            setSkeleton('det-schedule-desc', 'skeleton-det-val skeleton-det-val--lg');
 
             // Customer info
             setSkeleton('det-customer-name', 'skeleton-det-val');
-            setSkeleton('det-customer-email', 'skeleton-det-val skeleton-det-val--sm');
             setSkeleton('det-customer-wa', 'skeleton-det-val');
 
-            // Event info & schedule callout
+            // Event info
             setSkeleton('det-event-date', 'skeleton-det-val');
             setSkeleton('det-event-time', 'skeleton-det-val');
             setSkeleton('det-event-name', 'skeleton-det-val skeleton-det-val--lg');
@@ -1673,8 +1673,6 @@ function initAdminPortal() {
             setSkeleton('det-event-location', 'skeleton-det-val skeleton-det-val--lg');
             setSkeleton('det-event-guests', 'skeleton-det-val skeleton-det-val--sm');
             setSkeleton('det-event-pic', 'skeleton-det-val');
-            setSkeleton('det-schedule-title', 'skeleton-det-val skeleton-det-val--sm');
-            setSkeleton('det-schedule-desc', 'skeleton-det-val skeleton-det-val--lg');
 
             // Service & package
             setSkeleton('det-service-type', 'skeleton-det-val');

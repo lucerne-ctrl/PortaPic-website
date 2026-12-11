@@ -54,7 +54,6 @@ function mapListRow(r) {
       full_name: r.client_name,
       organization_name: r.organization_name,
       whatsapp_number: r.whatsapp_number,
-      email: r.client_email,
     },
     rental: r.rental_booking_id
       ? {

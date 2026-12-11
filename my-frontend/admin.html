@@ -16,7 +16,7 @@
     href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Phudu:wght@700;800;900&family=Space+Mono:wght@400;700&display=swap"
     rel="stylesheet" />
 
-  <link rel="stylesheet" href="css/admin.css" />
+  <link rel="stylesheet" href="css/admin.css?v=20261211b" />
   <link rel="stylesheet" href="css/buttons.css" />
 </head>
 
@@ -25,7 +25,8 @@
   <main id="admin-login-gate" aria-label="Porta Pic Admin Login">
     <section id="admin-login-card" class="admin-login-card">
       <div class="admin-emblem">
-        <img src="assets/logos/logo-portapic.png" alt="Porta Pic" width="44" height="44" loading="eager" decoding="async" data-emblem-img />
+        <img src="assets/logos/logo-portapic.png" alt="Porta Pic" width="44" height="44" loading="eager"
+          decoding="async" data-emblem-img />
         <span class="admin-emblem-fallback">PP</span>
       </div>
 
@@ -84,7 +85,8 @@
       <div class="admin-navbar-inner">
         <button type="button" id="nav-home-btn" class="admin-nav-brand">
           <span class="admin-emblem">
-            <img src="assets/logos/logo-portapic.png" alt="Porta Pic" width="36" height="36" loading="eager" decoding="async" data-emblem-img />
+            <img src="assets/logos/logo-portapic.png" alt="Porta Pic" width="36" height="36" loading="eager"
+              decoding="async" data-emblem-img />
             <span class="admin-emblem-fallback">PP</span>
           </span>
           <span class="admin-nav-brand-name">Porta Pic</span>
@@ -232,9 +234,8 @@
                     <span id="cal-year-btn-text">-</span>
                     <span class="cal-caret" aria-hidden="true">▾</span>
                   </button>
-                  <div id="cal-year-menu"
-                    class="retro-dropdown-menu cal-dropdown-menu cal-dropdown-menu--year" role="listbox"
-                    aria-label="Daftar tahun" aria-hidden="true"></div>
+                  <div id="cal-year-menu" class="retro-dropdown-menu cal-dropdown-menu cal-dropdown-menu--year"
+                    role="listbox" aria-label="Daftar tahun" aria-hidden="true"></div>
                 </div>
               </div>
               <button type="button" id="cal-next-btn" class="cal-nav-btn" aria-label="Bulan berikutnya">&gt;</button>
@@ -296,10 +297,6 @@
           </div>
           <button type="button" id="btn-back-dashboard" class="btn-secondary-cream detail-back-btn">← Kembali</button>
         </div>
-        <div class="detail-badges">
-          <span id="detail-package-badge" class="detail-badge">-</span>
-          <span id="detail-status-badge" class="detail-badge">-</span>
-        </div>
         <p id="detail-meta-line" class="detail-meta-line">-</p>
       </div>
 
@@ -308,16 +305,22 @@
       <div class="detail-grid">
         <!-- Left Column -->
         <div class="detail-col">
+          <section id="det-schedule-callout" class="retro-card detail-card schedule-status-card">
+            <h2 id="det-schedule-title" class="card-title">JADWAL</h2>
+            <div class="info-grid info-grid--single">
+              <div>
+                <span class="info-item-label">Status slot</span>
+                <span id="det-schedule-desc" class="info-item-value">Tidak ada konflik jadwal pada tanggal ini.</span>
+              </div>
+            </div>
+          </section>
+
           <section class="retro-card detail-card">
             <h2 class="card-title">INFORMASI PELANGGAN</h2>
             <div class="info-grid">
               <div>
                 <span class="info-item-label">Nama lengkap</span>
                 <span id="det-customer-name" class="info-item-value">-</span>
-              </div>
-              <div>
-                <span class="info-item-label">Email</span>
-                <span id="det-customer-email" class="info-item-value">Tidak diberikan</span>
               </div>
               <div>
                 <span class="info-item-label">Nomor WhatsApp</span>
@@ -340,10 +343,6 @@
                 </div>
               </div>
             </div>
-            <a id="det-wa-link" href="#" target="_blank" rel="noopener noreferrer"
-              class="btn-secondary-cream btn-full-mt">
-              Hubungi via WhatsApp ↗
-            </a>
           </section>
 
           <section class="retro-card detail-card">
@@ -377,10 +376,6 @@
                 <span class="info-item-label">PIC / Kontak person</span>
                 <span id="det-event-pic" class="info-item-value">-</span>
               </div>
-            </div>
-            <div id="det-schedule-callout" class="callout-box">
-              <strong id="det-schedule-title">JADWAL TERSEDIA</strong>
-              <p id="det-schedule-desc" class="kpi-sub">Tidak ada konflik jadwal pada tanggal ini.</p>
             </div>
           </section>
 
@@ -467,7 +462,7 @@
   </div>
 
   <script src="js/config.js"></script>
-  <script src="js/admin.js"></script>
+  <script src="js/admin.js?v=20261211b"></script>
 </body>
 
 </html>
