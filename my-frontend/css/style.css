@@ -385,7 +385,18 @@
   }
 }
 
-/* ================= HOMEPAGE UNIFIED 28-VERTEX FLUID SPLINE (HERO + CREAM SURFACES) ================= */
+/* ================= HERO-ONLY FROSTED CONTINUOUS 28-VERTEX FLUID SPLINE ================= */
+/* Off-screen SVG defs container for Hero feathered masks (never display:none for Safari/Chrome) */
+.hero-mask-defs {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 #hero .hero-fluid-host {
   position: relative;
 }
@@ -394,38 +405,89 @@
   display: none;
 }
 
-.liquid-surface {
+/* Hero Polaroid photo frames: 4-layer frosted stack (liquid blur -> frosted veil -> caption -> opaque photo) */
+#hero .hero-liquid-frame {
   position: relative;
   isolation: isolate;
 }
 
-:where(.liquid-surface > :not(.absolute):not(.liquid-surface-svg)) {
-  position: relative;
-  z-index: 1;
+#hero .hero-liquid-clip {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
 }
 
-:where(.liquid-surface > .absolute) {
-  z-index: 2;
-}
-
-.liquid-surface-svg {
+#hero .hero-liquid-svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
-  pointer-events: none;
-  z-index: 0;
   border-radius: inherit;
   overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
   opacity: 0;
+  filter: blur(18px);
+  transform: translateZ(0);
+  transition: opacity 0.28s ease;
 }
 
-/* Strict non-obscuring guardrail: photos inside Polaroid frames always sit opaque above the liquid border */
-.liquid-photo-frame img {
+#hero .hero-liquid-frame.is-liquid-active > .hero-liquid-clip > .hero-liquid-svg {
+  opacity: 1;
+}
+
+/* Layer 1 (z-index: 1): Frosted glass veil active ONLY while intersected (0 idle GPU cost) */
+#hero .hero-liquid-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  background: rgba(255, 251, 239, 0.34);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: opacity 0.25s ease;
+}
+
+#hero .hero-liquid-frame.is-liquid-active::after {
+  opacity: 1;
+  backdrop-filter: blur(10px) saturate(115%);
+  -webkit-backdrop-filter: blur(10px) saturate(115%);
+}
+
+/* Layer 2 (z-index: 2): Crisp Polaroid caption above liquid & frosted veil */
+#hero .hero-liquid-frame figcaption {
   position: relative;
   z-index: 2;
+}
+
+/* Layer 3 (z-index: 3): Opaque photo guardrail & top tape strictly above frosted veil */
+#hero .hero-liquid-frame img {
+  position: relative;
+  z-index: 3;
   background-color: #FFFBEF;
+}
+
+#hero .hero-liquid-frame > .absolute {
+  z-index: 3;
+}
+
+@keyframes pp-hero-liquid-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
 }
 
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
@@ -438,30 +500,49 @@
       user-select: none;
       -webkit-user-select: none;
       text-shadow: none;
-      --grad-angle: 135deg;
-      --c1: #EE8A2E;
-      --c2: #F4C15D;
-      --c3: #F9D98C;
       background-image: linear-gradient(
-        var(--grad-angle),
-        var(--c1) 0%,
-        var(--c2) 52%,
-        var(--c3) 100%
+        135deg,
+        #EE8A2E 0%,
+        #F4C15D 32%,
+        #F9D98C 50%,
+        #F4C15D 68%,
+        #EE8A2E 100%
       );
+      background-size: 260% 260%;
       background-repeat: no-repeat;
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
       color: transparent;
+      -webkit-mask-image: url(#hero-liquid-mask);
+      mask-image: url(#hero-liquid-mask);
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: 0 0;
+      mask-position: 0 0;
       opacity: 0;
-      will-change: clip-path, opacity;
+      transition: opacity 0.25s ease;
+      animation: pp-hero-liquid-flow 7.5s ease-in-out infinite;
+      animation-play-state: paused;
+    }
+
+    #hero .hero-fluid-overlay--sub {
+      -webkit-mask-image: url(#hero-liquid-mask-sub);
+      mask-image: url(#hero-liquid-mask-sub);
+    }
+
+    #hero .hero-fluid-host.is-liquid-active > .hero-fluid-overlay {
+      opacity: 1;
+      animation-play-state: running;
     }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hero-mask-defs,
   #hero .hero-fluid-overlay,
-  .liquid-surface-svg {
+  #hero .hero-liquid-clip,
+  #hero .hero-liquid-frame::after {
     display: none;
   }
 }
