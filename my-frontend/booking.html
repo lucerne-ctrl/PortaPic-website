@@ -184,7 +184,7 @@
       transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
     }
   </style>
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=20261212d" />
   <link rel="stylesheet" href="css/home-loader.css" />
   <link rel="stylesheet" href="css/buttons.css" />
 </head>
@@ -216,6 +216,15 @@
         <div id="home-fizz-bar" class="h-full rounded-full bg-[#E87F00]" style="width: 0%;"></div>
       </div>
     </div>
+  </div>
+  <!-- Fixed Top-Center Validation & Error Toast -->
+  <div id="validation-alert" class="booking-toast" role="alert" aria-live="assertive" aria-hidden="true">
+    <span id="alert-icon" class="booking-toast-icon" aria-hidden="true">!</span>
+    <div class="booking-toast-body">
+      <p id="alert-title" class="booking-toast-title"></p>
+      <p id="alert-desc" class="booking-toast-desc"></p>
+    </div>
+    <button type="button" id="alert-close" class="booking-toast-close" aria-label="Tutup notifikasi">×</button>
   </div>
   <!-- Top Header Bar (Sticky on Desktop Only) -->
   <header id="booking-header" class="w-full lg:sticky lg:top-0 lg:z-40 lg:bg-[#2E4365]/90 lg:backdrop-blur-md">
@@ -380,7 +389,7 @@
               JADWAL EVENT
             </h2>
 
-            <div class="bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[4px_4px_0px_#2E4365] overflow-hidden">
+            <div id="booking-calendar-card" class="bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[4px_4px_0px_#2E4365] overflow-hidden">
               <!-- Deep Red Month Header -->
               <div class="bg-[#970A12] px-3 py-2 flex items-center justify-between border-b-2 border-[#2E4365]">
                 <button type="button" id="bcal-prev" aria-label="Bulan sebelumnya"
@@ -441,7 +450,7 @@
             </div>
 
             <!-- UU PDP Privacy Consent -->
-            <label for="input-privacy-consent"
+            <label id="privacy-consent-box" for="input-privacy-consent"
               class="flex items-start gap-3 min-h-[44px] bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md p-3 cursor-pointer select-none">
               <input type="checkbox" id="input-privacy-consent" name="privacy_consent" required
                 class="mt-0.5 w-5 h-5 shrink-0 accent-[#E87F00] border-2 border-[#2E4365] rounded cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#E87F00]" />
@@ -504,7 +513,7 @@
                 <div class="min-w-0 bg-[#F2D595] border-2 border-[#2E4365] rounded-md p-3">
                   <label for="input-start-hour" class="block font-body text-[11px] uppercase text-[#2E4365] mb-1.5">Jam
                     mulai</label>
-                  <div
+                  <div id="start-time-group"
                     class="flex items-center gap-1 min-h-[44px] bg-[#FFFBEF] border-2 border-[#2E4365] rounded px-3 focus-within:ring-2 focus-within:ring-[#E87F00]">
                     <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="input-start-hour"
                       aria-label="Jam mulai (jam)" placeholder="HH"
@@ -520,7 +529,7 @@
                 <div class="min-w-0 bg-[#F2D595] border-2 border-[#2E4365] rounded-md p-3">
                   <label for="input-end-hour" class="block font-body text-[11px] uppercase text-[#2E4365] mb-1.5">Jam
                     selesai</label>
-                  <div
+                  <div id="end-time-group"
                     class="flex items-center gap-1 min-h-[44px] bg-[#FFFBEF] border-2 border-[#2E4365] rounded px-3 focus-within:ring-2 focus-within:ring-[#E87F00]">
                     <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="input-end-hour"
                       aria-label="Jam selesai (jam)" placeholder="HH"
@@ -560,7 +569,7 @@
               JENIS LAYANAN
             </h2>
 
-            <div role="radiogroup" aria-label="Jenis Layanan" class="space-y-3">
+            <div id="service-model-group" role="radiogroup" aria-label="Jenis Layanan" class="space-y-3">
               <label data-service-card="rental" role="radio" aria-checked="false" tabindex="0"
                 class="block min-h-[44px] border-2 border-[#2E4365] bg-[#FFFBEF] hover:bg-[#FFF1C1] rounded-md p-4 cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-[#E87F00]">
                 <input type="radio" name="business_model" value="rental" class="sr-only" />
@@ -602,7 +611,7 @@
                 </button>
               </div>
 
-              <div class="bg-[#FFFBEF] border-2 border-[#2E4365] rounded-b-md rounded-tr-md p-4 md:p-5">
+              <div id="package-selector-box" class="bg-[#FFFBEF] border-2 border-[#2E4365] rounded-b-md rounded-tr-md p-4 md:p-5">
                 <!-- Unlimited Print Grid -->
                 <div data-pkg-panel="unlimited" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <button type="button" data-pkg-card data-pkg-id="1" data-pkg-name="UNLIMITED 2H"
@@ -839,23 +848,6 @@
             class="w-full rounded-full bg-[#E87F00] hover:bg-[#C05700] text-[#2E4365] font-body text-sm uppercase py-3.5 border-2 border-[#2E4365] shadow-[4px_4px_0px_#2E4365] active:translate-y-[2px] active:shadow-[2px_2px_0px_#2E4365] transition-all cursor-pointer">
             Submit Booking
           </button>
-
-          <!-- Validation Warning / Status Card -->
-          <div id="validation-alert" role="status" aria-live="polite"
-            class="hidden bg-[#FFFBEF] border-2 border-[#2E4365] rounded-md shadow-[4px_4px_0px_#2E4365] p-3.5 flex items-start gap-3">
-            <span id="alert-icon"
-              class="w-6 h-6 shrink-0 rounded-full bg-[#F2D595] border-2 border-[#2E4365] flex items-center justify-center font-mono text-xs font-bold text-[#2E4365]">
-              !
-            </span>
-            <div>
-              <p id="alert-title" class="font-display font-extrabold uppercase text-xs md:text-sm text-[#2E4365]">
-                PENGAJUAN BELUM BISA DIKIRIM
-              </p>
-              <p id="alert-desc" class="font-body text-[11px] text-[#2E4365] mt-0.5">
-                Lengkapi field wajib yang ditandai lalu coba lagi.
-              </p>
-            </div>
-          </div>
         </aside>
       </div>
     </form>
@@ -923,7 +915,7 @@
   <script src="js/home-loader.js"></script>
   <script src="js/config.js"></script>
   <script src="js/grain.js"></script>
-  <script src="js/booking.js"></script>
+  <script src="js/booking.js?v=20261212d"></script>
 </body>
 
 </html>

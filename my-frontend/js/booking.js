@@ -75,10 +75,12 @@ function initBookingPage() {
   const calLabel = document.getElementById('bcal-month-label');
   const calPrev = document.getElementById('bcal-prev');
   const calNext = document.getElementById('bcal-next');
+  const calendarCard = document.getElementById('booking-calendar-card');
 
   const inputFullName = document.getElementById('input-full-name');
   const inputWhatsapp = document.getElementById('input-whatsapp');
   const inputPrivacyConsent = document.getElementById('input-privacy-consent');
+  const privacyConsentBox = document.getElementById('privacy-consent-box');
   const inputEventName = document.getElementById('input-event-name');
   const inputEventType = document.getElementById('input-event-type');
   const inputEventDateDisplay = document.getElementById('input-event-date-display');
@@ -87,11 +89,15 @@ function initBookingPage() {
   const inputStartHour = document.getElementById('input-start-hour');
   const inputStartMin = document.getElementById('input-start-min');
   const inputStartTime = document.getElementById('input-start-time');
+  const startTimeGroup = document.getElementById('start-time-group');
   const inputEndHour = document.getElementById('input-end-hour');
   const inputEndMin = document.getElementById('input-end-min');
   const inputEndTime = document.getElementById('input-end-time');
+  const endTimeGroup = document.getElementById('end-time-group');
   const inputGuests = document.getElementById('input-guests');
   const inputPic = document.getElementById('input-pic');
+  const serviceModelGroup = document.getElementById('service-model-group');
+  const packageSelectorBox = document.getElementById('package-selector-box');
   const inputPsSessions = document.getElementById('input-ps-sessions');
   const inputPsSessionsNum = document.getElementById('input-ps-sessions-num');
   const psTooltip = document.getElementById('ps-slider-tooltip');
@@ -115,6 +121,10 @@ function initBookingPage() {
   const alertIcon = document.getElementById('alert-icon');
   const alertTitle = document.getElementById('alert-title');
   const alertDesc = document.getElementById('alert-desc');
+  const alertClose = document.getElementById('alert-close');
+  const BOOKING_TOAST_DISMISS_MS = 3000;
+  let bookingToastTimer = null;
+  let bookingToastRetriggerRaf = null;
 
   const availabilityCache = new Map();
 
@@ -250,6 +260,7 @@ function initBookingPage() {
             localStorage.setItem('portapic_selected_date', dateStr);
           }
           syncDateInputs();
+          if (state.selectedDate) clearErrorForKey('event_date');
           renderCalendar();
           updateSummaryAndProgress();
         });
@@ -310,6 +321,12 @@ function initBookingPage() {
     if (paidWrapper && partnershipWrapper) {
       paidWrapper.classList.toggle('hidden', state.businessModel === 'profit_sharing');
       partnershipWrapper.classList.toggle('hidden', state.businessModel !== 'profit_sharing');
+    }
+    if (state.businessModel) {
+      clearErrorForKey('business_model');
+      if (state.businessModel === 'profit_sharing') {
+        clearErrorForKey('package');
+      }
     }
     updateSummaryAndProgress();
   }
@@ -381,6 +398,10 @@ function initBookingPage() {
       c.classList.toggle('bg-[#FFFBEF]', !active);
       c.classList.toggle('hover:bg-[#FFF1C1]', !active);
     });
+    if (state.packageId) {
+      clearErrorForKey('package');
+      clearErrorForKey('business_model');
+    }
     updateSummaryAndProgress();
   }
 
@@ -973,41 +994,567 @@ function initBookingPage() {
     });
   });
 
-  // ---- Form Submission ----
-  function showAlert(type, title, desc) {
-    if (!validationAlert) return;
-    validationAlert.classList.remove('hidden');
-    alertTitle.textContent = title;
-    alertDesc.textContent = desc;
-    if (type === 'success') {
-      alertIcon.textContent = '✓';
-      alertIcon.className = 'w-6 h-6 shrink-0 rounded-full bg-[#2E4365] border-2 border-[#2E4365] flex items-center justify-center font-mono text-xs font-bold text-[#FFF1C1]';
-    } else {
-      alertIcon.textContent = '!';
-      alertIcon.className = 'w-6 h-6 shrink-0 rounded-full bg-[#F2D595] border-2 border-[#2E4365] flex items-center justify-center font-mono text-xs font-bold text-[#2E4365]';
+  // ---- Field Error Highlights, Scroll-to-First-Error & Auto-Clear ----
+  let activeToastIsFieldValidation = false;
+
+  function prefersReducedMotionNow() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function safeFocusNoScroll(el) {
+    if (!el || typeof el.focus !== 'function') return;
+    try {
+      el.focus({ preventScroll: true });
+    } catch (_) {
+      el.focus();
     }
   }
 
+  function clearElementError(el) {
+    if (!el) return;
+    el.classList.remove('is-field-error', 'is-group-error', 'is-field-shake');
+    el.removeAttribute('aria-invalid');
+  }
+
+  function clearAllFieldErrors() {
+    form.querySelectorAll('.is-field-error, .is-group-error, .is-field-shake, [aria-invalid="true"]').forEach((el) => {
+      clearElementError(el);
+    });
+  }
+
+  function hasRemainingFieldErrors() {
+    return Boolean(form.querySelector('.is-field-error, .is-group-error'));
+  }
+
+  function maybeDismissValidationToast() {
+    if (activeToastIsFieldValidation && !hasRemainingFieldErrors()) {
+      hideAlert();
+    }
+  }
+
+  function clearErrorForKey(key) {
+    switch (key) {
+      case 'event_date':
+        clearElementError(calendarCard);
+        clearElementError(inputEventDateDisplay);
+        break;
+      case 'full_name':
+        clearElementError(inputFullName);
+        break;
+      case 'whatsapp':
+        clearElementError(inputWhatsapp);
+        break;
+      case 'privacy_consent':
+        clearElementError(privacyConsentBox);
+        clearElementError(inputPrivacyConsent);
+        break;
+      case 'event_name':
+        clearElementError(inputEventName);
+        break;
+      case 'event_type':
+        clearElementError(inputEventType);
+        break;
+      case 'location':
+        clearElementError(inputLocation);
+        break;
+      case 'start_time':
+        clearElementError(startTimeGroup);
+        clearElementError(inputStartHour);
+        clearElementError(inputStartMin);
+        if (inputStartTime && inputEndTime && inputStartTime.value && inputEndTime.value && inputEndTime.value > inputStartTime.value) {
+          clearElementError(endTimeGroup);
+          clearElementError(inputEndHour);
+          clearElementError(inputEndMin);
+        }
+        break;
+      case 'end_time':
+        clearElementError(endTimeGroup);
+        clearElementError(inputEndHour);
+        clearElementError(inputEndMin);
+        if (inputStartTime && inputEndTime && inputStartTime.value && inputEndTime.value && inputEndTime.value > inputStartTime.value) {
+          clearElementError(startTimeGroup);
+          clearElementError(inputStartHour);
+          clearElementError(inputStartMin);
+        }
+        break;
+      case 'guests':
+        clearElementError(inputGuests);
+        break;
+      case 'pic':
+        clearElementError(inputPic);
+        break;
+      case 'business_model':
+        clearElementError(serviceModelGroup);
+        serviceCards.forEach((card) => clearElementError(card));
+        break;
+      case 'package':
+        clearElementError(packageSelectorBox);
+        break;
+      default:
+        break;
+    }
+    maybeDismissValidationToast();
+  }
+
+  function getFirstAvailableCalendarBtn() {
+    if (!calGrid) return calNext || calPrev || null;
+    return calGrid.querySelector('button:not(:disabled)') || calNext || calPrev || null;
+  }
+
+  function getFirstVisiblePkgCard() {
+    const activePanel = pkgPanels.find((p) => !p.classList.contains('hidden'));
+    if (activePanel) {
+      const btn = activePanel.querySelector('[data-pkg-card]');
+      if (btn) return btn;
+    }
+    return pkgCards[0] || null;
+  }
+
+  function triggerShake(el) {
+    if (!el || prefersReducedMotionNow()) return;
+    el.classList.remove('is-field-shake');
+    void el.offsetWidth;
+    el.classList.add('is-field-shake');
+    el.addEventListener(
+      'animationend',
+      () => {
+        el.classList.remove('is-field-shake');
+      },
+      { once: true }
+    );
+  }
+
+  function applyFieldErrors(errors) {
+    clearAllFieldErrors();
+    if (!Array.isArray(errors) || !errors.length) return;
+
+    const shakenEls = new Set();
+    errors.forEach((err) => {
+      (err.fieldEls || []).forEach((el) => {
+        if (!el) return;
+        el.classList.add('is-field-error');
+        el.setAttribute('aria-invalid', 'true');
+        if (!shakenEls.has(el)) {
+          shakenEls.add(el);
+          triggerShake(el);
+        }
+      });
+      (err.groupEls || []).forEach((el) => {
+        if (!el) return;
+        el.classList.add('is-group-error');
+        if (!shakenEls.has(el)) {
+          shakenEls.add(el);
+          triggerShake(el);
+        }
+      });
+      (err.ariaInvalidEls || []).forEach((el) => {
+        if (el) el.setAttribute('aria-invalid', 'true');
+      });
+    });
+
+    const first = errors[0];
+    if (first && first.scrollTarget) {
+      first.scrollTarget.scrollIntoView({
+        behavior: prefersReducedMotionNow() ? 'auto' : 'smooth',
+        block: 'center',
+      });
+    }
+    if (first && first.focusTarget) {
+      safeFocusNoScroll(first.focusTarget);
+    }
+  }
+
+  function buildErrorDescriptor(key, customTitle, customDesc) {
+    switch (key) {
+      case 'event_date':
+        return {
+          key,
+          fieldEls: [inputEventDateDisplay],
+          groupEls: [calendarCard],
+          ariaInvalidEls: [inputEventDateDisplay],
+          scrollTarget: calendarCard || inputEventDateDisplay,
+          focusTarget: getFirstAvailableCalendarBtn(),
+          toastTitle: customTitle || 'TANGGAL ACARA BELUM DIPILIH',
+          toastDesc: customDesc || 'Pilih tanggal acara yang tersedia di kalender terlebih dahulu.',
+        };
+      case 'full_name':
+        return {
+          key,
+          fieldEls: [inputFullName],
+          scrollTarget: inputFullName,
+          focusTarget: inputFullName,
+          toastTitle: customTitle || 'NAMA LENGKAP WAJIB DIISI',
+          toastDesc: customDesc || 'Isi nama lengkap pemesan sebelum mengirim booking.',
+        };
+      case 'whatsapp':
+        return {
+          key,
+          fieldEls: [inputWhatsapp],
+          scrollTarget: inputWhatsapp,
+          focusTarget: inputWhatsapp,
+          toastTitle: customTitle || 'NOMOR WHATSAPP TIDAK VALID',
+          toastDesc: customDesc || 'Masukkan nomor WhatsApp aktif minimal 8 digit.',
+        };
+      case 'privacy_consent':
+        return {
+          key,
+          groupEls: [privacyConsentBox],
+          ariaInvalidEls: [inputPrivacyConsent],
+          scrollTarget: privacyConsentBox || inputPrivacyConsent,
+          focusTarget: inputPrivacyConsent,
+          toastTitle: customTitle || 'PERSETUJUAN DATA DIPERLUKAN',
+          toastDesc: customDesc || 'Centang persetujuan penggunaan data di bagian Identitas Pemesan sebelum mengirim booking.',
+        };
+      case 'event_name':
+        return {
+          key,
+          fieldEls: [inputEventName],
+          scrollTarget: inputEventName,
+          focusTarget: inputEventName,
+          toastTitle: customTitle || 'NAMA ACARA WAJIB DIISI',
+          toastDesc: customDesc || 'Lengkapi nama acara di bagian Informasi Acara.',
+        };
+      case 'event_type':
+        return {
+          key,
+          fieldEls: [inputEventType],
+          scrollTarget: inputEventType,
+          focusTarget: inputEventType,
+          toastTitle: customTitle || 'JENIS ACARA BELUM DIPILIH',
+          toastDesc: customDesc || 'Pilih jenis acara pada dropdown Informasi Acara.',
+        };
+      case 'location':
+        return {
+          key,
+          fieldEls: [inputLocation],
+          scrollTarget: inputLocation,
+          focusTarget: inputLocation,
+          toastTitle: customTitle || 'LOKASI ACARA WAJIB DIISI',
+          toastDesc: customDesc || 'Masukkan alamat atau nama venue acara.',
+        };
+      case 'start_time':
+        return {
+          key,
+          groupEls: [startTimeGroup],
+          ariaInvalidEls: [inputStartHour, inputStartMin],
+          scrollTarget: startTimeGroup || inputStartHour,
+          focusTarget: inputStartHour && inputStartHour.value.length === 2 ? inputStartMin : inputStartHour,
+          toastTitle: customTitle || 'JAM MULAI BELUM LENGKAP',
+          toastDesc: customDesc || 'Isi jam dan menit mulai acara (format HH:MM).',
+        };
+      case 'end_time':
+        return {
+          key,
+          groupEls: [endTimeGroup],
+          ariaInvalidEls: [inputEndHour, inputEndMin],
+          scrollTarget: endTimeGroup || inputEndHour,
+          focusTarget: inputEndHour && inputEndHour.value.length === 2 ? inputEndMin : inputEndHour,
+          toastTitle: customTitle || 'JAM SELESAI BELUM LENGKAP',
+          toastDesc: customDesc || 'Isi jam dan menit selesai acara (format HH:MM).',
+        };
+      case 'time_range':
+        return {
+          key: 'end_time',
+          groupEls: [endTimeGroup],
+          ariaInvalidEls: [inputEndHour, inputEndMin],
+          scrollTarget: endTimeGroup || inputEndHour,
+          focusTarget: inputEndHour,
+          toastTitle: customTitle || 'JAM ACARA TIDAK VALID',
+          toastDesc: customDesc || 'Jam selesai harus lebih akhir daripada jam mulai.',
+        };
+      case 'guests':
+        return {
+          key,
+          fieldEls: [inputGuests],
+          scrollTarget: inputGuests,
+          focusTarget: inputGuests,
+          toastTitle: customTitle || 'PERKIRAAN PENGUNJUNG WAJIB DIISI',
+          toastDesc: customDesc || 'Masukkan perkiraan jumlah pengunjung (minimal 1 orang).',
+        };
+      case 'pic':
+        return {
+          key,
+          fieldEls: [inputPic],
+          scrollTarget: inputPic,
+          focusTarget: inputPic,
+          toastTitle: customTitle || 'KONTAK PIC WAJIB DIISI',
+          toastDesc: customDesc || 'Isi nama dan kontak person (PIC) acara.',
+        };
+      case 'business_model':
+        return {
+          key,
+          groupEls: serviceCards,
+          ariaInvalidEls: [serviceModelGroup],
+          scrollTarget: serviceModelGroup || serviceCards[0],
+          focusTarget: serviceCards[0] || null,
+          toastTitle: customTitle || 'JENIS LAYANAN BELUM DIPILIH',
+          toastDesc: customDesc || 'Pilih Paket Reguler atau Partnership / Sharing Profit.',
+        };
+      case 'package':
+        return {
+          key,
+          groupEls: [packageSelectorBox],
+          ariaInvalidEls: [packageSelectorBox],
+          scrollTarget: packageSelectorBox || paidWrapper,
+          focusTarget: getFirstVisiblePkgCard(),
+          toastTitle: customTitle || 'PAKET BELUM DIPILIH',
+          toastDesc: customDesc || 'Pilih salah satu paket Unlimited Print atau Quota Print.',
+        };
+      default:
+        return null;
+    }
+  }
+
+  function collectValidationErrors() {
+    const errors = [];
+    if (!state.selectedDate) {
+      errors.push(buildErrorDescriptor('event_date'));
+    }
+    if (!inputFullName || !inputFullName.value.trim()) {
+      errors.push(buildErrorDescriptor('full_name'));
+    }
+    const waDigits = inputWhatsapp ? inputWhatsapp.value.replace(/\D/g, '') : '';
+    if (waDigits.length < 8) {
+      errors.push(
+        buildErrorDescriptor(
+          'whatsapp',
+          waDigits.length === 0 ? 'NOMOR WHATSAPP WAJIB DIISI' : 'NOMOR WHATSAPP TIDAK VALID',
+          waDigits.length === 0
+            ? 'Isi nomor WhatsApp aktif untuk konfirmasi booking.'
+            : 'Masukkan nomor WhatsApp aktif minimal 8 digit.'
+        )
+      );
+    }
+    if (inputPrivacyConsent && !inputPrivacyConsent.checked) {
+      errors.push(buildErrorDescriptor('privacy_consent'));
+    }
+    if (!inputEventName || !inputEventName.value.trim()) {
+      errors.push(buildErrorDescriptor('event_name'));
+    }
+    if (!inputEventType || !inputEventType.value) {
+      errors.push(buildErrorDescriptor('event_type'));
+    }
+    if (!inputLocation || !inputLocation.value.trim()) {
+      errors.push(buildErrorDescriptor('location'));
+    }
+    const hasStart = Boolean(inputStartTime && inputStartTime.value);
+    const hasEnd = Boolean(inputEndTime && inputEndTime.value);
+    if (!hasStart) {
+      errors.push(buildErrorDescriptor('start_time'));
+    }
+    if (!hasEnd) {
+      errors.push(buildErrorDescriptor('end_time'));
+    } else if (hasStart && inputEndTime.value <= inputStartTime.value) {
+      errors.push(buildErrorDescriptor('time_range'));
+    }
+    if (!inputGuests || !inputGuests.value.trim() || Number(inputGuests.value) <= 0) {
+      errors.push(buildErrorDescriptor('guests'));
+    }
+    if (!inputPic || !inputPic.value.trim()) {
+      errors.push(buildErrorDescriptor('pic'));
+    }
+    if (!state.businessModel) {
+      errors.push(buildErrorDescriptor('business_model'));
+    }
+    if (state.businessModel !== 'profit_sharing' && !state.packageId) {
+      errors.push(buildErrorDescriptor('package'));
+    }
+    return errors.filter(Boolean);
+  }
+
+  function mapServerErrorToTargets(status, message, fieldHint) {
+    const text = `${String(fieldHint || '')} ${String(message || '')}`.toLowerCase();
+    if (status === 409 || /tanggal|diblokir|penuh|slot|event_date/.test(text)) {
+      return [buildErrorDescriptor('event_date')].filter(Boolean);
+    }
+    if (/persetujuan|consent|privacy/.test(text)) {
+      return [buildErrorDescriptor('privacy_consent')].filter(Boolean);
+    }
+    if (/whatsapp|wa\b|nomor/.test(text)) {
+      return [buildErrorDescriptor('whatsapp')].filter(Boolean);
+    }
+    if (/nama lengkap|customer_name|full_name/.test(text)) {
+      return [buildErrorDescriptor('full_name')].filter(Boolean);
+    }
+    if (/nama acara|event_name/.test(text)) {
+      return [buildErrorDescriptor('event_name')].filter(Boolean);
+    }
+    if (/jenis acara|event_type/.test(text)) {
+      return [buildErrorDescriptor('event_type')].filter(Boolean);
+    }
+    if (/lokasi|venue|location/.test(text)) {
+      return [buildErrorDescriptor('location')].filter(Boolean);
+    }
+    if (/jam selesai|end_time|lebih akhir/.test(text)) {
+      return [buildErrorDescriptor('time_range')].filter(Boolean);
+    }
+    if (/jam mulai|start_time|hh:mm/.test(text)) {
+      return [buildErrorDescriptor('start_time')].filter(Boolean);
+    }
+    if (/pengunjung|guests/.test(text)) {
+      return [buildErrorDescriptor('guests')].filter(Boolean);
+    }
+    if (/pic|kontak/.test(text)) {
+      return [buildErrorDescriptor('pic')].filter(Boolean);
+    }
+    if (/layanan|service_type|business_model/.test(text)) {
+      return [buildErrorDescriptor('business_model')].filter(Boolean);
+    }
+    if (/paket|package/.test(text)) {
+      return [buildErrorDescriptor('package')].filter(Boolean);
+    }
+    return [];
+  }
+
+  // Auto-clear field/group highlights the moment the user edits a highlighted field
+  function handleFormFieldInteraction(e) {
+    const target = e.target;
+    if (!target || !target.id) return;
+    switch (target.id) {
+      case 'input-full-name':
+        clearErrorForKey('full_name');
+        break;
+      case 'input-whatsapp':
+        clearErrorForKey('whatsapp');
+        break;
+      case 'input-privacy-consent':
+        if (target.checked) clearErrorForKey('privacy_consent');
+        break;
+      case 'input-event-name':
+        clearErrorForKey('event_name');
+        break;
+      case 'input-event-type':
+        clearErrorForKey('event_type');
+        break;
+      case 'input-location':
+        clearErrorForKey('location');
+        break;
+      case 'input-start-hour':
+      case 'input-start-min':
+        clearErrorForKey('start_time');
+        break;
+      case 'input-end-hour':
+      case 'input-end-min':
+        clearErrorForKey('end_time');
+        break;
+      case 'input-guests':
+        clearErrorForKey('guests');
+        break;
+      case 'input-pic':
+        clearErrorForKey('pic');
+        break;
+      default:
+        break;
+    }
+  }
+  form.addEventListener('input', handleFormFieldInteraction);
+  form.addEventListener('change', handleFormFieldInteraction);
+
+  // ---- Form Submission & Fixed Top-Center Toast ----
+  function clearBookingToastTimers() {
+    if (bookingToastTimer) {
+      clearTimeout(bookingToastTimer);
+      bookingToastTimer = null;
+    }
+    if (bookingToastRetriggerRaf) {
+      cancelAnimationFrame(bookingToastRetriggerRaf);
+      bookingToastRetriggerRaf = null;
+    }
+  }
+
+  function hideAlert() {
+    clearBookingToastTimers();
+    activeToastIsFieldValidation = false;
+    if (!validationAlert) return;
+    validationAlert.classList.remove('is-visible', 'is-retrigger');
+    validationAlert.setAttribute('aria-hidden', 'true');
+  }
+
+  function scheduleAlertDismiss(delayMs) {
+    if (bookingToastTimer) clearTimeout(bookingToastTimer);
+    bookingToastTimer = setTimeout(() => {
+      hideAlert();
+    }, delayMs);
+  }
+
+  function showAlert(type, title, desc, options) {
+    if (!validationAlert) return;
+    clearBookingToastTimers();
+    activeToastIsFieldValidation = Boolean(options && options.fromValidation);
+
+    const wasVisible = validationAlert.classList.contains('is-visible');
+    if (alertTitle) alertTitle.textContent = title || '';
+    if (alertDesc) alertDesc.textContent = desc || '';
+
+    validationAlert.classList.remove('is-error', 'is-success');
+    if (type === 'success') {
+      validationAlert.classList.add('is-success');
+      if (alertIcon) alertIcon.textContent = '✓';
+    } else if (type === 'error') {
+      validationAlert.classList.add('is-error');
+      if (alertIcon) alertIcon.textContent = '!';
+    } else {
+      if (alertIcon) alertIcon.textContent = '!';
+    }
+
+    validationAlert.setAttribute('aria-hidden', 'false');
+
+    if (wasVisible) {
+      validationAlert.classList.add('is-retrigger');
+      bookingToastRetriggerRaf = requestAnimationFrame(() => {
+        bookingToastRetriggerRaf = requestAnimationFrame(() => {
+          validationAlert.classList.remove('is-retrigger');
+          bookingToastRetriggerRaf = null;
+        });
+      });
+    } else {
+      validationAlert.classList.add('is-visible');
+    }
+
+    scheduleAlertDismiss(BOOKING_TOAST_DISMISS_MS);
+  }
+
+  if (validationAlert) {
+    validationAlert.addEventListener('pointerenter', () => {
+      if (bookingToastTimer) {
+        clearTimeout(bookingToastTimer);
+        bookingToastTimer = null;
+      }
+    });
+    validationAlert.addEventListener('pointerleave', () => {
+      if (validationAlert.classList.contains('is-visible')) {
+        scheduleAlertDismiss(1200);
+      }
+    });
+    validationAlert.addEventListener('click', () => {
+      hideAlert();
+    });
+  }
+
+  if (alertClose) {
+    alertClose.addEventListener('click', (e) => {
+      e.stopPropagation();
+      hideAlert();
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && validationAlert && validationAlert.classList.contains('is-visible')) {
+      hideAlert();
+    }
+  });
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (inputPrivacyConsent && !inputPrivacyConsent.checked) {
-      showAlert(
-        'error',
-        'PERSETUJUAN DATA DIPERLUKAN',
-        'Centang persetujuan penggunaan data di bagian Identitas Pemesan sebelum mengirim booking.'
-      );
-      inputPrivacyConsent.focus();
+    const validationErrors = collectValidationErrors();
+    if (validationErrors.length > 0) {
+      applyFieldErrors(validationErrors);
+      const firstError = validationErrors[0];
+      showAlert('warning', firstError.toastTitle, firstError.toastDesc, { fromValidation: true });
       return;
     }
-    const completion = getStepCompletion();
-    if (!completion[6]) {
-      showAlert('error', 'PENGAJUAN BELUM BISA DIKIRIM', 'Lengkapi field wajib yang ditandai lalu coba lagi.');
-      return;
-    }
-    if (inputEndTime.value <= inputStartTime.value) {
-      showAlert('error', 'JAM ACARA TIDAK VALID', 'Jam selesai harus lebih akhir daripada jam mulai.');
-      return;
-    }
+    clearAllFieldErrors();
+    hideAlert();
 
     const baseUrl = window.PORTAPIC_CONFIG && window.PORTAPIC_CONFIG.API_BASE_URL;
     const submitBtn = document.getElementById('submit-booking-btn');
@@ -1194,7 +1741,13 @@ function initBookingPage() {
 
     if (!apiResult.ok) {
       closeLoader();
-      showAlert('error', 'PENGAJUAN GAGAL', (apiResult.data && apiResult.data.message) || 'Periksa kembali data booking Anda.');
+      const serverMsg = (apiResult.data && apiResult.data.message) || 'Periksa kembali data booking Anda.';
+      const serverField = apiResult.data && apiResult.data.field;
+      const mappedTargets = mapServerErrorToTargets(apiResult.status, serverMsg, serverField);
+      if (mappedTargets.length > 0) {
+        applyFieldErrors(mappedTargets);
+      }
+      showAlert('error', 'PENGAJUAN GAGAL', serverMsg, { fromValidation: mappedTargets.length > 0 });
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.classList.remove('opacity-70', 'cursor-wait');

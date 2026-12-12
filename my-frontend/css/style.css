@@ -546,3 +546,311 @@
     display: none;
   }
 }
+
+/* ================= CUSTOM FRAME FIXED TOP-CENTER ERROR TOAST ================= */
+.cf-error-toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  z-index: 9999;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.625rem 0.9rem;
+  border-radius: 10px;
+  background-color: #FFF4D2;
+  border: 2px solid #970A12;
+  color: #970A12;
+  box-shadow: 3px 3px 0px #2E4365;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, -16px) scale(0.97);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease,
+    visibility 0s linear 0.22s;
+}
+
+.cf-error-toast.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, 0) scale(1);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease,
+    visibility 0s linear 0s;
+}
+
+.cf-error-toast.is-retrigger {
+  transform: translate(-50%, -6px) scale(0.985);
+  transition: transform 0.08s ease;
+}
+
+.cf-error-toast-msg {
+  word-break: break-word;
+}
+
+.cf-error-toast-close {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1.5px solid #970A12;
+  border-radius: 6px;
+  background-color: #FFFBEF;
+  color: #970A12;
+  font-family: 'Space Mono', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.cf-error-toast-close:hover,
+.cf-error-toast-close:focus-visible {
+  background-color: #970A12;
+  color: #FFFBEF;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-error-toast,
+  .cf-error-toast.is-visible,
+  .cf-error-toast.is-retrigger {
+    transform: translate(-50%, 0);
+    transition: opacity 0.15s ease, visibility 0s linear 0.15s;
+  }
+
+  .cf-error-toast.is-visible {
+    transition: opacity 0.15s ease, visibility 0s linear 0s;
+  }
+}
+
+/* ================= BOOKING FIXED TOP-CENTER VALIDATION / ERROR TOAST ================= */
+.booking-toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  z-index: 9999;
+  width: max-content;
+  max-width: min(440px, calc(100vw - 32px));
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 10px;
+  background-color: #FFFBEF;
+  border: 2px solid #2E4365;
+  color: #2E4365;
+  box-shadow: 3px 3px 0px #2E4365;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, -16px) scale(0.97);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease,
+    visibility 0s linear 0.22s;
+}
+
+.booking-toast.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, 0) scale(1);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease,
+    visibility 0s linear 0s;
+}
+
+.booking-toast.is-retrigger {
+  transform: translate(-50%, -6px) scale(0.985);
+  transition: transform 0.08s ease;
+}
+
+.booking-toast-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  border-radius: 9999px;
+  background-color: #F4C15D;
+  border: 2px solid #2E4365;
+  color: #2E4365;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.booking-toast-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.booking-toast-title {
+  margin: 0;
+  font-family: 'Phudu', sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  color: #2E4365;
+}
+
+.booking-toast-desc {
+  margin: 0.2rem 0 0;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 400;
+  line-height: 1.45;
+  color: #2E4365;
+  word-break: break-word;
+}
+
+.booking-toast-close {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  margin-top: 1px;
+  border: 1.5px solid #2E4365;
+  border-radius: 6px;
+  background-color: #FFF1C1;
+  color: #2E4365;
+  font-family: 'Space Mono', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.booking-toast-close:hover,
+.booking-toast-close:focus-visible {
+  background-color: #2E4365;
+  color: #FFFBEF;
+}
+
+/* Error variant (API / network / slot-conflict failures) */
+.booking-toast.is-error {
+  border-color: #970A12;
+  box-shadow: 3px 3px 0px #970A12;
+}
+
+.booking-toast.is-error .booking-toast-icon {
+  background-color: #970A12;
+  border-color: #970A12;
+  color: #FFFBEF;
+}
+
+.booking-toast.is-error .booking-toast-title {
+  color: #970A12;
+}
+
+.booking-toast.is-error .booking-toast-close {
+  border-color: #970A12;
+  background-color: #FFF4D2;
+  color: #970A12;
+}
+
+.booking-toast.is-error .booking-toast-close:hover,
+.booking-toast.is-error .booking-toast-close:focus-visible {
+  background-color: #970A12;
+  color: #FFFBEF;
+}
+
+/* Success variant */
+.booking-toast.is-success .booking-toast-icon {
+  background-color: #2E4365;
+  border-color: #2E4365;
+  color: #FFF1C1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booking-toast,
+  .booking-toast.is-visible,
+  .booking-toast.is-retrigger {
+    transform: translate(-50%, 0);
+    transition: opacity 0.15s ease, visibility 0s linear 0.15s;
+  }
+
+  .booking-toast.is-visible {
+    transition: opacity 0.15s ease, visibility 0s linear 0s;
+  }
+}
+
+/* ================= BOOKING FIELD ERROR HIGHLIGHTS & SHAKE ================= */
+#booking-form input,
+#booking-form select,
+#booking-form textarea,
+#booking-calendar-card,
+#privacy-consent-box,
+#start-time-group,
+#end-time-group,
+#service-model-group,
+#service-model-group [data-service-card],
+#package-selector-box {
+  scroll-margin-top: 120px;
+}
+
+#booking-form .is-field-error {
+  border-color: #B91C1C !important;
+  background-color: #FFF5F5 !important;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.22);
+}
+
+#booking-form .is-group-error {
+  border-color: #B91C1C !important;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.22);
+}
+
+#booking-calendar-card.is-group-error {
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.22), 4px 4px 0px #2E4365;
+}
+
+#privacy-consent-box.is-group-error,
+#start-time-group.is-group-error,
+#end-time-group.is-group-error {
+  background-color: #FFF5F5 !important;
+}
+
+@keyframes field-error-shake {
+  0%   { transform: translateX(0); }
+  20%  { transform: translateX(-5px); }
+  42%  { transform: translateX(5px); }
+  64%  { transform: translateX(-3px); }
+  82%  { transform: translateX(3px); }
+  100% { transform: translateX(0); }
+}
+
+#booking-form .is-field-shake {
+  animation: field-error-shake 320ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #booking-form .is-field-shake {
+    animation: none;
+  }
+}

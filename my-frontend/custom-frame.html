@@ -120,6 +120,7 @@
       border-radius: 9999px;
     }
   </style>
+  <link rel="stylesheet" href="css/style.css?v=20261212" />
   <link rel="stylesheet" href="css/home-loader.css" />
 </head>
 
@@ -147,6 +148,11 @@
         <div id="home-fizz-bar" class="h-full rounded-full bg-[#E87F00]" style="width: 0%;"></div>
       </div>
     </div>
+  </div>
+  <!-- Fixed Top-Center Error Toast Notification -->
+  <div id="cf-upload-toast" class="cf-error-toast" role="alert" aria-live="assertive" aria-hidden="true">
+    <span id="cf-upload-toast-msg" class="cf-error-toast-msg"></span>
+    <button type="button" id="cf-upload-toast-close" class="cf-error-toast-close" aria-label="Tutup notifikasi">×</button>
   </div>
   <!-- Top Header Bar -->
   <header class="shrink-0 w-full max-w-6xl mx-auto px-6 md:px-8 py-4 flex items-center justify-between gap-3">
@@ -540,11 +546,6 @@
             <div id="cf-ref-preview-list" class="hidden space-y-2"></div>
           </div>
 
-          <!-- Upload Toast Notification -->
-          <div id="cf-upload-toast" role="status" aria-live="polite"
-            class="hidden bg-[#FFF1C1] border-2 border-[#970A12] text-[#970A12] rounded-md px-3 py-2 font-mono text-[11px] font-bold">
-          </div>
-
           <!-- Bottom Action Row (Single Save CTA on bottom-right) -->
           <div class="pt-3 border-t-2 border-[#2E4365]/20 flex justify-end">
             <button type="button" id="btn-save-custom-frame"
@@ -563,7 +564,7 @@
   <script src="js/home-loader.js"></script>
   <script src="js/config.js"></script>
   <script src="js/grain.js"></script>
-  <script src="js/custom-frame.js?v=20261212"></script>
+  <script src="js/custom-frame.js?v=20261212b"></script>
 </body>
 
 </html>

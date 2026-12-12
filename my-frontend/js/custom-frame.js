@@ -74,6 +74,8 @@ function initCustomFrameBuilder() {
   const elRefStatus = document.getElementById('cf-ref-upload-status');
   const elRefPreviewList = document.getElementById('cf-ref-preview-list');
   const elUploadToast = document.getElementById('cf-upload-toast');
+  const elUploadToastMsg = document.getElementById('cf-upload-toast-msg');
+  const elUploadToastClose = document.getElementById('cf-upload-toast-close');
   const elLayoutWrap = document.getElementById('cf-layout-wrap');
   const elLayoutOptions = document.getElementById('cf-layout-options');
 
@@ -590,18 +592,92 @@ function initCustomFrameBuilder() {
     });
   });
 
-  // Cloud upload helper
+  // Cloud upload & fixed top-center error toast helper (3s auto-dismiss, pause on hover, click to dismiss)
   const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+  const TOAST_AUTO_DISMISS_MS = 3000;
+  const TOAST_RESUME_DISMISS_MS = 1200;
   let toastTimer = null;
+  let toastRetriggerRaf = null;
+  let toastHovered = false;
 
-  function showUploadToast(message) {
+  function clearToastTimers() {
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    if (toastRetriggerRaf !== null) {
+      cancelAnimationFrame(toastRetriggerRaf);
+      toastRetriggerRaf = null;
+    }
+  }
+
+  function hideCustomFrameError() {
+    clearToastTimers();
+    toastHovered = false;
     if (!elUploadToast) return;
-    elUploadToast.textContent = message;
-    elUploadToast.classList.remove('hidden');
+    elUploadToast.classList.remove('is-visible', 'is-retrigger');
+    elUploadToast.setAttribute('aria-hidden', 'true');
+  }
+
+  function scheduleToastDismiss(delayMs) {
     if (toastTimer) clearTimeout(toastTimer);
+    if (toastHovered) return;
     toastTimer = setTimeout(() => {
-      elUploadToast.classList.add('hidden');
-    }, 5000);
+      hideCustomFrameError();
+    }, delayMs);
+  }
+
+  function showCustomFrameError(message) {
+    if (!elUploadToast) return;
+    clearToastTimers();
+
+    const textTarget = elUploadToastMsg || elUploadToast;
+    textTarget.textContent = String(message || 'Terjadi kesalahan.');
+
+    const alreadyVisible = elUploadToast.classList.contains('is-visible');
+    elUploadToast.setAttribute('aria-hidden', 'false');
+
+    if (alreadyVisible) {
+      elUploadToast.classList.add('is-retrigger');
+      toastRetriggerRaf = requestAnimationFrame(() => {
+        toastRetriggerRaf = requestAnimationFrame(() => {
+          toastRetriggerRaf = null;
+          elUploadToast.classList.remove('is-retrigger');
+        });
+      });
+    } else {
+      elUploadToast.classList.add('is-visible');
+    }
+
+    scheduleToastDismiss(TOAST_AUTO_DISMISS_MS);
+  }
+
+  if (elUploadToast) {
+    elUploadToast.addEventListener('pointerenter', () => {
+      toastHovered = true;
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+        toastTimer = null;
+      }
+    });
+
+    elUploadToast.addEventListener('pointerleave', () => {
+      toastHovered = false;
+      if (elUploadToast.classList.contains('is-visible')) {
+        scheduleToastDismiss(TOAST_RESUME_DISMISS_MS);
+      }
+    });
+
+    elUploadToast.addEventListener('click', () => {
+      hideCustomFrameError();
+    });
+  }
+
+  if (elUploadToastClose) {
+    elUploadToastClose.addEventListener('click', (e) => {
+      e.stopPropagation();
+      hideCustomFrameError();
+    });
   }
 
   async function uploadToCloud(file, kind) {
@@ -637,10 +713,12 @@ function initCustomFrameBuilder() {
       if (!file) return;
 
       if (file.size > MAX_UPLOAD_BYTES) {
-        showUploadToast('Ukuran logo melebihi batas maksimal 5 MB.');
+        showCustomFrameError('Ukuran logo melebihi batas maksimal 5 MB.');
         elLogoFile.value = '';
         return;
       }
+
+      hideCustomFrameError();
 
       const reader = new FileReader();
       reader.onload = () => {
@@ -664,7 +742,7 @@ function initCustomFrameBuilder() {
       } catch (err) {
         state.logoUrl = '';
         if (elLogoStatus) elLogoStatus.classList.add('hidden');
-        showUploadToast(`Upload logo gagal: ${err.message}`);
+        showCustomFrameError(`Upload logo gagal: ${err.message}`);
       }
     });
   }
@@ -675,6 +753,7 @@ function initCustomFrameBuilder() {
       if (elLogoFile) elLogoFile.value = '';
       btnRemoveLogo.classList.add('hidden');
       if (elLogoStatus) elLogoStatus.classList.add('hidden');
+      hideCustomFrameError();
       renderPreview();
     });
   }
@@ -785,9 +864,10 @@ function initCustomFrameBuilder() {
 
       for (const file of picked) {
         if (file.size > MAX_UPLOAD_BYTES) {
-          showUploadToast(`"${file.name}" melebihi batas maksimal 5 MB.`);
+          showCustomFrameError(`"${file.name}" melebihi batas maksimal 5 MB.`);
           continue;
         }
+        hideCustomFrameError();
         const entry = { name: file.name, dataUrl: '', url: '', uploading: true };
         state.refFiles.push(entry);
         syncRefPreview();
@@ -812,7 +892,7 @@ function initCustomFrameBuilder() {
         } catch (err) {
           entry.uploading = false;
           syncRefPreview();
-          showUploadToast(`Upload "${file.name}" gagal: ${err.message}`);
+          showCustomFrameError(`Upload "${file.name}" gagal: ${err.message}`);
         }
       }
 
@@ -836,6 +916,7 @@ function initCustomFrameBuilder() {
       if (elLogoFile) elLogoFile.value = '';
       if (elRefFile) elRefFile.value = '';
       if (elRefFilename) elRefFilename.textContent = 'PNG, JPG, atau PDF (opsional)';
+      hideCustomFrameError();
       hydrateInputs();
     });
   }
@@ -844,6 +925,7 @@ function initCustomFrameBuilder() {
   const saveBtn = document.getElementById('btn-save-custom-frame');
   if (saveBtn) {
     saveBtn.addEventListener('click', () => {
+      hideCustomFrameError();
       const formatLabel = state.format === '2R' ? 'Strip 2×6' : 'Postcard 4×6';
       const orientLabel = state.orientation === 'portrait' ? 'Portrait' : 'Landscape';
       const summary = `${formatLabel} • ${orientLabel} • ${state.photoCount} Foto • ${state.bgColorName}`;
