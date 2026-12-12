@@ -124,12 +124,15 @@ dist
 # Vercel
 .vercel
 
-# Additional env files (keeps .env.example tracked)
-.env*.local
+# Additional env files & accidental DB backups (keeps .env.example tracked)
+.env*
 !.env.example
+*.dump
+*.bak
+*.sql.gz
+backup*.sql
 
 # macOS
 .DS_Store
 
 # End of https://mrkandreev.name/snippets/gitignore-generator/#Node
-.env*

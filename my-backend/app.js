@@ -9,35 +9,38 @@ const { notFoundHandler, errorHandler } = require('./src/middleware/errorHandler
 
 const isProduction = nodeEnv === 'production' || Boolean(process.env.VERCEL);
 
-const configuredOrigins = [
-  process.env.FRONTEND_ORIGIN || '',
-  process.env.ALLOWED_ORIGINS || '',
-  isProduction ? 'https://portapic.id,https://www.portapic.id,https://portapic-website.vercel.app' : '',
-]
-  .join(',')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter(Boolean);
-
-function isOriginAllowed(origin, req) {
-  if (!origin) return true;
-  if (configuredOrigins.includes(origin)) return true;
-
-  // Always allow same-origin requests (e.g. production custom domain or Vercel preview URLs)
+function normalizeOrigin(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
   try {
-    const originHost = new URL(origin).host.toLowerCase();
-    const requestHost = String(req.get('x-forwarded-host') || req.get('host') || '')
-      .split(',')[0]
-      .trim()
-      .toLowerCase();
-    if (requestHost && originHost === requestHost) {
-      return true;
-    }
+    const u = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    return u.origin.toLowerCase();
   } catch (_) {
-    // Malformed Origin header
+    return '';
   }
+}
 
-  if (!isProduction && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+const configuredOrigins = new Set(
+  [
+    process.env.FRONTEND_ORIGIN || '',
+    process.env.ALLOWED_ORIGINS || '',
+    process.env.VERCEL_URL || '',
+    process.env.VERCEL_BRANCH_URL || '',
+    process.env.VERCEL_PROJECT_PRODUCTION_URL || '',
+    isProduction ? 'https://portapic.id,https://www.portapic.id,https://portapic-website.vercel.app' : '',
+  ]
+    .join(',')
+    .split(',')
+    .map((origin) => normalizeOrigin(origin))
+    .filter(Boolean)
+);
+
+function isOriginAllowed(origin) {
+  if (!origin) return true;
+  const normalized = normalizeOrigin(origin);
+  if (normalized && configuredOrigins.has(normalized)) return true;
+
+  if (!isProduction && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalized)) {
     return true;
   }
   return false;
@@ -56,9 +59,9 @@ app.use(
   cors((req, callback) => {
     const origin = req.header('Origin');
     callback(null, {
-      origin: isOriginAllowed(origin, req),
+      origin: isOriginAllowed(origin),
       credentials: true,
-      allowedHeaders: ['Content-Type', 'x-admin-key', 'X-Requested-With'],
+      allowedHeaders: ['Content-Type', 'X-Requested-With'],
       exposedHeaders: ['Retry-After'],
     });
   })

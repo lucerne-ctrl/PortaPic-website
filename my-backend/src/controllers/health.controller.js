@@ -17,10 +17,12 @@ const getDbHealth = async (req, res) => {
       timestamp: result.rows[0].now,
     });
   } catch (error) {
+    console.error('Database health check failed:', error);
     res.status(500).json({
+      ok: false,
       status: 'error',
-      database: 'disconnected',
-      message: error.message,
+      error: 'Database unavailable',
+      message: 'Database unavailable',
     });
   }
 };

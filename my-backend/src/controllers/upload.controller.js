@@ -63,7 +63,7 @@ const upload = multer({
       return cb(
         new HttpError(
           400,
-          'Format file tidak didukung. Gunakan PNG, JPG, WEBP, SVG, atau PDF (untuk referensi).'
+          'Format file tidak didukung. Gunakan PNG, JPG, WEBP, atau PDF (untuk referensi).'
         )
       );
     }
@@ -95,7 +95,7 @@ function uploadMiddleware(req, res, next) {
   });
 }
 
-async function handleUpload(req, res) {
+async function handleUpload(req, res, next) {
   try {
     const uploadedFile = req.file || (Array.isArray(req.files) && req.files[0]);
     if (!uploadedFile) {
@@ -125,10 +125,7 @@ async function handleUpload(req, res) {
     }
 
     if (!token) {
-      throw new HttpError(
-        503,
-        'Penyimpanan cloud belum dikonfigurasi (BLOB_READ_WRITE_TOKEN belum diatur di Vercel).'
-      );
+      throw new HttpError(503, 'Layanan penyimpanan file sementara tidak tersedia.');
     }
 
     const { put } = await import('@vercel/blob');
@@ -143,10 +140,7 @@ async function handleUpload(req, res) {
 
     return res.status(201).json({ url: blob.url });
   } catch (err) {
-    console.error('Upload error:', err);
-    const status = err.statusCode || err.status || 500;
-    const msg = err.message || 'Upload failed';
-    return res.status(status).json({ status: 'error', error: msg, message: msg });
+    return next(err);
   }
 }
 

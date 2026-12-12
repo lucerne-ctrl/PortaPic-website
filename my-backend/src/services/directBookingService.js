@@ -28,16 +28,29 @@ function sanitizeOptionalUrl(raw, fieldName) {
   if (raw === undefined || raw === null || raw === '') return null;
   const value = String(raw).trim();
   if (!value) return null;
-  if (value.length > 2048) {
-    throw new HttpError(400, `${fieldName} terlalu panjang.`);
+  if (value.length > 2048 || /[\s<>"]/.test(value)) {
+    throw new HttpError(400, `${fieldName} tidak valid.`);
   }
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch (_) {
+    throw new HttpError(400, `${fieldName} harus berupa URL yang valid.`);
+  }
+
   const isLocalDev = !process.env.VERCEL && process.env.NODE_ENV !== 'production';
-  const isHttps = /^https:\/\/[^\s<>"]+$/i.test(value);
-  const isLocalUpload = isLocalDev && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/uploads\/[^\s<>"]+$/i.test(value);
-  if (!isHttps && !isLocalUpload) {
-    throw new HttpError(400, `${fieldName} harus berupa URL HTTPS yang valid.`);
+  const isVercelBlob =
+    parsed.protocol === 'https:' && parsed.hostname.toLowerCase().endsWith('.public.blob.vercel-storage.com');
+  const isLocalUpload =
+    isLocalDev &&
+    parsed.protocol === 'http:' &&
+    (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') &&
+    parsed.pathname.startsWith('/uploads/');
+
+  if (!isVercelBlob && !isLocalUpload) {
+    throw new HttpError(400, `${fieldName} harus berasal dari penyimpanan file Porta Pic yang sah.`);
   }
-  return value;
+  return parsed.toString();
 }
 
 function normalizeIndonesianWhatsApp(raw) {

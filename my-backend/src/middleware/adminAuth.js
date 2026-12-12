@@ -1,8 +1,19 @@
-const { isProduction, safeEqual, verifyAdminJwt, getAdminCookie } = require('../utils/adminJwt');
+const { isProduction, verifyAdminJwtActive, getAdminCookie } = require('../utils/adminJwt');
 
 const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
-function getAllowedAdminOrigins(req) {
+function toHttpsOrigin(hostOrUrl) {
+  const raw = String(hostOrUrl || '').trim();
+  if (!raw) return '';
+  try {
+    const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+    return u.origin.toLowerCase();
+  } catch (_) {
+    return '';
+  }
+}
+
+function getAllowedAdminOrigins() {
   const origins = new Set(
     [
       process.env.FRONTEND_ORIGIN || '',
@@ -11,19 +22,17 @@ function getAllowedAdminOrigins(req) {
     ]
       .join(',')
       .split(',')
-      .map((o) => o.trim().toLowerCase())
+      .map((o) => toHttpsOrigin(o))
       .filter(Boolean)
   );
 
-  const reqHost = String(req.get('x-forwarded-host') || req.get('host') || '')
-    .split(',')[0]
-    .trim()
-    .toLowerCase();
-  const proto = String(req.get('x-forwarded-proto') || req.protocol || 'https')
-    .split(',')[0]
-    .trim()
-    .toLowerCase();
-  if (reqHost) origins.add(`${proto}://${reqHost}`);
+  // Explicit Vercel deployment URLs (never reflect untrusted x-forwarded-host)
+  [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL].forEach(
+    (vHost) => {
+      const origin = toHttpsOrigin(vHost);
+      if (origin) origins.add(origin);
+    }
+  );
 
   return origins;
 }
@@ -60,7 +69,7 @@ function enforceAdminCsrf(req, res, next) {
     });
   }
 
-  const allowed = getAllowedAdminOrigins(req);
+  const allowed = getAllowedAdminOrigins();
   const isDevLocal =
     !isProduction && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(parsedOrigin);
 
@@ -74,27 +83,23 @@ function enforceAdminCsrf(req, res, next) {
   return next();
 }
 
-function requireAdmin(req, res, next) {
-  const cookieToken = getAdminCookie(req);
-  if (cookieToken) {
-    const claims = verifyAdminJwt(cookieToken);
-    if (claims) {
-      req.admin = claims;
-      return next();
+async function requireAdmin(req, res, next) {
+  try {
+    const cookieToken = getAdminCookie(req);
+    if (cookieToken) {
+      const claims = await verifyAdminJwtActive(cookieToken);
+      if (claims) {
+        req.admin = claims;
+        return next();
+      }
     }
+    return res.status(401).json({ status: 'error', message: 'Unauthorized' });
+  } catch (err) {
+    return next(err);
   }
-
-  const expected = process.env.ADMIN_API_KEY;
-  const provided = req.get('x-admin-key');
-
-  if (expected && typeof provided === 'string' && provided && safeEqual(provided, expected)) {
-    req.admin = { sub: 'api-key', role: 'admin' };
-    return next();
-  }
-
-  return res.status(401).json({ status: 'error', message: 'Unauthorized' });
 }
 
 module.exports = requireAdmin;
 module.exports.requireAdmin = requireAdmin;
 module.exports.enforceAdminCsrf = enforceAdminCsrf;
+module.exports.getAllowedAdminOrigins = getAllowedAdminOrigins;

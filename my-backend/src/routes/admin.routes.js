@@ -29,7 +29,7 @@ router.post('/login', adminAuthController.login);
 router.get('/me', adminAuthController.me);
 router.post('/logout', adminAuthController.logout);
 
-// Every other /api/admin/* route requires a valid JWT cookie or x-admin-key header
+// Every other /api/admin/* route requires a valid signed admin JWT cookie
 router.use(requireAdmin);
 
 router.get('/verify', (req, res) => {

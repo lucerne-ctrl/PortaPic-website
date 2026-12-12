@@ -106,7 +106,7 @@ function initCustomFrameBuilder() {
 
     if (!showLayout) {
       state.layout = 'vertical';
-      elLayoutOptions.innerHTML = '';
+      elLayoutOptions.textContent = '';
       return;
     }
 
@@ -125,7 +125,7 @@ function initCustomFrameBuilder() {
       state.layout = options[0].key;
     }
 
-    elLayoutOptions.innerHTML = '';
+    elLayoutOptions.textContent = '';
     options.forEach((opt) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -219,20 +219,92 @@ function initCustomFrameBuilder() {
       : rows * (colWAtFull / ratioNum) + gapNum * (rows - 1);
     const gridW = gridHAtFull > innerH ? Math.max(24, Math.floor(innerW * (innerH / gridHAtFull))) : innerW;
 
-    let slotsHtml = '';
-    for (let i = 0; i < state.photoCount; i += 1) {
-      const spanCss = spanLastFull && i === 2 ? 'grid-column:span 2;' : '';
-      if (state.mode === 'wireframe') {
-        slotsHtml += `<div style="${spanCss} width:100%; aspect-ratio:${aspectCss}; border-radius:${radiusPx}; border:1.5px dashed ${textColor}; display:flex; align-items:center; justify-content:center; font-size:9px; opacity:0.8;">Foto ${i + 1}</div>`;
-      } else {
-        slotsHtml += `<div style="${spanCss} width:100%; aspect-ratio:${aspectCss}; border-radius:${radiusPx}; overflow:hidden; background:#2E4365/10;"><img src="${SAMPLE_PHOTOS[i % SAMPLE_PHOTOS.length]}" alt="Preview ${i + 1}" style="width:100%; height:100%; object-fit:cover; display:block;" /></div>`;
+    function isSafeLogoSrc(raw) {
+      if (!raw || typeof raw !== 'string') return false;
+      const trimmed = raw.trim();
+      if (!trimmed) return false;
+      if (/^blob:/i.test(trimmed)) return true;
+      if (/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(trimmed)) return true;
+      try {
+        const parsed = new URL(trimmed, window.location.origin);
+        if (parsed.protocol === 'https:' && parsed.hostname.toLowerCase().endsWith('.public.blob.vercel-storage.com')) {
+          return true;
+        }
+        const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        if (
+          isLocalHost &&
+          parsed.protocol === 'http:' &&
+          (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') &&
+          parsed.pathname.startsWith('/uploads/')
+        ) {
+          return true;
+        }
+      } catch (_) {
+        return false;
       }
+      return false;
     }
 
-    const logoImg =
-      state.logoPos !== 'none'
-        ? `<img src="${state.logoDataUrl || state.logoUrl || 'assets/logos/logo-portapic.png'}" alt="Logo" style="width:18px; height:18px; object-fit:contain; border-radius:2px;" />`
-        : '';
+    const slotsOuter = document.createElement('div');
+    slotsOuter.style.flex = '1';
+    slotsOuter.style.minWidth = '0';
+    slotsOuter.style.minHeight = '0';
+    slotsOuter.style.display = 'flex';
+    slotsOuter.style.alignItems = 'center';
+    slotsOuter.style.justifyContent = 'center';
+    slotsOuter.style.overflow = 'hidden';
+
+    const slotsGrid = document.createElement('div');
+    slotsGrid.style.width = `${gridW}px`;
+    slotsGrid.style.display = 'grid';
+    slotsGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    slotsGrid.style.gap = gapPx;
+
+    for (let i = 0; i < state.photoCount; i += 1) {
+      const slotEl = document.createElement('div');
+      if (spanLastFull && i === 2) slotEl.style.gridColumn = 'span 2';
+      slotEl.style.width = '100%';
+      slotEl.style.aspectRatio = aspectCss;
+      slotEl.style.borderRadius = radiusPx;
+
+      if (state.mode === 'wireframe') {
+        slotEl.style.border = `1.5px dashed ${textColor}`;
+        slotEl.style.display = 'flex';
+        slotEl.style.alignItems = 'center';
+        slotEl.style.justifyContent = 'center';
+        slotEl.style.fontSize = '9px';
+        slotEl.style.opacity = '0.8';
+        slotEl.textContent = `Foto ${i + 1}`;
+      } else {
+        slotEl.style.overflow = 'hidden';
+        slotEl.style.backgroundColor = 'rgba(46, 67, 101, 0.1)';
+        const sampleImg = document.createElement('img');
+        sampleImg.setAttribute('src', SAMPLE_PHOTOS[i % SAMPLE_PHOTOS.length]);
+        sampleImg.setAttribute('alt', `Preview ${i + 1}`);
+        sampleImg.style.width = '100%';
+        sampleImg.style.height = '100%';
+        sampleImg.style.objectFit = 'cover';
+        sampleImg.style.display = 'block';
+        slotEl.appendChild(sampleImg);
+      }
+      slotsGrid.appendChild(slotEl);
+    }
+    slotsOuter.appendChild(slotsGrid);
+
+    let logoImgEl = null;
+    if (state.logoPos !== 'none') {
+      const candidateLogo = state.logoDataUrl || state.logoUrl || '';
+      const resolvedLogoSrc = isSafeLogoSrc(candidateLogo)
+        ? candidateLogo.trim()
+        : 'assets/logos/logo-portapic.png';
+      logoImgEl = document.createElement('img');
+      logoImgEl.setAttribute('src', resolvedLogoSrc);
+      logoImgEl.setAttribute('alt', 'Logo');
+      logoImgEl.style.width = '18px';
+      logoImgEl.style.height = '18px';
+      logoImgEl.style.objectFit = 'contain';
+      logoImgEl.style.borderRadius = '2px';
+    }
 
     const mainLabel = state.textMain.trim() || state.theme.trim() || 'Event Name';
     const subLabel = state.textSub.trim() || 'Secondary Text';
@@ -250,36 +322,76 @@ function initCustomFrameBuilder() {
             ? 'row'
             : 'column';
 
-    const textBlockHtml = isSideText
-      ? `
-        <div class="${state.textPos === 'left' ? 'mr-1.5 pr-1.5' : 'ml-1.5 pl-1.5'} shrink-0 flex flex-col items-center justify-center gap-1 text-center" style="width:${sideReserve - 6}px; ${state.textPos === 'left' ? `border-right:1px solid ${textColor}33;` : `border-left:1px solid ${textColor}33;`}">
-          ${logoImg}
-          <div style="line-height:1.15;">
-            <div style="font-size:9px; font-weight:700; word-break:break-word;">${mainLabel}</div>
-            <div style="font-size:7px; opacity:0.8; word-break:break-word;">${subLabel}</div>
-            ${dateLabel ? `<div style="font-size:6.5px; opacity:0.7;">${dateLabel}</div>` : ''}
-          </div>
-        </div>
-      `
-      : `
-        <div class="${state.textPos === 'top' ? 'mb-1.5 pb-1' : 'mt-1.5 pt-1'} shrink-0 flex items-center justify-between gap-1.5 ${headerAlign}" style="${state.textPos === 'top' ? `border-bottom:1px solid ${textColor}33;` : `border-top:1px solid ${textColor}33;`}">
-          ${logoImg}
-          <div style="flex:1; text-align:${state.logoPos === 'none' ? 'center' : state.logoPos === 'right' ? 'left' : 'right'}; line-height:1.2;">
-            <div style="font-size:10px; font-weight:700; word-break:break-word;">${mainLabel}</div>
-            <div style="font-size:8px; opacity:0.8;">${subLabel}</div>
-            ${dateLabel ? `<div style="font-size:7px; opacity:0.7;">${dateLabel}</div>` : ''}
-          </div>
-        </div>
-      `;
+    const textBlockEl = document.createElement('div');
+    const textInnerEl = document.createElement('div');
+    const mainDiv = document.createElement('div');
+    const subDiv = document.createElement('div');
 
-    previewFrame.innerHTML = `
-      <div style="flex:1; min-width:0; min-height:0; display:flex; align-items:center; justify-content:center; overflow:hidden;">
-        <div style="width:${gridW}px; display:grid; grid-template-columns:repeat(${cols}, minmax(0, 1fr)); gap:${gapPx};">
-          ${slotsHtml}
-        </div>
-      </div>
-      ${textBlockHtml}
-    `;
+    if (isSideText) {
+      textBlockEl.className = `${state.textPos === 'left' ? 'mr-1.5 pr-1.5' : 'ml-1.5 pl-1.5'} shrink-0 flex flex-col items-center justify-center gap-1 text-center`;
+      textBlockEl.style.width = `${sideReserve - 6}px`;
+      if (state.textPos === 'left') {
+        textBlockEl.style.borderRight = `1px solid ${textColor}33`;
+      } else {
+        textBlockEl.style.borderLeft = `1px solid ${textColor}33`;
+      }
+
+      textInnerEl.style.lineHeight = '1.15';
+      mainDiv.style.fontSize = '9px';
+      mainDiv.style.fontWeight = '700';
+      mainDiv.style.wordBreak = 'break-word';
+      mainDiv.textContent = mainLabel;
+
+      subDiv.style.fontSize = '7px';
+      subDiv.style.opacity = '0.8';
+      subDiv.style.wordBreak = 'break-word';
+      subDiv.textContent = subLabel;
+
+      textInnerEl.append(mainDiv, subDiv);
+      if (dateLabel) {
+        const dateDiv = document.createElement('div');
+        dateDiv.style.fontSize = '6.5px';
+        dateDiv.style.opacity = '0.7';
+        dateDiv.textContent = dateLabel;
+        textInnerEl.appendChild(dateDiv);
+      }
+    } else {
+      textBlockEl.className = `${state.textPos === 'top' ? 'mb-1.5 pb-1' : 'mt-1.5 pt-1'} shrink-0 flex items-center justify-between gap-1.5 ${headerAlign}`;
+      if (state.textPos === 'top') {
+        textBlockEl.style.borderBottom = `1px solid ${textColor}33`;
+      } else {
+        textBlockEl.style.borderTop = `1px solid ${textColor}33`;
+      }
+
+      textInnerEl.style.flex = '1';
+      textInnerEl.style.textAlign =
+        state.logoPos === 'none' ? 'center' : state.logoPos === 'right' ? 'left' : 'right';
+      textInnerEl.style.lineHeight = '1.2';
+
+      mainDiv.style.fontSize = '10px';
+      mainDiv.style.fontWeight = '700';
+      mainDiv.style.wordBreak = 'break-word';
+      mainDiv.textContent = mainLabel;
+
+      subDiv.style.fontSize = '8px';
+      subDiv.style.opacity = '0.8';
+      subDiv.textContent = subLabel;
+
+      textInnerEl.append(mainDiv, subDiv);
+      if (dateLabel) {
+        const dateDiv = document.createElement('div');
+        dateDiv.style.fontSize = '7px';
+        dateDiv.style.opacity = '0.7';
+        dateDiv.textContent = dateLabel;
+        textInnerEl.appendChild(dateDiv);
+      }
+    }
+
+    if (logoImgEl) textBlockEl.appendChild(logoImgEl);
+    textBlockEl.appendChild(textInnerEl);
+
+    previewFrame.textContent = '';
+    previewFrame.append(slotsOuter, textBlockEl);
   }
 
   function syncButtonGroup(selector, attr, activeValue) {

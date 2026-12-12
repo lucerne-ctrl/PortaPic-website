@@ -180,7 +180,7 @@ async function listBookings(req, res) {
 async function getBookingDetail(req, res) {
   await ensureBlockedDatesTable();
   const idOrCode = String(req.params.id || '').trim();
-  const isNumeric = /^\d+$/.test(idOrCode);
+  const isNumeric = /^\d{1,9}$/.test(idOrCode) && Number(idOrCode) <= 2147483647;
 
   const { rows } = await pool.query(
     `SELECT
@@ -254,7 +254,7 @@ async function getBookingDetail(req, res) {
 async function updateBookingStatus(req, res) {
   await ensureBlockedDatesTable();
   const idOrCode = String(req.params.id || '').trim();
-  const isNumeric = /^\d+$/.test(idOrCode);
+  const isNumeric = /^\d{1,9}$/.test(idOrCode) && Number(idOrCode) <= 2147483647;
   const nextStatus = req.body && typeof req.body.status === 'string' ? req.body.status.toLowerCase().trim() : '';
 
   if (!['pending', 'confirmed', 'rejected', 'completed'].includes(nextStatus)) {

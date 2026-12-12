@@ -37,7 +37,6 @@ function errorHandler(err, req, res, next) {
     message = 'Request body too large';
   } else if (err && err.code && PG_ERROR_MAP[err.code]) {
     [status, message] = PG_ERROR_MAP[err.code];
-    if (err.constraint) details = { constraint: err.constraint };
   } else if (err) {
     status = err.status || err.statusCode || 500;
     message = err.message || 'Upload failed';

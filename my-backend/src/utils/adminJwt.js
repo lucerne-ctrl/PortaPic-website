@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const pool = require('../config/db');
 
 const isProduction = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
 const ADMIN_COOKIE_NAME = isProduction ? '__Host-pp_admin' : 'pp_admin_token';
@@ -6,27 +7,57 @@ const TOKEN_TTL_SECONDS = 4 * 60 * 60; // 4 hours
 const JWT_ISSUER = 'portapic-admin';
 const JWT_AUDIENCE = 'portapic-dashboard';
 
-// In-memory revoked JTI registry (jti -> exp unix seconds)
-const revokedJtis = new Map();
+// Cold-start cached promise to ensure admin_revoked_jtis table exists in Neon
+let revokedTablePromise = null;
 
-function pruneRevokedJtis() {
-  const now = Math.floor(Date.now() / 1000);
-  for (const [jti, exp] of revokedJtis.entries()) {
-    if (exp <= now) revokedJtis.delete(jti);
+function ensureRevokedJtisTable() {
+  if (!revokedTablePromise) {
+    revokedTablePromise = (async () => {
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS admin_revoked_jtis (
+          jti TEXT PRIMARY KEY,
+          expires_at TIMESTAMPTZ NOT NULL
+        )
+      `);
+      await pool.query(`
+        CREATE INDEX IF NOT EXISTS idx_admin_revoked_jtis_expires_at
+          ON admin_revoked_jtis (expires_at)
+      `);
+    })().catch((err) => {
+      revokedTablePromise = null;
+      throw err;
+    });
   }
+  return revokedTablePromise;
 }
 
-function revokeJti(jti, exp) {
+async function revokeJti(jti, exp) {
   if (!jti) return;
-  pruneRevokedJtis();
-  const expiry = typeof exp === 'number' ? exp : Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS;
-  revokedJtis.set(String(jti), expiry);
+  await ensureRevokedJtisTable();
+  const expirySec =
+    typeof exp === 'number' && Number.isFinite(exp)
+      ? exp
+      : Math.floor(Date.now() / 1000) + TOKEN_TTL_SECONDS;
+  await pool.query(
+    `INSERT INTO admin_revoked_jtis (jti, expires_at)
+     VALUES ($1, TO_TIMESTAMP($2))
+     ON CONFLICT (jti) DO NOTHING`,
+    [String(jti), expirySec]
+  );
+  // Opportunistically prune expired revocation entries (non-blocking)
+  pool
+    .query(`DELETE FROM admin_revoked_jtis WHERE expires_at < NOW()`)
+    .catch(() => {});
 }
 
-function isJtiRevoked(jti) {
+async function isJtiRevoked(jti) {
   if (!jti) return true;
-  pruneRevokedJtis();
-  return revokedJtis.has(String(jti));
+  await ensureRevokedJtisTable();
+  const { rows } = await pool.query(
+    `SELECT 1 FROM admin_revoked_jtis WHERE jti = $1 AND expires_at > NOW() LIMIT 1`,
+    [String(jti)]
+  );
+  return rows.length > 0;
 }
 
 function isPlaceholderSecret(val) {
@@ -65,6 +96,20 @@ function verifyPasswordConstantTime(submittedPassword) {
   const configuredHash = (process.env.ADMIN_PASSWORD_HASH || '').trim();
   const configuredPlain = process.env.ADMIN_PASSWORD || '';
 
+  // Preferred slow KDF format: scrypt$<saltHex>$<hashHex>
+  const scryptMatch = /^scrypt\$([a-f0-9]{16,128})\$([a-f0-9]{64,128})$/i.exec(configuredHash);
+  if (scryptMatch) {
+    const salt = Buffer.from(scryptMatch[1], 'hex');
+    const expectedKey = Buffer.from(scryptMatch[2], 'hex');
+    const derivedKey = crypto.scryptSync(submittedPassword, salt, expectedKey.length, {
+      N: 16384,
+      r: 8,
+      p: 1,
+    });
+    return crypto.timingSafeEqual(derivedKey, expectedKey);
+  }
+
+  // Backward-compatible SHA-256 hex format (for zero-downtime migration before rotating env)
   const submittedDigest = crypto.createHash('sha256').update(submittedPassword, 'utf8').digest();
 
   if (/^[a-f0-9]{64}$/i.test(configuredHash)) {
@@ -141,8 +186,7 @@ function verifyAdminJwt(token) {
       typeof claims.exp !== 'number' ||
       claims.exp <= now ||
       typeof claims.jti !== 'string' ||
-      !claims.jti ||
-      isJtiRevoked(claims.jti)
+      !claims.jti
     ) {
       return null;
     }
@@ -150,6 +194,13 @@ function verifyAdminJwt(token) {
   } catch (_) {
     return null;
   }
+}
+
+async function verifyAdminJwtActive(token) {
+  const claims = verifyAdminJwt(token);
+  if (!claims) return null;
+  if (await isJtiRevoked(claims.jti)) return null;
+  return claims;
 }
 
 function parseCookies(cookieHeader) {
@@ -180,11 +231,14 @@ module.exports = {
   isProduction,
   ADMIN_COOKIE_NAME,
   TOKEN_TTL_SECONDS,
+  isPlaceholderSecret,
   safeEqual,
   getValidatedJwtSecret,
   verifyPasswordConstantTime,
   signAdminJwt,
   verifyAdminJwt,
+  verifyAdminJwtActive,
   revokeJti,
+  isJtiRevoked,
   getAdminCookie,
 };

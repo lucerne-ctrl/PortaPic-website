@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const pool = require('../config/db');
+const { extractClientIp } = require('../utils/clientIp');
 const {
   isProduction,
   ADMIN_COOKIE_NAME,
@@ -8,6 +9,7 @@ const {
   verifyPasswordConstantTime,
   signAdminJwt,
   verifyAdminJwt,
+  verifyAdminJwtActive,
   revokeJti,
   getAdminCookie,
 } = require('../utils/adminJwt');
@@ -34,14 +36,6 @@ async function ensureAttemptsTable() {
       ON admin_login_attempts (ip_hash, attempted_at DESC)
   `);
   attemptsTableEnsured = true;
-}
-
-function extractClientIp(req) {
-  const forwarded = req.headers && req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim()) {
-    return forwarded.split(',')[0].trim();
-  }
-  return String(req.ip || (req.socket && req.socket.remoteAddress) || 'unknown');
 }
 
 function hashClientIp(ip, secret) {
@@ -190,10 +184,10 @@ async function login(req, res) {
   });
 }
 
-function me(req, res) {
+async function me(req, res) {
   res.set('Cache-Control', 'no-store');
   const token = getAdminCookie(req);
-  const claims = verifyAdminJwt(token);
+  const claims = await verifyAdminJwtActive(token);
   if (!claims) {
     return res.status(401).json({
       status: 'error',
@@ -206,11 +200,11 @@ function me(req, res) {
   });
 }
 
-function logout(req, res) {
+async function logout(req, res) {
   const token = getAdminCookie(req);
   const claims = verifyAdminJwt(token);
   if (claims && claims.jti) {
-    revokeJti(claims.jti, claims.exp);
+    await revokeJti(claims.jti, claims.exp);
   }
   res.clearCookie(ADMIN_COOKIE_NAME, {
     httpOnly: true,
